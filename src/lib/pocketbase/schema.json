@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T22:18:52.503Z",
+  "generatedAt": "2026-11-28T22:35:07.055Z",
   "collections": [
     {
       "name": "users",
@@ -7131,6 +7131,13 @@
           "type": "number",
           "required": false,
           "system": false
+        },
+        {
+          "name": "payment_method",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["pix"]
         }
       ],
       "indexes": ["CREATE INDEX idx_mp_owner ON master_plans (owner, created)"]

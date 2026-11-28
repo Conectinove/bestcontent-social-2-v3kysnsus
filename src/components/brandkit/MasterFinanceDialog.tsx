@@ -1,5 +1,5 @@
-import { useMemo, useState, useEffect } from 'react'
-import { Filter, Download, Loader2, Search, RotateCcw } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Download, Loader2, Search, RotateCcw } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import {
   Dialog,
@@ -19,7 +19,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { toast } from '@/hooks/use-toast'
 import { pb } from '@/lib/pocketbase/client'
-import { exportClientUsageCsv } from '@/services/master-module-usage'
 
 const PERIOD_OPTIONS = [
   { value: 'all', label: 'Todo o período' },
@@ -29,41 +28,67 @@ const PERIOD_OPTIONS = [
   { value: '365', label: 'Últimos 12 meses' },
 ]
 
+export const PAYMENT_METHOD_OPTIONS = [
+  { value: 'pix', label: 'Pix' },
+  { value: 'cartao', label: 'Cartão' },
+  { value: 'boleto', label: 'Boleto' },
+  { value: 'transferencia', label: 'Transferência' },
+  { value: 'dinheiro', label: 'Dinheiro' },
+  { value: 'outro', label: 'Outro' },
+] as const
+
+export const PAYMENT_METHOD_LABELS: Record<string, string> = Object.fromEntries(
+  PAYMENT_METHOD_OPTIONS.map((o) => [o.value, o.label]),
+)
+
 const fmtBRL = (val: number) =>
   val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
 
-/** Resumo financeiro local (formato do dialog; o MasterFinanceSummary do serviço usa outro shape). */
+/** Linha de atribuição (user_plans + expand plan/user). */
+interface FinanceRow {
+  id: string
+  userId: string
+  userName: string
+  userEmail: string
+  planId: string
+  planName: string
+  planPrice: number
+  paymentMethod: string
+  createdAt: string
+}
+
 interface FinanceSummary {
   revenue: number
-  active: number
+  clients: number
   totalAssignments: number
   avgTicket: number
-  perPlan: Array<{ plan: string; assignments: number; active: number; mrr: number; share: number }>
+  perPlan: Array<{ plan: string; assignments: number; mrr: number; share: number }>
 }
 
 interface MasterFinanceDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Nome do usuário Master (dono das coleções master_*) — para o filtro de owner. */
+  /** Id do usuário Master (dono das coleções master_*) — para o filtro de owner. */
   masterUserId: string
 }
 
 /**
- * Dialog "Financeiro" do painel Usuário Master, com FILTROS por plano,
- * período (data de atribuição, campo created), cliente atribuído, valor
- * mínimo de preço do plano e busca por nome/e-mail. Totais, gráfico por
- * plano e cards respondem aos filtros; CSV do financeiro filtrado via
- * exportClientUsageCsv (BOM, Excel pt-BR).
+ * Dialog "Financeiro" do painel Usuário Master, ligado aos dados REAIS:
+ * user_plans (atribuições) + master_plans (preço e forma de pagamento, via
+ * expand=plan). Filtros: plano, forma de pagamento, período (created),
+ * cliente, valor mínimo e busca. Totais, gráfico por plano e cards respondem
+ * aos filtros; CSV exporta exatamente a seleção filtrada (BOM, Excel pt-BR).
  */
 export function MasterFinanceDialog({
   open,
   onOpenChange,
   masterUserId,
 }: MasterFinanceDialogProps) {
-  const [assignments, setAssignments] = useState<Record<string, unknown>[]>([])
+  const [rows, setRows] = useState<FinanceRow[]>([])
   const [loading, setLoading] = useState(false)
 
   const [planFilter, setPlanFilter] = useState('all')
+  const [paymentFilter, setPaymentFilter] = useState('all')
   const [periodFilter, setPeriodFilter] = useState('all')
   const [userFilter, setUserFilter] = useState('all')
   const [minPrice, setMinPrice] = useState('')
@@ -76,12 +101,27 @@ export function MasterFinanceDialog({
     setLoading(true)
     ;(async () => {
       try {
-        const list = await pb.collection('master_module_permissions').getFullList({
+        const list = await pb.collection('user_plans').getFullList({
           filter: `owner="${masterUserId}"`,
-          expand: 'user',
+          expand: 'plan,user',
           sort: '-created',
         })
-        if (!cancelled) setAssignments(list as unknown as Record<string, unknown>[])
+        const mapped: FinanceRow[] = list.map((r: any) => {
+          const plan = r.expand?.plan
+          const user = r.expand?.user
+          return {
+            id: r.id,
+            userId: r.user || user?.id || '',
+            userName: user?.name || user?.email || r.user || '—',
+            userEmail: user?.email || '',
+            planId: r.plan || plan?.id || '',
+            planName: plan?.name || '—',
+            planPrice: typeof plan?.price === 'number' ? plan.price : Number(plan?.price) || 0,
+            paymentMethod: plan?.payment_method || '',
+            createdAt: r.created || '',
+          }
+        })
+        if (!cancelled) setRows(mapped)
       } catch (err) {
         console.warn('MasterFinanceDialog: falha ao carregar atribuições', err)
         if (!cancelled)
@@ -99,34 +139,31 @@ export function MasterFinanceDialog({
     }
   }, [open, masterUserId])
 
-  /** Planos distintos presentes nas atribuições. */
+  /** Planos distintos presentes nas atribuições (por id, nome exibido). */
   const plans = useMemo(() => {
-    const set = new Set<string>()
-    for (const a of assignments) {
-      const p = String(a.plan || '').trim()
-      if (p) set.add(p)
-    }
-    return Array.from(set).sort()
-  }, [assignments])
-
-  /** Clientes atribuídos distintos (id + nome/e-mail do expand). */
-  const clients = useMemo(() => {
     const map = new Map<string, string>()
-    for (const a of assignments) {
-      const expand = a.expand as
-        | { user?: { id?: string; name?: string; email?: string } }
-        | undefined
-      const u = expand?.user
-      const id = a.user ? String(a.user) : u?.id
-      if (id && !map.has(id)) map.set(id, u?.name || u?.email || id)
+    for (const r of rows) {
+      if (r.planId && !map.has(r.planId)) map.set(r.planId, r.planName)
     }
     return Array.from(map.entries())
       .map(([id, name]) => ({ id, name }))
       .sort((x, y) => x.name.localeCompare(y.name, 'pt-BR'))
-  }, [assignments])
+  }, [rows])
+
+  /** Clientes atribuídos distintos (id + nome/e-mail do expand). */
+  const clients = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const r of rows) {
+      if (r.userId && !map.has(r.userId)) map.set(r.userId, r.userName)
+    }
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((x, y) => x.name.localeCompare(y.name, 'pt-BR'))
+  }, [rows])
 
   const hasActiveFilters =
     planFilter !== 'all' ||
+    paymentFilter !== 'all' ||
     periodFilter !== 'all' ||
     userFilter !== 'all' ||
     minPrice.trim() !== '' ||
@@ -134,6 +171,7 @@ export function MasterFinanceDialog({
 
   const clearFilters = () => {
     setPlanFilter('all')
+    setPaymentFilter('all')
     setPeriodFilter('all')
     setUserFilter('all')
     setMinPrice('')
@@ -146,62 +184,62 @@ export function MasterFinanceDialog({
     const q = searchQuery.trim().toLowerCase()
     if (
       planFilter === 'all' &&
+      paymentFilter === 'all' &&
       periodFilter === 'all' &&
       userFilter === 'all' &&
       !(Number.isFinite(min) && min > 0) &&
       !q
     )
-      return assignments
+      return rows
     const minDate =
       periodFilter === 'all'
         ? null
         : new Date(Date.now() - Number(periodFilter) * 24 * 60 * 60 * 1000)
-    return assignments.filter((a) => {
-      if (planFilter !== 'all' && String(a.plan || '') !== planFilter) return false
-      if (userFilter !== 'all' && String(a.user || '') !== userFilter) return false
-      if (Number.isFinite(min) && min > 0 && (Number(a.plan_price) || 0) < min) return false
+    return rows.filter((r) => {
+      if (planFilter !== 'all' && r.planId !== planFilter) return false
+      if (paymentFilter !== 'all') {
+        // Valor vazio = "Sem forma definida": selecionável no filtro.
+        if (paymentFilter === 'sem_forma') {
+          if (r.paymentMethod) return false
+        } else if (r.paymentMethod !== paymentFilter) {
+          return false
+        }
+      }
+      if (userFilter !== 'all' && r.userId !== userFilter) return false
+      if (Number.isFinite(min) && min > 0 && r.planPrice < min) return false
       if (q) {
-        const expand = a.expand as { user?: { name?: string; email?: string } } | undefined
-        const haystack = [expand?.user?.name, expand?.user?.email, String(a.plan || '')]
+        const haystack = [r.userName, r.userEmail, r.planName]
           .filter(Boolean)
           .join(' ')
           .toLowerCase()
         if (!haystack.includes(q)) return false
       }
       if (minDate) {
-        const d = a.created ? new Date(String(a.created)) : null
+        const d = r.createdAt ? new Date(r.createdAt) : null
         if (!d || d < minDate) return false
       }
       return true
     })
-  }, [assignments, planFilter, periodFilter, userFilter, minPrice, searchQuery])
+  }, [rows, planFilter, paymentFilter, periodFilter, userFilter, minPrice, searchQuery])
 
   const summary = useMemo<FinanceSummary>(() => {
-    const perPlan = new Map<string, { assignments: number; active: number; mrr: number }>()
+    const perPlan = new Map<string, { assignments: number; mrr: number }>()
     let revenue = 0
-    let active = 0
-    for (const a of filtered) {
-      const plan = String(a.plan || '—')
-      const price = Number(a.plan_price) || 0
-      const isActive = Boolean(a.active)
-      const cur = perPlan.get(plan) || { assignments: 0, active: 0, mrr: 0 }
+    for (const r of filtered) {
+      const cur = perPlan.get(r.planName) || { assignments: 0, mrr: 0 }
       cur.assignments += 1
-      if (isActive) {
-        cur.active += 1
-        cur.mrr += price
-        active += 1
-        revenue += price
-      }
-      perPlan.set(plan, cur)
+      cur.mrr += r.planPrice
+      revenue += r.planPrice
+      perPlan.set(r.planName, cur)
     }
     return {
       revenue,
-      active,
+      clients: new Set(filtered.map((r) => r.userId)).size,
       totalAssignments: filtered.length,
-      avgTicket: active > 0 ? revenue / active : 0,
+      avgTicket: filtered.length > 0 ? revenue / filtered.length : 0,
       perPlan: Array.from(perPlan.entries())
         .map(([plan, v]) => ({ plan, ...v, share: revenue > 0 ? v.mrr / revenue : 0 }))
-        .sort((a, b) => b.mrr - a.mrr || b.active - a.active),
+        .sort((a, b) => b.mrr - a.mrr || b.assignments - a.assignments),
     }
   }, [filtered])
 
@@ -213,21 +251,39 @@ export function MasterFinanceDialog({
       })
       return
     }
-    exportClientUsageCsv(
-      filtered.map((a) => {
-        const expand = a.expand as { user?: { name?: string; email?: string } } | undefined
-        const u = expand?.user
-        return {
-          usuario: u?.name || '—',
-          email: u?.email || '—',
-          plano: String(a.plan || '—'),
-          preco: Number(a.plan_price) || 0,
-          ativo: a.active ? 'sim' : 'não',
-          atribuido_em: a.created ? String(a.created).slice(0, 10) : '—',
-        }
-      }),
-      'financeiro-usuarios-master.csv',
+    const header = [
+      'Cliente',
+      'Email',
+      'Plano',
+      'Preco mensal (R$)',
+      'Forma de pagamento',
+      'Atribuido em',
+    ]
+    const escape = (v: string) => `"${String(v).replace(/"/g, '""')}"`
+    const lines = filtered.map((r) =>
+      [
+        r.userName,
+        r.userEmail,
+        r.planName,
+        r.planPrice.toFixed(2).replace('.', ','),
+        r.paymentMethod
+          ? PAYMENT_METHOD_LABELS[r.paymentMethod] || r.paymentMethod
+          : 'Sem forma definida',
+        r.createdAt ? r.createdAt.slice(0, 10) : '—',
+      ]
+        .map(escape)
+        .join(';'),
     )
+    const csv = '\uFEFF' + header.join(';') + '\n' + lines.join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'financeiro-usuarios-master.csv'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
     toast({ title: 'CSV exportado', description: 'Financeiro filtrado baixado.' })
   }
 
@@ -239,11 +295,12 @@ export function MasterFinanceDialog({
         <DialogHeader>
           <DialogTitle>Financeiro — atribuições por plano</DialogTitle>
           <DialogDescription>
-            Receita mensal recorrente estimada a partir dos planos atribuídos aos clientes.
+            Receita mensal recorrente a partir dos planos atribuídos aos clientes (user_plans +
+            master_plans).
           </DialogDescription>
         </DialogHeader>
 
-        {/* Filtros: plano + período + cliente + valor mínimo + busca + exportar */}
+        {/* Filtros: busca + plano + forma de pagamento + período + cliente + preço mín. */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
@@ -262,10 +319,27 @@ export function MasterFinanceDialog({
             <SelectContent>
               <SelectItem value="all">Todos os planos</SelectItem>
               {plans.map((p) => (
-                <SelectItem key={p} value={p}>
-                  {p}
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name}
                 </SelectItem>
               ))}
+            </SelectContent>
+          </Select>
+          <Select value={paymentFilter} onValueChange={setPaymentFilter}>
+            <SelectTrigger
+              className="h-9 w-[170px] text-xs"
+              aria-label="Filtrar por forma de pagamento"
+            >
+              <SelectValue placeholder="Forma de pagamento" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas as formas</SelectItem>
+              {PAYMENT_METHOD_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+              <SelectItem value="sem_forma">Sem forma definida</SelectItem>
             </SelectContent>
           </Select>
           <Select value={periodFilter} onValueChange={setPeriodFilter}>
@@ -349,9 +423,9 @@ export function MasterFinanceDialog({
               </Card>
               <Card className="p-3 rounded-xl border-border/80 space-y-0.5">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Clientes ativos
+                  Clientes
                 </p>
-                <p className="text-lg font-black text-foreground">{summary.active}</p>
+                <p className="text-lg font-black text-foreground">{summary.clients}</p>
               </Card>
               <Card className="p-3 rounded-xl border-border/80 space-y-0.5">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -375,7 +449,8 @@ export function MasterFinanceDialog({
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-bold text-foreground truncate">{p.plan}</span>
                       <span className="font-mono text-muted-foreground shrink-0">
-                        {fmtBRL(p.mrr)} · {p.active} ativo{p.active === 1 ? '' : 's'}
+                        {fmtBRL(p.mrr)} · {p.assignments} atribuição
+                        {p.assignments === 1 ? '' : 'ões'}
                         {summary.revenue > 0 && p.share > 0
                           ? ` · ${Math.round(p.share * 100)}%`
                           : ''}
