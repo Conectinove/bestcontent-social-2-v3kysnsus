@@ -9,6 +9,22 @@ import type { LandingSectionStyle } from '@/services/landing-pages'
 /** Estilo avançado de uma seção — mesmo formato do painel e do banco. */
 export type SectionStyle = LandingSectionStyle
 
+/** Classes tailwind de tipografia por tamanho — espelhadas por LandingSectionView
+ * e pelo render dos blocos do portal (PortalBlockView). */
+export const HEADING_SIZE: Record<NonNullable<SectionStyle['fontSize']>, string> = {
+  sm: 'text-xl sm:text-2xl',
+  md: 'text-2xl sm:text-3xl',
+  lg: 'text-3xl sm:text-4xl',
+  xl: 'text-4xl sm:text-5xl',
+}
+
+export const HEADING_WEIGHT: Record<NonNullable<SectionStyle['fontWeight']>, string> = {
+  normal: 'font-normal',
+  semibold: 'font-semibold',
+  bold: 'font-bold',
+  extrabold: 'font-extrabold',
+}
+
 /** Sanitiza hex vindo do banco — aceita #rgb/#rrggbb, senão undefined. */
 export function safeHex(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined

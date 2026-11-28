@@ -16,6 +16,8 @@ import {
   Loader2,
   Link2,
   FileVideo,
+  Palette,
+  ChevronDown,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,6 +25,13 @@ import { Badge } from '@/components/ui/badge'
 import { toast } from '@/hooks/use-toast'
 import { type PortalBlock, type PortalBlockType, slugifyTitle } from '@/services/portal-pages'
 import { uploadPortalVideo, PORTAL_VIDEO_MAX_BYTES } from '@/services/portal-media'
+import { SectionStylePanel } from '@/components/pages/SectionStylePanel'
+import {
+  landingSectionStyleToCss,
+  HEADING_SIZE,
+  HEADING_WEIGHT,
+  type SectionStyle,
+} from '@/components/pages/section-style'
 
 interface PortalBlocksEditorProps {
   blocks: PortalBlock[]
@@ -77,6 +86,7 @@ export function PortalBlocksEditor({ blocks, onChange, userId, brandId }: Portal
   const [galleryInput, setGalleryInput] = useState<Record<string, string>>({})
   const [videoMode, setVideoMode] = useState<Record<string, 'link' | 'upload'>>({})
   const [uploadingBlock, setUploadingBlock] = useState<string | null>(null)
+  const [styleOpen, setStyleOpen] = useState<Record<string, boolean>>({})
   const listRef = useRef<HTMLDivElement>(null)
 
   /** Envia o arquivo de vídeo escolhido e liga o bloco ao record criado. */
@@ -137,6 +147,11 @@ export function PortalBlocksEditor({ blocks, onChange, userId, brandId }: Portal
 
   const patchBlock = (id: string, patch: Partial<PortalBlock>) => {
     onChange(blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)))
+  }
+
+  /** Substitui (ou limpa) o estilo avançado do bloco — persiste no json do bloco. */
+  const patchBlockStyle = (id: string, style: SectionStyle) => {
+    onChange(blocks.map((b) => (b.id === id ? { ...b, style } : b)))
   }
 
   const removeBlock = (id: string) => onChange(blocks.filter((b) => b.id !== id))
@@ -447,6 +462,31 @@ export function PortalBlocksEditor({ blocks, onChange, userId, brandId }: Portal
                   />
                 </>
               )}
+
+              {/* Edição avançada: painel Estilo colapsável + prévia aplicada */}
+              <button
+                type="button"
+                aria-expanded={Boolean(styleOpen[block.id])}
+                onClick={() => setStyleOpen((s) => ({ ...s, [block.id]: !s[block.id] }))}
+                className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <Palette className="size-3.5" />
+                Estilo
+                <ChevronDown
+                  className={`size-3.5 transition-transform ${styleOpen[block.id] ? 'rotate-180' : ''}`}
+                />
+              </button>
+
+              {styleOpen[block.id] && (
+                <div className="space-y-2 pt-1">
+                  <SectionStylePanel
+                    style={block.style || {}}
+                    onChange={(st) => patchBlockStyle(block.id, st)}
+                    idBase={`portal-block-${block.id}`}
+                  />
+                  <BlockStylePreview block={block} />
+                </div>
+              )}
             </div>
           </div>
         )
@@ -459,6 +499,45 @@ export function PortalBlocksEditor({ blocks, onChange, userId, brandId }: Portal
         </span>
       </div>
     </div>
+  )
+}
+
+/** Miniatura do bloco com o estilo avançado aplicado — prévia do que o público verá. */
+export function BlockStylePreview({ block }: { block: PortalBlock }) {
+  const css = landingSectionStyleToCss(block.style)
+  const st = block.style || {}
+  const headingCls = `${HEADING_SIZE[st.fontSize || 'lg']} ${HEADING_WEIGHT[st.fontWeight || 'bold']}`
+  const alignCls = st.align === 'center' ? 'text-center' : st.align === 'left' ? 'text-left' : ''
+
+  if (!hasAnyStyle(st)) {
+    return (
+      <p className="text-[11px] text-muted-foreground">
+        Sem estilo avançado — o bloco usa o padrão do tema do portal.
+      </p>
+    )
+  }
+
+  return (
+    <div className="overflow-hidden rounded-md border" aria-hidden>
+      <div className="px-3 py-2" style={css}>
+        {block.type === 'title' ? (
+          <span className={`block font-black ${headingCls} ${alignCls}`}>{block.text}</span>
+        ) : block.type === 'quote' ? (
+          <span className={`block text-sm italic ${alignCls}`}>{block.text}</span>
+        ) : (
+          <span className={`block text-sm ${alignCls}`}>{block.text}</span>
+        )}
+      </div>
+      <p className="border-t bg-muted/40 px-2 py-1 text-[10px] text-muted-foreground">
+        Prévia do estilo aplicado na página pública
+      </p>
+    </div>
+  )
+}
+
+function hasAnyStyle(st: NonNullable<PortalBlock['style']>): boolean {
+  return Boolean(
+    st.bgColor || st.textColor || st.fontSize || st.fontWeight || st.paddingY || st.align,
   )
 }
 

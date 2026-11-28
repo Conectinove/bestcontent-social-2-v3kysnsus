@@ -218,6 +218,7 @@ export default function Discover() {
   const [isWhatToPostModalOpen, setIsWhatToPostModalOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [dbTrends, setDbTrends] = useState<SuggestedIdea[]>([])
+  const [trendsError, setTrendsError] = useState(false)
 
   // Suporte a âncora direta para rolar até a seção de inspiração se vier com hash #inspiracao
   useEffect(() => {
@@ -277,9 +278,14 @@ export default function Discover() {
           targetTheme: t.title,
         }))
         setDbTrends(trendsMapped)
+        setTrendsError(false)
+      } else if (trendsRes.status === 'rejected') {
+        console.error('Falha ao carregar tendências:', trendsRes.reason)
+        setTrendsError(true)
       }
-    } catch {
-      // non-blocking
+    } catch (e) {
+      console.error('Falha ao carregar explorar:', e)
+      setTrendsError(true)
     } finally {
       setIsLoading(false)
     }
@@ -879,6 +885,28 @@ export default function Discover() {
             </div>
           </div>
         </div>
+
+        {/* Erro no carregamento de tendências — nunca falha em silêncio */}
+        {!isLoading && trendsError && (
+          <div
+            role="alert"
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3"
+          >
+            <p className="text-sm text-destructive">
+              Não foi possível carregar as tendências do momento. Verifique sua conexão e tente
+              novamente.
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void loadData()}
+              className="gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/20"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Tentar novamente
+            </Button>
+          </div>
+        )}
 
         {/* Loading Skeleton */}
         {isLoading ? (

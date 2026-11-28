@@ -10,6 +10,12 @@ import {
 } from '@/services/portal-pages'
 import { recordPortalVideoPlay, recordPortalVideoProgress } from '@/services/portal-visits'
 import { LandingSectionView } from '@/components/pages/LandingSectionView'
+import {
+  landingSectionStyleToCss,
+  HEADING_SIZE,
+  HEADING_WEIGHT,
+  type SectionStyle,
+} from '@/components/pages/section-style'
 import type { LandingSection } from '@/services/landing-pages'
 
 interface PortalData {
@@ -104,6 +110,22 @@ function PortalVideoPlayer({
   )
 }
 
+/** Wrapper de estilo avançado: aplica fundo, cor de texto, alinhamento e
+ * espaçamento do bloco (block.style) — mesma conversão usada nas landings. */
+function StyledBlock({ block, children }: { block: PortalBlock; children: React.ReactNode }) {
+  const css = landingSectionStyleToCss(block.style)
+  if (Object.keys(css).length === 0) return <>{children}</>
+  return <div style={css}>{children}</div>
+}
+
+/** Classes de tipografia do bloco a partir do style.fontSize/fontWeight. */
+function blockTypography(style?: SectionStyle): string {
+  if (!style) return ''
+  const size = style.fontSize ? HEADING_SIZE[style.fontSize] : ''
+  const weight = style.fontWeight ? HEADING_WEIGHT[style.fontWeight] : ''
+  return `${size} ${weight}`.trim()
+}
+
 export function PortalBlockView({
   block,
   accent,
@@ -117,43 +139,58 @@ export function PortalBlockView({
   /** Chamado nos marcos 25/50/75/100%: (progresso, segundos assistidos no trecho). */
   onVideoProgress?: (progress: number, watchedSeconds: number) => void
 }) {
+  const typo = blockTypography(block.style)
+
   if (block.type === 'title') {
     return (
-      <h3 className="text-lg font-black" style={{ color: accent }}>
-        {block.text}
-      </h3>
+      <StyledBlock block={block}>
+        <h3
+          className={`text-lg font-black ${typo}`}
+          style={{ color: block.style?.textColor || accent }}
+        >
+          {block.text}
+        </h3>
+      </StyledBlock>
     )
   }
   if (block.type === 'text') {
-    return <p className="text-sm whitespace-pre-wrap leading-relaxed">{block.text}</p>
+    return (
+      <StyledBlock block={block}>
+        <p className={`text-sm whitespace-pre-wrap leading-relaxed ${typo}`}>{block.text}</p>
+      </StyledBlock>
+    )
   }
   if (block.type === 'image') {
     if (!block.url) return null
     return (
-      <figure className="space-y-1">
-        <img
-          src={block.url}
-          alt={block.text || ''}
-          className="w-full rounded-xl object-cover max-h-96"
-        />
-        {block.text && (
-          <figcaption className="text-[11px] text-muted-foreground">{block.text}</figcaption>
-        )}
-      </figure>
+      <StyledBlock block={block}>
+        <figure className="space-y-1">
+          <img
+            src={block.url}
+            alt={block.text || ''}
+            className="w-full rounded-xl object-cover max-h-96"
+          />
+          {block.text && (
+            <figcaption className="text-[11px] text-muted-foreground">{block.text}</figcaption>
+          )}
+        </figure>
+      </StyledBlock>
     )
   }
   if (block.type === 'cta') {
     if (!block.url) return null
     return (
-      <a
-        href={block.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
-        style={{ backgroundColor: accent }}
-      >
-        {block.text || 'Clique aqui'}
-      </a>
+      <StyledBlock block={block}>
+        <a
+          href={block.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
+          style={{ backgroundColor: accent }}
+        >
+          {block.text || 'Clique aqui'}
+        </a>
+      </StyledBlock>
     )
   }
   if (block.type === 'spacer') {
@@ -163,16 +200,18 @@ export function PortalBlockView({
     const urls = Array.isArray(block.urls) ? block.urls.filter(Boolean) : []
     if (urls.length === 0) return null
     return (
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        {urls.map((u, i) => (
-          <img
-            key={`${u}-${i}`}
-            src={u}
-            alt=""
-            className="w-full aspect-square object-cover rounded-lg"
-          />
-        ))}
-      </div>
+      <StyledBlock block={block}>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {urls.map((u, i) => (
+            <img
+              key={`${u}-${i}`}
+              src={u}
+              alt=""
+              className="w-full aspect-square object-cover rounded-lg"
+            />
+          ))}
+        </div>
+      </StyledBlock>
     )
   }
   if (block.type === 'video') {
@@ -209,17 +248,19 @@ export function PortalBlockView({
   }
   if (block.type === 'quote') {
     return (
-      <blockquote
-        className="border-l-4 pl-4 py-1 italic text-sm leading-relaxed"
-        style={{ borderColor: accent }}
-      >
-        {block.text}
-        {block.author && (
-          <footer className="mt-1 text-[11px] not-italic text-muted-foreground">
-            — {block.author}
-          </footer>
-        )}
-      </blockquote>
+      <StyledBlock block={block}>
+        <blockquote
+          className={`border-l-4 pl-4 py-1 italic text-sm leading-relaxed ${typo}`}
+          style={{ borderColor: block.style?.textColor || accent }}
+        >
+          {block.text}
+          {block.author && (
+            <footer className="mt-1 text-[11px] not-italic text-muted-foreground">
+              — {block.author}
+            </footer>
+          )}
+        </blockquote>
+      </StyledBlock>
     )
   }
   return null
