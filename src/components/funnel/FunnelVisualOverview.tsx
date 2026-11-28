@@ -11,8 +11,12 @@ import {
   TrendingDown,
   Crown,
   Minus,
+  Target,
+  Pencil,
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Progress } from '@/components/ui/progress'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { FUNNEL_STAGES, type FunnelDeal } from '@/services/funnel'
 
@@ -38,8 +42,12 @@ const dealMonth = (d: FunnelDeal) => (d.created || d.updated || '').slice(0, 7)
 type Trend = 'up' | 'down' | 'flat'
 
 interface FunnelVisualOverviewProps {
-  /** Deals JÁ filtrados (busca/origem) — o visual acompanha os filtros. */
+  /** Deals JÁ filtrados (busca/origem/período) — o visual acompanha os filtros. */
   deals: FunnelDeal[]
+  /** Meta mensal de receita em R$ (0 = sem meta). */
+  monthlyGoal?: number
+  /** Abre o dialog de edição da meta mensal. */
+  onEditGoal?: () => void
 }
 
 /**
@@ -49,7 +57,26 @@ interface FunnelVisualOverviewProps {
  * variação do valor da etapa vs. os 30 dias anteriores. Apenas apresentação
  * — não altera dados nem lógica.
  */
-export function FunnelVisualOverview({ deals }: FunnelVisualOverviewProps) {
+export function FunnelVisualOverview({
+  deals,
+  monthlyGoal = 0,
+  onEditGoal,
+}: FunnelVisualOverviewProps) {
+  // Progresso da meta mensal: receita ganha (fechado_ganho) no mês corrente.
+  const goal = useMemo(() => {
+    const now = new Date()
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+    const wonThisMonth = deals
+      .filter((d) => d.stage === 'fechado_ganho')
+      .reduce((sum, d) => {
+        const t = new Date(d.created || d.updated || '')
+        const inMonth = !Number.isNaN(t.getTime()) && t >= monthStart && t < monthEnd
+        return sum + (inMonth ? Number(d.value) || 0 : 0)
+      }, 0)
+    const pct = monthlyGoal > 0 ? Math.min(100, Math.round((wonThisMonth / monthlyGoal) * 100)) : 0
+    return { wonThisMonth, pct, hasGoal: monthlyGoal > 0 }
+  }, [deals, monthlyGoal])
   const rows = useMemo(() => {
     const now = new Date()
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
@@ -127,6 +154,40 @@ export function FunnelVisualOverview({ deals }: FunnelVisualOverviewProps) {
           Largura = volume de negócios na etapa
         </p>
       </div>
+
+      {/* Meta mensal: progresso do mês atual (atingido vs. meta) */}
+      {goal.hasGoal ? (
+        <div
+          className="mb-2 p-3 rounded-xl bg-purple-500/5 border border-purple-500/20 space-y-1.5"
+          data-testid="funnel-monthly-goal-progress"
+        >
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-[11px] font-black text-foreground flex items-center gap-1.5">
+              <Target className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+              Meta do mês: {goal.pct}% atingido
+            </span>
+            {onEditGoal && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onEditGoal}
+                className="h-7 px-2 text-[10px] gap-1 rounded-lg text-muted-foreground hover:text-foreground"
+                aria-label="Editar meta mensal"
+              >
+                <Pencil className="w-3 h-3" /> Editar meta
+              </Button>
+            )}
+          </div>
+          <Progress
+            value={goal.pct}
+            className="h-2.5"
+            aria-label={`${goal.pct}% da meta atingido`}
+          />
+          <p className="text-[10px] text-muted-foreground">
+            {fmtBRL(goal.wonThisMonth)} ganhos neste mês de {fmtBRL(monthlyGoal)} de meta
+          </p>
+        </div>
+      ) : null}
 
       <TooltipProvider delayDuration={150}>
         <div className="space-y-0">

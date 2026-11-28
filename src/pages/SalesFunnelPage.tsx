@@ -71,6 +71,13 @@ import { PinterestAdsFunnelBlock } from '@/components/ads/PinterestAdsFunnelBloc
 import { XAdsFunnelBlock } from '@/components/ads/XAdsFunnelBlock'
 import { FunnelAutomationsPanel } from '@/components/funnel/FunnelAutomationsPanel'
 import { FunnelVisualOverview } from '@/components/funnel/FunnelVisualOverview'
+import { getFunnelSettings, saveFunnelMonthlyGoal, type FunnelSettings } from '@/services/funnel'
+import {
+  PeriodFilterBar,
+  getPeriodFilterMinDate,
+  type PeriodFilterValue,
+} from '@/components/funnel/PeriodFilterBar'
+import { Target } from 'lucide-react'
 import { pb } from '@/lib/pocketbase/client'
 import { getLinkedInOrganicMetrics, LinkedInOrganicData } from '@/services/linkedin-organic'
 import { Download, FileSpreadsheet, Printer, BarChart3, Award, Crown, Share2 } from 'lucide-react'
@@ -81,6 +88,11 @@ export default function SalesFunnelPage() {
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedSource, setSelectedSource] = useState<string>('all')
+  const [periodFilter, setPeriodFilter] = useState<PeriodFilterValue>('all')
+  const [settings, setSettings] = useState<FunnelSettings | null>(null)
+  const [goalDialogOpen, setGoalDialogOpen] = useState(false)
+  const [goalInput, setGoalInput] = useState('')
+  const [goalSaving, setGoalSaving] = useState(false)
   const [draggedDealId, setDraggedDealId] = useState<string | null>(null)
   const [dragOverStage, setDragOverStage] = useState<DealStage | null>(null)
   const [showAutomationsPanel, setShowAutomationsPanel] = useState(true)
@@ -144,10 +156,12 @@ export default function SalesFunnelPage() {
 
   useEffect(() => {
     loadDeals()
+    getFunnelSettings().then(setSettings)
   }, [])
 
-  // Filtragem
+  // Filtragem (busca + origem + período — o período afeta painel visual E kanban)
   const filteredDeals = useMemo(() => {
+    const minDate = getPeriodFilterMinDate(periodFilter)
     return deals.filter((deal) => {
       const matchesSearch =
         searchQuery.trim() === '' ||
@@ -157,9 +171,16 @@ export default function SalesFunnelPage() {
 
       const matchesSource = selectedSource === 'all' || deal.source === selectedSource
 
-      return matchesSearch && matchesSource
+      const matchesPeriod =
+        minDate === null ||
+        (() => {
+          const t = new Date(deal.created || deal.updated || '')
+          return !Number.isNaN(t.getTime()) && t >= minDate
+        })()
+
+      return matchesSearch && matchesSource && matchesPeriod
     })
-  }, [deals, searchQuery, selectedSource])
+  }, [deals, searchQuery, selectedSource, periodFilter])
 
   // KPIs
   const kpis = useMemo(() => calculateFunnelKpis(deals), [deals])
@@ -1305,7 +1326,27 @@ export default function SalesFunnelPage() {
           </div>
         </div>
 
+        <PeriodFilterBar value={periodFilter} onChange={setPeriodFilter} />
+
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setGoalInput(settings?.monthly_goal ? String(settings.monthly_goal) : '')
+              setGoalDialogOpen(true)
+            }}
+            className="rounded-xl text-xs h-9 px-3 gap-1.5 min-h-[36px] shrink-0"
+            title="Definir meta mensal de receita do funil"
+          >
+            <Target className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+            <span className="font-semibold">Meta mensal</span>
+            {settings?.monthly_goal ? (
+              <Badge className="bg-purple-600 text-white text-[9px] font-bold px-1.5 py-0">
+                {formatCurrency(settings.monthly_goal, true)}
+              </Badge>
+            ) : null}
+          </Button>
           <span className="text-[11px] font-bold text-muted-foreground whitespace-nowrap flex items-center gap-1">
             <Filter className="w-3.5 h-3.5" /> Origem:
           </span>
@@ -1340,8 +1381,90 @@ export default function SalesFunnelPage() {
         </div>
       </div>
 
-      {/* Visão de funil (apresentação) */}
-      <FunnelVisualOverview deals={filteredDeals} />
+      {/* Visão de funil (apresentação) — inclui progresso da meta mensal */}
+      <FunnelVisualOverview
+        deals={filteredDeals}
+        monthlyGoal={settings?.monthly_goal || 0}
+        onEditGoal={() => {
+          setGoalInput(settings?.monthly_goal ? String(settings.monthly_goal) : '')
+          setGoalDialogOpen(true)
+        }}
+      />
+
+      {/* Dialog: definir meta mensal de receita */}
+      <Dialog open={goalDialogOpen} onOpenChange={setGoalDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <Target className="w-4 h-4 text-purple-600" />
+              Meta mensal de receita
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Defina o valor em R$ que você quer faturar por mês. O painel visual do funil mostra o
+              progresso do mês atual (ganhos vs. meta).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <label htmlFor="funnel-monthly-goal" className="text-xs font-bold text-foreground">
+              Valor da meta (R$)
+            </label>
+            <Input
+              id="funnel-monthly-goal"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              step="100"
+              placeholder="Ex.: 50000"
+              value={goalInput}
+              onChange={(e) => setGoalInput(e.target.value)}
+              className="h-10 rounded-xl"
+            />
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setGoalDialogOpen(false)}
+              className="rounded-xl text-xs"
+            >
+              Cancelar
+            </Button>
+            <Button
+              size="sm"
+              disabled={goalSaving}
+              onClick={async () => {
+                const parsed = Math.max(0, Number(goalInput) || 0)
+                setGoalSaving(true)
+                try {
+                  const saved = await saveFunnelMonthlyGoal(parsed)
+                  setSettings(saved)
+                  setGoalDialogOpen(false)
+                  toast({
+                    title: 'Meta salva!',
+                    description:
+                      parsed > 0
+                        ? `Meta mensal de ${formatCurrency(parsed)} definida.`
+                        : 'Meta mensal removida.',
+                  })
+                } catch (err) {
+                  console.error('Erro ao salvar meta mensal:', err)
+                  toast({
+                    title: 'Falha ao salvar meta',
+                    description: 'Não foi possível gravar a meta no banco.',
+                    variant: 'destructive',
+                  })
+                } finally {
+                  setGoalSaving(false)
+                }
+              }}
+              className="rounded-xl text-xs bg-purple-600 hover:bg-purple-700 text-white"
+            >
+              {goalSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+              Salvar meta
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Pipeline Kanban com Drag and Drop */}
       <div className="overflow-x-auto pb-4 scrollbar-thin max-w-full">

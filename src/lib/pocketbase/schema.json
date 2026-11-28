@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T21:55:21.347Z",
+  "generatedAt": "2026-11-28T22:18:52.503Z",
   "collections": [
     {
       "name": "users",
@@ -6977,6 +6977,12 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "payment_method",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
@@ -7339,6 +7345,32 @@
         }
       ],
       "indexes": ["CREATE UNIQUE INDEX idx_mms_user ON master_module_settings (user)"]
+    },
+    {
+      "name": "funnel_settings",
+      "type": "base",
+      "apiRules": {
+        "list": "user = @request.auth.id",
+        "view": "user = @request.auth.id",
+        "create": "@request.auth.id != \"\" && @request.body.user = @request.auth.id",
+        "update": "user = @request.auth.id",
+        "delete": "user = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "user",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "monthly_goal",
+          "type": "number",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": []
     }
   ]
 }

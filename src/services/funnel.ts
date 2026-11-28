@@ -213,6 +213,45 @@ export async function deleteFunnelDeal(id: string): Promise<boolean> {
   return await pb.collection('funnel_deals').delete(id)
 }
 
+export interface FunnelSettings {
+  id: string
+  user: string
+  /** Meta mensal de receita em R$ (0/ausente = sem meta). */
+  monthly_goal: number
+  created?: string
+  updated?: string
+}
+
+/** Carrega as configurações do funil (meta mensal) do usuário logado. */
+export async function getFunnelSettings(): Promise<FunnelSettings | null> {
+  try {
+    const currentUserId = pb.authStore.record?.id
+    if (!currentUserId) return null
+    const rec = await pb
+      .collection('funnel_settings')
+      .getFirstListItem<FunnelSettings>(`user="${currentUserId}"`, { requestKey: null })
+    return rec
+  } catch (err) {
+    console.warn('Erro ao carregar funnel_settings:', err)
+    return null
+  }
+}
+
+/** Cria ou atualiza a meta mensal de receita do funil (upsert por usuário). */
+export async function saveFunnelMonthlyGoal(value: number): Promise<FunnelSettings | null> {
+  const currentUserId = pb.authStore.record?.id
+  if (!currentUserId) return null
+  const existing = await getFunnelSettings()
+  if (existing) {
+    return await pb
+      .collection('funnel_settings')
+      .update<FunnelSettings>(existing.id, { monthly_goal: value })
+  }
+  return await pb
+    .collection('funnel_settings')
+    .create<FunnelSettings>({ user: currentUserId, monthly_goal: value })
+}
+
 export interface FunnelKpis {
   totalPipelineValue: number
   inNegotiationValue: number
@@ -300,27 +339,10 @@ export function calculateFunnelKpis(deals: FunnelDeal[]): FunnelKpis {
  * Exporta a lista de oportunidades do funil em formato CSV (UTF-8 com BOM para Excel)
  */
 export function exportDealsToCSV(deals: FunnelDeal[], filename?: string): void {
-  const stageLabels: Record<string, string> = {
-    novo_lead: 'Novo Lead',
-    qualificacao: 'Qualificação',
-    reuniao_agendada: 'Reunião Agendada',
-    proposta_enviada: 'Proposta Enviada',
-    negociacao: 'Negociação',
-    fechado_ganho: 'Fechado Ganho',
-    fechado_perdido: 'Fechado Perdido',
-  }
-
-  const sourceLabels: Record<string, string> = {
-    meta_ads: 'Meta Ads (Instagram/FB)',
-    google_ads: 'Google Ads',
-    tiktok_ads: 'TikTok Ads',
-    linkedin_ads: 'LinkedIn Ads',
-    youtube_ads: 'YouTube Ads',
-    organico: 'Orgânico Social',
-    indicacao: 'Indicação',
-    outbound: 'Outbound / Prospecção',
-    outro: 'Outro',
-  }
+  const stageLabels: Record<string, string> = Object.fromEntries(
+    FUNNEL_STAGES.map((s) => [s.id, s.label]),
+  )
+  // As origens já são texto amigável ('Google Ads', 'Instagram'…); sem mapa.
 
   const headers = [
     'ID',
@@ -342,7 +364,7 @@ export function exportDealsToCSV(deals: FunnelDeal[], filename?: string): void {
     `"${(d.company || '').replace(/"/g, '""')}"`,
     `"${stageLabels[d.stage] || d.stage}"`,
     d.value || 0,
-    `"${d.source ? sourceLabels[d.source] || d.source : ''}"`,
+    `"${d.source || ''}"`,
     `"${(d.responsible || '').replace(/"/g, '""')}"`,
     d.expected_close_date || '',
     `"${(d.notes || '').replace(/"/g, '""').replace(/\n/g, ' ')}"`,
@@ -400,15 +422,9 @@ export function generateFunnelExecutiveSummary(
   metrics: FunnelKpis,
   selectedBrandName?: string,
 ): string {
-  const stageLabels: Record<string, string> = {
-    novo_lead: 'Novo Lead',
-    qualificacao: 'Qualificação',
-    reuniao_agendada: 'Reunião Agendada',
-    proposta_enviada: 'Proposta Enviada',
-    negociacao: 'Negociação',
-    fechado_ganho: 'Fechado Ganho',
-    fechado_perdido: 'Fechado Perdido',
-  }
+  const stageLabels: Record<string, string> = Object.fromEntries(
+    FUNNEL_STAGES.map((s) => [s.id, s.label]),
+  )
 
   // Agrupamento por estágio
   const stageStats: Record<string, { count: number; totalValue: number }> = {}
