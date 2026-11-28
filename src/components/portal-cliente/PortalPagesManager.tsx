@@ -30,8 +30,10 @@ import {
   type PortalPage,
   type PortalPageContent,
   type PortalBlock,
+  type PageSeo,
 } from '@/services/portal-pages'
 import { PortalBlocksEditor } from '@/components/settings/PortalBlocksEditor'
+import { PortalSeoEditor } from '@/components/settings/PortalSeoEditor'
 import { PortalPageVersionsDialog } from '@/components/settings/PortalPageVersionsDialog'
 import { generateLabsWebSections } from '@/services/labs-ai'
 import { LabsAiGeneratorDialog } from '@/components/labs/LabsAiGeneratorDialog'
@@ -54,6 +56,8 @@ interface DraftState {
   sort_order: number
   /** Publicação agendada no formato "YYYY-MM-DDTHH:MM" (input datetime-local). */
   publish_at: string
+  /** SEO da página (título/descrição/robots) — persistido em content.seo. */
+  seo: PageSeo
 }
 
 const emptyDraft = (order: number): DraftState => ({
@@ -64,6 +68,7 @@ const emptyDraft = (order: number): DraftState => ({
   is_visible: true,
   sort_order: order,
   publish_at: '',
+  seo: {},
 })
 
 /** Converte "YYYY-MM-DDTHH:MM" do input para "YYYY-MM-DD HH:MM:SS" gravável no backend. */
@@ -122,6 +127,15 @@ export function PortalPagesManager({ brandId, userId }: PortalPagesManagerProps)
     setSaving(true)
     const slug = (draft.slug || slugifyTitle(draft.title)).slice(0, 100)
     const content: PortalPageContent = { blocks: draft.blocks }
+    // SEO avançado da página — só grava quando algo foi preenchido.
+    const seo = draft.seo || {}
+    if (seo.title?.trim() || seo.description?.trim() || seo.robotsNoindex) {
+      content.seo = {
+        title: seo.title?.trim() || undefined,
+        description: seo.description?.trim() || undefined,
+        robotsNoindex: seo.robotsNoindex || undefined,
+      }
+    }
     const publishAt = toBackendSchedule(draft.publish_at)
     try {
       if (draft.id) {
@@ -393,6 +407,7 @@ export function PortalPagesManager({ brandId, userId }: PortalPagesManagerProps)
                     is_visible: p.is_visible,
                     sort_order: p.sort_order,
                     publish_at: fromBackendSchedule(p.publish_at),
+                    seo: p.content?.seo || {},
                   })
                 }
               >
@@ -466,6 +481,10 @@ export function PortalPagesManager({ brandId, userId }: PortalPagesManagerProps)
               brandId={brandId}
             />
           </div>
+          <PortalSeoEditor
+            seo={draft.seo}
+            onChange={(seo) => setDraft((d) => (d ? { ...d, seo } : d))}
+          />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold flex items-center gap-1">

@@ -9,6 +9,7 @@ import {
   type PortalPageContent,
 } from '@/services/portal-pages'
 import { recordPortalVideoPlay, recordPortalVideoProgress } from '@/services/portal-visits'
+import { sanitizeUserHtml } from '@/lib/sanitize-html'
 import { LandingSectionView } from '@/components/pages/LandingSectionView'
 import {
   landingSectionStyleToCss,
@@ -241,6 +242,36 @@ export function PortalBlockView({
       </div>
     )
   }
+  if (block.type === 'embed') {
+    const embed = toVideoEmbedUrl(block.url_embed || '')
+    if (!embed || !/^https?:\/\//i.test(embed)) return null
+    return (
+      <StyledBlock block={block}>
+        <div className="aspect-video w-full overflow-hidden rounded-xl bg-black/90">
+          <iframe
+            src={embed}
+            title="Conteúdo incorporado"
+            className="size-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            referrerPolicy="no-referrer"
+          />
+        </div>
+      </StyledBlock>
+    )
+  }
+  if (block.type === 'html') {
+    const safe = sanitizeUserHtml(block.html || '')
+    if (!safe.trim()) return null
+    return (
+      <StyledBlock block={block}>
+        <div
+          className="max-w-none text-sm leading-relaxed [&_img]:max-w-full [&_img]:h-auto"
+          dangerouslySetInnerHTML={{ __html: safe }}
+        />
+      </StyledBlock>
+    )
+  }
   if (block.type === 'divider') {
     return (
       <hr className="border-t border-dashed border-border" style={{ borderColor: `${accent}55` }} />
@@ -360,6 +391,48 @@ export default function BrandPortalPage() {
     if (data) recordPortalVisit(token, activeSlug || 'home')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSlug])
+
+  // SEO da página (edição avançada): aplica título/descrição/robots do content.seo
+  // na aba do navegador; restaura o padrão ao sair da página com SEO.
+  useEffect(() => {
+    const seo = data?.pages.find((p) => p.slug === activeSlug)?.content?.seo
+    const seoTitle = seo?.title?.trim() || ''
+    const seoDescription = seo?.description?.trim() || ''
+    const seoNoindex = Boolean(seo?.robotsNoindex)
+    const previousTitle = document.title
+    if (seoTitle) document.title = seoTitle
+
+    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]')
+    const previousDescription = description?.getAttribute('content') ?? null
+    if (seoDescription) {
+      if (description) {
+        description.setAttribute('content', seoDescription)
+      } else {
+        const meta = document.createElement('meta')
+        meta.name = 'description'
+        meta.content = seoDescription
+        document.head.appendChild(meta)
+      }
+    }
+
+    let robotsMeta = document.querySelector<HTMLMetaElement>('meta[name="robots"]')
+    if (seoNoindex) {
+      if (!robotsMeta) {
+        robotsMeta = document.createElement('meta')
+        robotsMeta.name = 'robots'
+        document.head.appendChild(robotsMeta)
+      }
+      robotsMeta.setAttribute('content', 'noindex, nofollow')
+    }
+
+    return () => {
+      document.title = previousTitle
+      if (description && previousDescription !== null) {
+        description.setAttribute('content', previousDescription)
+      }
+      robotsMeta?.remove()
+    }
+  }, [data, activeSlug])
 
   // Métricas de vídeo (pedido "adicionar metricas de video"): play num vídeo
   // próprio registra visualização pública com page + mediaId.

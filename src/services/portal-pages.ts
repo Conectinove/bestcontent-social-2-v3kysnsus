@@ -14,6 +14,8 @@ export type PortalBlockType =
   | 'video'
   | 'divider'
   | 'quote'
+  | 'embed'
+  | 'html'
 
 /** Um bloco arrastável de página de portal — campos extras por tipo. */
 export interface PortalBlock {
@@ -33,8 +35,22 @@ export interface PortalBlock {
   mediaName?: string
   /** Vídeo próprio: URL completa do arquivo no backend (montada pelo hook público GET). */
   mediaUrl?: string
+  /** Embed: URL de origem (YouTube/Vimeo/maps/https genérico) — editor e render
+   * público convertem para src de iframe via toVideoEmbedUrl(). */
+  url_embed?: string
+  /** HTML: código colado pelo usuário (sanitizado no render público). */
+  html?: string
   /** Estilo avançado do bloco — mesmo tipo das landings (fonte única: section-style.ts). */
   style?: SectionStyle
+}
+
+export interface PageSeo {
+  /** Título SEO — vai para document.title na página pública. */
+  title?: string
+  /** Descrição — vai para <meta name="description">. */
+  description?: string
+  /** true = <meta name="robots" content="noindex,nofollow">. */
+  robotsNoindex?: boolean
 }
 
 export interface PortalPageContent {
@@ -42,6 +58,8 @@ export interface PortalPageContent {
   blocks?: PortalBlock[]
   sections?: { title: string; body: string }[]
   contact?: { email?: string; phone?: string; whatsapp?: string; address?: string }
+  /** SEO da página (título/descrição/robots) — persistido no próprio content. */
+  seo?: PageSeo
   [key: string]: unknown
 }
 

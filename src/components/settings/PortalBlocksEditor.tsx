@@ -26,6 +26,8 @@ import { toast } from '@/hooks/use-toast'
 import { type PortalBlock, type PortalBlockType, slugifyTitle } from '@/services/portal-pages'
 import { uploadPortalVideo, PORTAL_VIDEO_MAX_BYTES } from '@/services/portal-media'
 import { SectionStylePanel } from '@/components/pages/SectionStylePanel'
+import { AdvancedBlockEditors } from '@/components/settings/AdvancedBlockEditors'
+import { CodeXml, Code } from 'lucide-react'
 import {
   landingSectionStyleToCss,
   HEADING_SIZE,
@@ -74,6 +76,8 @@ const BLOCK_TYPES: {
     icon: Quote,
     defaults: { text: 'Frase de destaque…', author: '' },
   },
+  { type: 'embed', label: 'Embed', icon: CodeXml, defaults: { url_embed: '' } },
+  { type: 'html', label: 'HTML', icon: Code, defaults: { html: '' } },
 ]
 
 export function blockTypeLabel(type: PortalBlockType): string {
@@ -443,6 +447,13 @@ export function PortalBlocksEditor({ blocks, onChange, userId, brandId }: Portal
                 <div className="border-t border-dashed py-2 text-center text-[10px] text-muted-foreground">
                   linha divisória
                 </div>
+              )}
+
+              {(block.type === 'embed' || block.type === 'html') && (
+                <AdvancedBlockEditors
+                  block={block}
+                  onPatch={(patch) => patchBlock(block.id, patch)}
+                />
               )}
 
               {block.type === 'quote' && (
