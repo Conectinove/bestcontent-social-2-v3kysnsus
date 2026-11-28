@@ -23,6 +23,9 @@ import {
   Copy,
   Monitor,
   Smartphone,
+  FormInput,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -104,6 +107,15 @@ const BLOCK_TYPES: {
     defaults: { address: '', lat: undefined, lng: undefined, mapLabel: '' },
   },
   { type: 'audio', label: 'Áudio', icon: AudioLines, defaults: { url: '', text: '' } },
+  {
+    type: 'form',
+    label: 'Formulário',
+    icon: FormInput,
+    defaults: {
+      formTitle: 'Envie sua mensagem',
+      formHelpText: 'Responderemos o mais breve possível.',
+    },
+  },
 ]
 
 export function blockTypeLabel(type: PortalBlockType): string {
@@ -277,6 +289,16 @@ export function PortalBlocksEditor({
     }
   }
 
+  /** Reordena uma imagem da galeria (pedido: reordenação das imagens). */
+  const moveGalleryUrl = (block: PortalBlock, index: number, dir: -1 | 1) => {
+    const urls = [...(block.urls || [])]
+    const target = index + dir
+    if (target < 0 || target >= urls.length) return
+    const [moved] = urls.splice(index, 1)
+    urls.splice(target, 0, moved)
+    patchBlock(block.id, { urls })
+  }
+
   const addGalleryUrl = (block: PortalBlock) => {
     const raw = (galleryInput[block.id] || '').trim()
     if (!raw) return
@@ -443,20 +465,49 @@ export function PortalBlocksEditor({
                   {(block.urls || []).length > 0 && (
                     <div className="grid grid-cols-4 gap-1.5">
                       {(block.urls || []).map((u, i) => (
-                        <button
+                        <div
                           key={`${u}-${i}`}
-                          type="button"
                           className="group relative aspect-square overflow-hidden rounded border"
-                          onClick={() =>
-                            patchBlock(block.id, {
-                              urls: (block.urls || []).filter((_, j) => j !== i),
-                            })
-                          }
-                          title="Clique para remover"
                         >
-                          <img src={u} alt="" className="size-full object-cover" />
-                          <Trash2 className="absolute right-1 top-1 size-3.5 text-white opacity-0 group-hover:opacity-100" />
-                        </button>
+                          <img
+                            src={u}
+                            alt={`Imagem ${i + 1} da galeria`}
+                            className="size-full object-cover"
+                          />
+                          <div className="absolute inset-x-0 top-0 flex items-center justify-between p-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                            <button
+                              type="button"
+                              onClick={() => moveGalleryUrl(block, i, -1)}
+                              disabled={i === 0}
+                              aria-label={`Mover imagem ${i + 1} para a esquerda`}
+                              className="rounded bg-black/60 p-0.5 text-white disabled:opacity-30"
+                            >
+                              <ChevronLeft className="size-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveGalleryUrl(block, i, 1)}
+                              disabled={i === (block.urls || []).length - 1}
+                              aria-label={`Mover imagem ${i + 1} para a direita`}
+                              className="rounded bg-black/60 p-0.5 text-white disabled:opacity-30"
+                            >
+                              <ChevronRight className="size-3" />
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            className="absolute inset-x-0 bottom-0 rounded bg-black/60 py-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100"
+                            onClick={() =>
+                              patchBlock(block.id, {
+                                urls: (block.urls || []).filter((_, j) => j !== i),
+                              })
+                            }
+                            title="Clique para remover"
+                            aria-label={`Remover imagem ${i + 1} da galeria`}
+                          >
+                            <Trash2 className="mx-auto size-3" />
+                          </button>
+                        </div>
                       ))}
                     </div>
                   )}
@@ -647,6 +698,27 @@ export function PortalBlocksEditor({
                     placeholder="Legenda (opcional)"
                     className="h-8 text-xs"
                   />
+                </div>
+              )}
+
+              {block.type === 'form' && (
+                <div className="space-y-1.5">
+                  <Input
+                    value={block.formTitle || ''}
+                    onChange={(e) => patchBlock(block.id, { formTitle: e.target.value })}
+                    placeholder="Título do formulário (ex: Envie sua mensagem)"
+                    className="h-8 text-sm"
+                  />
+                  <Input
+                    value={block.formHelpText || ''}
+                    onChange={(e) => patchBlock(block.id, { formHelpText: e.target.value })}
+                    placeholder="Texto instrutivo (ex: Respondemos em até 1 dia útil)"
+                    className="h-8 text-xs"
+                  />
+                  <p className="text-[10px] text-muted-foreground">
+                    O público verá os campos Nome, E-mail e Mensagem. As mensagens chegam no botão
+                    de mensagens do gerenciador.
+                  </p>
                 </div>
               )}
 

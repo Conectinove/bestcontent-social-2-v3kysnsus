@@ -9,6 +9,8 @@ import {
   X,
   CalendarClock,
   History,
+  MessageSquare,
+  LayoutTemplate,
   AlertTriangle,
   RotateCcw,
   FileText,
@@ -34,6 +36,9 @@ import {
 } from '@/services/portal-pages'
 import { PortalBlocksEditor } from '@/components/settings/PortalBlocksEditor'
 import { PortalGlobalSeoPanel } from '@/components/settings/PortalGlobalSeoPanel'
+import { PortalGlobalThemePanel } from '@/components/settings/PortalGlobalThemePanel'
+import { PortalMessagesDialog } from '@/components/settings/PortalMessagesDialog'
+import { PortalPageTemplatesDialog } from '@/components/portal-cliente/PortalPageTemplates'
 import { PortalSeoEditor } from '@/components/settings/PortalSeoEditor'
 import { PortalPageVersionsDialog } from '@/components/settings/PortalPageVersionsDialog'
 import { generateLabsWebSections } from '@/services/labs-ai'
@@ -97,6 +102,8 @@ export function PortalPagesManager({ brandId, userId, portalId }: PortalPagesMan
   const [versionsPage, setVersionsPage] = useState<PortalPage | null>(null)
   const [aiOpen, setAiOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  const [templatesOpen, setTemplatesOpen] = useState(false)
+  const [messagesPage, setMessagesPage] = useState<PortalPage | null>(null)
 
   const load = async () => {
     setLoading(true)
@@ -273,12 +280,22 @@ export function PortalPagesManager({ brandId, userId, portalId }: PortalPagesMan
     <div className="space-y-3">
       {/* SEO global do portal — aplica a todas as páginas sem SEO próprio (página > global > padrão). */}
       {portalId && <PortalGlobalSeoPanel portalId={portalId} />}
+      {/* Tema global do portal — fonte e cores padrão das páginas públicas (o estilo do bloco vence). */}
+      {portalId && <PortalGlobalThemePanel portalId={portalId} />}
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">
           Páginas internas aparecem como navegação no portal público (ex: Sobre, Contato, Serviços).
         </p>
         {!draft && (
           <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="text-xs gap-1"
+              onClick={() => setTemplatesOpen(true)}
+            >
+              <LayoutTemplate className="w-3.5 h-3.5" /> Templates
+            </Button>
             <Button
               size="sm"
               variant="outline"
@@ -390,6 +407,16 @@ export function PortalPagesManager({ brandId, userId, portalId }: PortalPagesMan
                 ) : (
                   <EyeOff className="w-3.5 h-3.5" />
                 )}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 w-7 p-0"
+                title="Mensagens do formulário"
+                aria-label="Ver mensagens recebidas pelo formulário desta página"
+                onClick={() => setMessagesPage(p)}
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
               </Button>
               <Button
                 variant="ghost"
@@ -560,6 +587,33 @@ export function PortalPagesManager({ brandId, userId, portalId }: PortalPagesMan
         open={importOpen}
         onOpenChange={setImportOpen}
         onImported={handleImported}
+      />
+
+      {/* Galeria de templates: cria página nova já preenchida */}
+      <PortalPageTemplatesDialog
+        open={templatesOpen}
+        onOpenChange={setTemplatesOpen}
+        onPick={(tpl) => {
+          setTemplatesOpen(false)
+          setDraft({
+            ...emptyDraft(pages.length),
+            title: tpl.title,
+            slug: '',
+            blocks: tpl.blocks(),
+          })
+          toast({
+            title: 'Template aplicado!',
+            description: `"${tpl.title}" foi preenchida no editor — revise e salve.`,
+          })
+        }}
+      />
+
+      {/* Mensagens recebidas pelo formulário de contato da página */}
+      <PortalMessagesDialog
+        open={Boolean(messagesPage)}
+        onOpenChange={(v) => !v && setMessagesPage(null)}
+        pageTitle={messagesPage?.title || ''}
+        pageId={messagesPage?.id || ''}
       />
     </div>
   )

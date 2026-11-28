@@ -129,6 +129,8 @@ export interface PublicPortalData {
   website: string
   /** SEO global do portal (migration 0133) — padrão para páginas sem SEO próprio. */
   globalSeo: PortalGlobalSeo
+  /** Tema global do portal (migration 0134) — fonte e cores padrão das páginas. */
+  globalTheme: PortalGlobalTheme
 }
 
 /** GET público pelo token — devolve marca + cores + logo + GA do portal. */
@@ -151,6 +153,7 @@ export async function getPortalByToken(token: string): Promise<PublicPortalData>
     gtmContainerId: String(res?.gtm_container_id || ''),
     website: String(res?.website || ''),
     globalSeo: parseGlobalSeo(res?.global_seo),
+    globalTheme: parseGlobalTheme(res?.global_theme),
   }
 }
 
@@ -288,5 +291,62 @@ export async function savePortalGlobalSeo(
     robotsNoindex: Boolean(seo.robotsNoindex),
   }
   await client.collection('brand_portals').update(portalId, { global_seo: payload })
+  return payload
+}
+
+/* ------------------------------------------------------------------ */
+/* Tema global do portal (migration 0134 — campo json global_theme)    */
+/* ------------------------------------------------------------------ */
+
+export interface PortalGlobalTheme {
+  fontFamily?: string
+  accentColor?: string
+  bgColor?: string
+  textColor?: string
+}
+
+function parseGlobalTheme(raw: unknown): PortalGlobalTheme {
+  let obj: Record<string, unknown> = {}
+  if (raw && typeof raw === 'object') {
+    obj = raw as Record<string, unknown>
+  } else if (typeof raw === 'string' && raw.trim()) {
+    try {
+      obj = JSON.parse(raw) as Record<string, unknown>
+    } catch {
+      obj = {}
+    }
+  }
+  return {
+    fontFamily: String(obj.fontFamily || ''),
+    accentColor: String(obj.accentColor || ''),
+    bgColor: String(obj.bgColor || ''),
+    textColor: String(obj.textColor || ''),
+  }
+}
+
+/** Lê o tema global do portal (campo json global_theme em brand_portals). */
+export async function getPortalGlobalTheme(portalId: string): Promise<PortalGlobalTheme> {
+  try {
+    const rec = (await client.collection('brand_portals').getOne(portalId, {
+      fields: 'global_theme',
+    })) as Record<string, unknown>
+    return parseGlobalTheme(rec?.global_theme)
+  } catch {
+    return {}
+  }
+}
+
+/** Grava o tema global do portal (fontFamily, accentColor, bgColor, textColor). */
+export async function savePortalGlobalTheme(
+  portalId: string,
+  theme: PortalGlobalTheme,
+): Promise<PortalGlobalTheme> {
+  const payload: PortalGlobalTheme = {
+    fontFamily: (theme.fontFamily || '').trim().slice(0, 100),
+    accentColor: (theme.accentColor || '').trim().slice(0, 32),
+    bgColor: (theme.bgColor || '').trim().slice(0, 32),
+    textColor: (theme.textColor || '').trim().slice(0, 32),
+  }
+  await client.collection('brand_portals').update(portalId, { global_theme: payload })
   return payload
 }

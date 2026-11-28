@@ -10,6 +10,7 @@ import {
   type PortalPageContent,
 } from '@/services/portal-pages'
 import { recordPortalVideoPlay, recordPortalVideoProgress } from '@/services/portal-visits'
+import { submitPortalContactForm } from '@/services/portal-pages'
 import { sanitizeUserHtml } from '@/lib/sanitize-html'
 import { LandingSectionView } from '@/components/pages/LandingSectionView'
 import {
@@ -34,6 +35,7 @@ interface PortalData {
   gtmContainerId: string
   website: string
   globalSeo: { title?: string; description?: string; robotsNoindex?: boolean }
+  globalTheme: { fontFamily?: string; accentColor?: string; bgColor?: string; textColor?: string }
   pages: Array<{ id: string; title: string; slug: string; content: PortalPageContent }>
 }
 
@@ -61,6 +63,136 @@ export function toVideoEmbedUrl(url: string): string {
   const vimeo = raw.match(/vimeo\.com\/(?:video\/)?(\d{6,12})/i)
   if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`
   return raw
+}
+
+/** Formulário de contato do portal (bloco 'form'): campos nome + e-mail +
+ * mensagem, envio pela rota pública do hook portal_contact.js com feedback
+ * inline pt-BR de sucesso/erro. */
+function PortalContactForm({
+  block,
+  token,
+  pageId,
+  accent,
+}: {
+  block: PortalBlock
+  token: string
+  pageId: string
+  accent: string
+}) {
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [message, setMessage] = useState('')
+  const [sending, setSending] = useState(false)
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const handleSubmit = async (ev: React.FormEvent) => {
+    ev.preventDefault()
+    if (sending) return
+    setFeedback(null)
+    if (!name.trim() || !email.trim() || !message.trim()) {
+      setFeedback({ ok: false, text: 'Preencha nome, e-mail e mensagem.' })
+      return
+    }
+    setSending(true)
+    try {
+      await submitPortalContactForm(token, {
+        pageId,
+        name: name.trim(),
+        email: email.trim(),
+        message: message.trim(),
+      })
+      setFeedback({ ok: true, text: 'Mensagem enviada! Em breve entraremos em contato.' })
+      setName('')
+      setEmail('')
+      setMessage('')
+    } catch (err) {
+      const response = (err as { response?: { message?: string } } | null)?.response
+      setFeedback({
+        ok: false,
+        text: response?.message || 'Não foi possível enviar. Tente novamente.',
+      })
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const inputClass =
+    'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-hidden focus-visible:ring-2'
+  const labelClass = 'block text-xs font-semibold mb-1'
+
+  return (
+    <form
+      className="space-y-3 rounded-xl border border-border p-4"
+      style={{
+        borderColor: `${accent}55`,
+        backgroundColor: block.style?.bgColor || undefined,
+        color: block.style?.textColor || undefined,
+      }}
+      onSubmit={handleSubmit}
+    >
+      {block.formTitle && <p className="text-sm font-bold">{block.formTitle}</p>}
+      {block.formHelpText && <p className="text-xs opacity-75">{block.formHelpText}</p>}
+      <div>
+        <label className={labelClass} htmlFor={`pf-name-${block.id}`}>
+          Nome
+        </label>
+        <input
+          id={`pf-name-${block.id}`}
+          className={inputClass}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={200}
+          autoComplete="name"
+          required
+        />
+      </div>
+      <div>
+        <label className={labelClass} htmlFor={`pf-email-${block.id}`}>
+          E-mail
+        </label>
+        <input
+          id={`pf-email-${block.id}`}
+          type="email"
+          className={inputClass}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          maxLength={200}
+          autoComplete="email"
+          required
+        />
+      </div>
+      <div>
+        <label className={labelClass} htmlFor={`pf-message-${block.id}`}>
+          Mensagem
+        </label>
+        <textarea
+          id={`pf-message-${block.id}`}
+          className={inputClass}
+          rows={4}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          maxLength={5000}
+          required
+        />
+      </div>
+      <button
+        type="submit"
+        disabled={sending}
+        className="inline-flex items-center justify-center rounded-full px-5 py-2 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+        style={{ backgroundColor: accent }}
+      >
+        {sending ? 'Enviando…' : 'Enviar mensagem'}
+      </button>
+      {feedback && (
+        <p
+          role="status"
+          className={`text-xs font-semibold ${feedback.ok ? 'text-green-600' : 'text-destructive'}`}
+        >
+          {feedback.text}
+        </p>
+      )}
+    </form>
+  )
 }
 
 /** Player de vídeo próprio com tracking de engajamento (migration 0122):
@@ -132,11 +264,17 @@ function blockTypography(style?: SectionStyle): string {
 export function PortalBlockView({
   block,
   accent,
+  token,
+  pageId,
   onVideoPlay,
   onVideoProgress,
 }: {
   block: PortalBlock
   accent: string
+  /** Token público do portal — usado pelo envio do bloco de formulário. */
+  token?: string
+  /** Id da página atual — usado pelo envio do bloco de formulário. */
+  pageId?: string
   /** Chamado quando o visitante dá play num vídeo próprio (métricas de vídeo). */
   onVideoPlay?: () => void
   /** Chamado nos marcos 25/50/75/100%: (progresso, segundos assistidos no trecho). */
@@ -307,6 +445,14 @@ export function PortalBlockView({
       </StyledBlock>
     )
   }
+  if (block.type === 'form') {
+    if (!token || !pageId) return null
+    return (
+      <StyledBlock block={block}>
+        <PortalContactForm block={block} token={token} pageId={pageId} accent={accent} />
+      </StyledBlock>
+    )
+  }
   if (block.type === 'divider') {
     return (
       <hr className="border-t border-dashed border-border" style={{ borderColor: `${accent}55` }} />
@@ -362,6 +508,7 @@ export default function BrandPortalPage() {
             gtmContainerId: res.gtmContainerId || '',
             website: res.website,
             globalSeo: res.globalSeo || {},
+            globalTheme: res.globalTheme || {},
             pages: (pages || []).map((p) => ({
               id: p.id,
               title: p.title,
@@ -530,6 +677,14 @@ export default function BrandPortalPage() {
   const pageBg = data.bgColor || undefined
   const contentSurface = hasCustomBg ? 'rgba(255,255,255,0.72)' : undefined
 
+  // Tema global do portal (migration 0134): fonte e cores padrão para páginas
+  // sem estilo próprio no bloco (o estilo do bloco vence onde estiver definido).
+  const globalTheme = data.globalTheme || {}
+  const themeFontFamily = (globalTheme.fontFamily || '').trim()
+  const themeAccent = (globalTheme.accentColor || '').trim()
+  const themeBg = (globalTheme.bgColor || '').trim()
+  const themeText = (globalTheme.textColor || '').trim()
+
   const current = data.pages.find((p) => p.slug === activeSlug)
   const heroPage = !activeSlug
   const pageText = current?.content?.text || ''
@@ -544,11 +699,18 @@ export default function BrandPortalPage() {
   const isLanding = current?.content?.kind === 'landing' && landingSections.length > 0
 
   return (
-    <div className="min-h-screen bg-background" style={{ backgroundColor: pageBg }}>
-      {/* variáveis CSS: tudo dentro do portal usa a paleta da marca */}
+    <div
+      className="min-h-screen bg-background"
+      style={{
+        backgroundColor: pageBg || themeBg || undefined,
+        fontFamily: themeFontFamily || undefined,
+        color: themeText || undefined,
+      }}
+    >
+      {/* variáveis CSS: tudo dentro do portal usa a paleta da marca + tema global */}
       <style>{`
         :root {
-          --portal-accent: ${accent};
+          --portal-accent: ${themeAccent || accent};
           --portal-button: ${buttonColor};
           ${textColor ? `--portal-text: ${textColor};` : ''}
         }
@@ -737,6 +899,8 @@ export default function BrandPortalPage() {
                           key={b.id}
                           block={b}
                           accent={accent}
+                          token={token}
+                          pageId={current?.id}
                           onVideoPlay={() => handleVideoPlay(b)}
                           onVideoProgress={handleVideoProgress(b)}
                         />

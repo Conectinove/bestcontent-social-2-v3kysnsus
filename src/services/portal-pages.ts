@@ -148,6 +148,48 @@ export async function fetchPublicPortalPages(
   return res?.pages ?? []
 }
 
+/* ------------------------------------------------------------------ */
+/* Bloco Form: envio público + lista autenticada de mensagens          */
+/* (hook portal_contact.js — migration 0135, coleção portal_contact_messages) */
+/* ------------------------------------------------------------------ */
+
+export interface PortalContactMessage {
+  id: string
+  page: string
+  name: string
+  email: string
+  message: string
+  created: string
+}
+
+/** Envio público do formulário de contato (POST /backend/v1/portals/contact/{token}). */
+export async function submitPortalContactForm(
+  token: string,
+  data: { pageId: string; name: string; email: string; message: string },
+): Promise<void> {
+  await pb.send(`/backend/v1/portals/contact/${encodeURIComponent(token)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+}
+
+/** Lista as mensagens recebidas de uma página (GET autenticado do dono). */
+export async function listPortalContactMessages(pageId: string): Promise<PortalContactMessage[]> {
+  const res = await client.send<{ messages?: Record<string, unknown>[] }>(
+    `/backend/v1/portals/contact/messages?page=${encodeURIComponent(pageId)}`,
+    { method: 'GET' },
+  )
+  return (res?.messages || []).map((m) => ({
+    id: String(m.id || ''),
+    page: String(m.page || ''),
+    name: String(m.name || ''),
+    email: String(m.email || ''),
+    message: String(m.message || ''),
+    created: String(m.created || ''),
+  }))
+}
+
 /** Registra visita pública (sem dados pessoais) — chamado pela página /portal/:token. */
 export async function recordPortalVisit(token: string, pageSlug: string) {
   try {

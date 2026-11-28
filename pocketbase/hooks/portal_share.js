@@ -150,6 +150,14 @@ routerAdd('GET', '/backend/v1/portals/share/{token}', (e) => {
     globalSeo = {}
   }
 
+  // Tema global do portal (migration 0134): fonte e cores padrão das páginas.
+  let globalTheme = {}
+  try {
+    globalTheme = JSON.parse(portal.getString('global_theme') || '{}') || {}
+  } catch (_) {
+    globalTheme = {}
+  }
+
   // Logo do portal: arquivo próprio (migration 0118) ou o logo da marca.
   // Sem arquivo próprio, monta a URL do logo da marca (filename -> caminho /api/files).
   const brandLogoFile = brand.getString('logo')
@@ -179,6 +187,7 @@ routerAdd('GET', '/backend/v1/portals/share/{token}', (e) => {
     ga_measurement_id: gaId,
     gtm_container_id: gtmId,
     global_seo: globalSeo,
+    global_theme: globalTheme,
     theme,
     portal_id: portal.id,
   })
