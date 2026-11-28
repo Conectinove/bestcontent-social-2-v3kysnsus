@@ -13,6 +13,7 @@ import {
   Download,
   Wand2,
   Play,
+  PenTool,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/button'
@@ -48,6 +49,7 @@ import { StudioCollaborationModal } from '@/components/studio/StudioCollaboratio
 import { StudioVersionHistoryModal } from '@/components/studio/StudioVersionHistoryModal'
 import { StudioInspirationGallery } from '@/components/studio/StudioInspirationGallery'
 import { EditHistoryPanel } from '@/components/studio/EditHistoryPanel'
+import { StudioCanvasEditor } from '@/components/studio/StudioCanvasEditor'
 import { useStudioWindowMode } from '@/hooks/use-studio-window'
 import type { StudioThemeOption } from '@/hooks/use-studio-theme'
 import { downloadAssetMedia } from '@/lib/download-utils'
@@ -106,6 +108,7 @@ export default function AiMediaStudioPage() {
   const [versionHistoryOpen, setVersionHistoryOpen] = useState(false)
   const [detailsCreation, setDetailsCreation] = useState<StudioCreationRecord | null>(null)
   const [isHistoryPanelOpen, setIsHistoryPanelOpen] = useState(false)
+  const [isCanvasOpen, setIsCanvasOpen] = useState(false)
 
   const models = STUDIO_MODELS[mediaType] ?? []
   const selectedModel = models.find((m) => m.id === modelId) ?? models[0]
@@ -594,6 +597,15 @@ export default function AiMediaStudioPage() {
                   Edição Avançada
                 </Button>
                 <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 text-xs"
+                  onClick={() => setIsCanvasOpen(true)}
+                >
+                  <PenTool className="h-3.5 w-3.5" />
+                  Canvas
+                </Button>
+                <Button
                   size="sm"
                   className="gap-1.5 text-xs"
                   onClick={() => setIsHistoryPanelOpen((v) => !v)}
@@ -632,6 +644,16 @@ export default function AiMediaStudioPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Editor em canvas do material */}
+      <StudioCanvasEditor
+        open={isCanvasOpen}
+        onOpenChange={(o) => {
+          setIsCanvasOpen(o)
+          if (!o) setIsHistoryPanelOpen(false)
+        }}
+        creation={detailsCreation}
+      />
 
       {/* Colaboração em projetos */}
       <StudioCollaborationModal

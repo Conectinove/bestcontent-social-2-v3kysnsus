@@ -25,12 +25,19 @@ export * from './studio-edit-versions'
 /**
  * Elemento de canvas: superfície do tipo Canva simplificado, com posição em %,
  * tamanho em %, rotação, cor e conteúdo por tipo (texto/imagem/forma).
- * Estende o TextLayer do histórico (índice de assinatura unknown) — campos
- * extras chegam como unknown e exigem cast explícito antes de uso.
+ * Interface AUTÔNOMA (não estende TextLayer, que tem índice de assinatura
+ * unknown e colapsaria os campos para unknown em um Omit/extends) — na borda
+ * de salvamento é convertida explicitamente para TextLayer.
  */
-export interface CanvasElement extends TextLayer {
-  /** Tipo do elemento (guardado via índice de assinatura do TextLayer). */
+export interface CanvasElement {
+  id: string
+  /** Posição do centro do elemento, em % da superfície. */
+  x: number
+  y: number
+  /** Tipo do elemento. */
   type: 'text' | 'image' | 'rect' | 'circle'
+  /** Conteúdo do texto (opcional: formas e imagens não têm texto). */
+  text?: string
   /** Cor de fundo (formas) ou do texto. */
   color?: string
   /** Para elementos de imagem. */
@@ -57,7 +64,7 @@ function toCanvasElement(raw: unknown): CanvasElement | null {
       typeof rec.id === 'string'
         ? rec.id
         : `el-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    text: typeof rec.text === 'string' ? rec.text : '',
+    text: typeof rec.text === 'string' ? rec.text : undefined,
     x: num(rec.x, 50),
     y: num(rec.y, 50),
     w: num(rec.w, 20),
@@ -103,7 +110,7 @@ export async function saveCanvasComposition(
     title: `Canvas — ${creation.title || 'material'}`,
     // Canvas não altera o AdvancedCustomizationState: settings vazio no snapshot
     settings: null as never,
-    textLayers: elements as TextLayer[],
+    textLayers: elements as unknown as TextLayer[],
     aspectRatio: creation.aspect_ratio || '16:9',
     previewUrl: creation.preview_url,
   })

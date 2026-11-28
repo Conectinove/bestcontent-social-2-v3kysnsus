@@ -382,7 +382,9 @@ export const StudioCanvasEditor: React.FC<StudioCanvasEditorProps> = ({
               onPointerMove={onSurfacePointerMove}
               onPointerUp={onSurfacePointerUp}
               onPointerLeave={onSurfacePointerUp}
-              onPointerDown={() => setSelectedId(null)}
+              onPointerDown={(ev) => {
+                if (ev.target === ev.currentTarget) setSelectedId(null)
+              }}
             >
               {creation.preview_url ? (
                 <img
@@ -417,7 +419,8 @@ export const StudioCanvasEditor: React.FC<StudioCanvasEditorProps> = ({
                     {/* Conteúdo */}
                     {el.type === 'text' ? (
                       <div
-                        className="w-full h-full flex items-center justify-center pointer-events-none"
+                        onPointerDown={(ev) => startDrag(ev, el, 'move')}
+                        className="w-full h-full flex items-center justify-center cursor-move"
                         style={{
                           color: el.color,
                           fontSize: `${el.fontSize || 24}px`,
