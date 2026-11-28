@@ -3,7 +3,6 @@ import {
   Plus,
   Trash2,
   Loader2,
-  GripVertical,
   Eye,
   EyeOff,
   Pencil,
@@ -15,6 +14,7 @@ import {
   FileText,
   Wand2,
   Upload,
+  GripVertical,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -168,23 +168,11 @@ export function PortalPagesManager({ brandId, userId }: PortalPagesManagerProps)
   /** Gera textos de seção via studio-agent e monta blocos título+texto no rascunho (usuário edita antes de salvar). */
   const handleAiGenerate = async (briefing: string) => {
     const sections = await generateLabsWebSections(briefing)
-    const blocks = sections.flatMap((s) => [
-      {
-        id: `blk-ai-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        type: 'title' as const,
-        text: s.heading,
-      },
-      {
-        id: `blk-ai-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        type: 'text' as const,
-        text: s.text,
-      },
-    ])
     setDraft({
       id: null,
       title: sections[0]?.heading || 'Página gerada por IA',
       slug: '',
-      blocks,
+      blocks: sectionsToBlocks(sections),
       is_visible: true,
       sort_order: pages.length,
       publish_at: '',
@@ -353,6 +341,7 @@ export function PortalPagesManager({ brandId, userId }: PortalPagesManagerProps)
                 variant="ghost"
                 size="sm"
                 className="h-7 w-7 p-0"
+                aria-label="Mover página para cima"
                 onClick={() => handleMove(p, -1)}
                 disabled={idx === 0}
               >
@@ -362,6 +351,7 @@ export function PortalPagesManager({ brandId, userId }: PortalPagesManagerProps)
                 variant="ghost"
                 size="sm"
                 className="h-7 w-7 p-0"
+                aria-label="Mover página para baixo"
                 onClick={() => handleMove(p, 1)}
                 disabled={idx === pages.length - 1}
               >
@@ -371,6 +361,7 @@ export function PortalPagesManager({ brandId, userId }: PortalPagesManagerProps)
                 variant="ghost"
                 size="sm"
                 className="h-7 w-7 p-0"
+                aria-label={p.is_visible ? 'Ocultar página' : 'Tornar página visível'}
                 onClick={() => handleToggleVisible(p)}
               >
                 {p.is_visible ? (
@@ -430,6 +421,7 @@ export function PortalPagesManager({ brandId, userId }: PortalPagesManagerProps)
               variant="ghost"
               size="sm"
               className="h-7 w-7 p-0"
+              aria-label="Fechar edição da página"
               onClick={() => setDraft(null)}
             >
               <X className="w-3.5 h-3.5" />

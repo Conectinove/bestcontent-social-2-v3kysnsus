@@ -3,7 +3,7 @@ import { Globe, Loader2, ExternalLink, RefreshCw, Settings2 } from 'lucide-react
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/hooks/use-toast'
-import { PortalPagesManager } from '@/components/settings/PortalPagesManager'
+import { PortalPagesManager } from '@/components/portal-cliente/PortalPagesManager'
 import { useSocial } from '@/context/SocialContext'
 import {
   getBrandPortal,

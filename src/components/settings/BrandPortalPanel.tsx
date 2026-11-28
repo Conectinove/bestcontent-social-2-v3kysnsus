@@ -42,7 +42,7 @@ import {
   PortalVisitsMetrics,
   type PortalPageOption,
 } from '@/components/settings/PortalVisitsMetrics'
-import { PortalPagesManager } from '@/components/settings/PortalPagesManager'
+import { PortalPagesManager } from '@/components/portal-cliente/PortalPagesManager'
 import { BrandThemeColorPicker } from '@/components/settings/BrandThemeColorPicker'
 import {
   saveCustomDomain,
