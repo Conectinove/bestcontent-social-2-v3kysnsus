@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import type { PortalBlock } from '@/services/portal-pages'
 
 export interface PortalPageTemplate {
   key: string
@@ -24,9 +25,11 @@ const uid = (t: string) => {
   seq += 1
   return `blk-tpl-${t}-${Date.now()}-${seq}`
 }
-const title = (text: string) => ({ id: uid('t'), type: 'title' as const, text })
-const text = (t: string) => ({ id: uid('x'), type: 'text' as const, text })
-const cta = (text: string, url: string) => ({ id: uid('c'), type: 'cta' as const, text, url })
+// Tipagem explícita: garante que `text` dos blocos é SEMPRE string (nunca função) —
+// regressão TS2322 já ocorrida no QA (bloco recebendo o helper em vez do valor).
+const title = (text: string): PortalBlock => ({ id: uid('t'), type: 'title', text })
+const text = (t: string): PortalBlock => ({ id: uid('x'), type: 'text', text: t })
+const cta = (text: string, url: string): PortalBlock => ({ id: uid('c'), type: 'cta', text, url })
 
 /** Páginas-prontas constantes em código (pedido: galeria de templates). */
 export const PORTAL_PAGE_TEMPLATES: PortalPageTemplate[] = [
