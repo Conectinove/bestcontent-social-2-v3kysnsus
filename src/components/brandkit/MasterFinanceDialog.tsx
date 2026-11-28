@@ -67,6 +67,7 @@ export function MasterFinanceDialog({ open, onOpenChange, ownerId }: MasterFinan
         pb.collection('user_plans').getFullList({
           filter: `owner = "${ownerId}"`,
           sort: '-created',
+          expand: 'user',
           requestKey: null,
         }),
       ])
