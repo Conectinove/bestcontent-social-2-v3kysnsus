@@ -47,12 +47,13 @@ import { MasterModuleLogsDialog } from '@/components/brandkit/MasterModuleLogsDi
 import { MasterPlansManager } from '@/components/brandkit/MasterPlanDialogs'
 import { MasterModuleUsageDashboard } from '@/components/brandkit/MasterModuleUsageDashboard'
 import { MasterModuleNotifySettings } from '@/components/brandkit/MasterModuleNotifySettings'
+import { MasterFinanceDialog } from '@/components/brandkit/MasterFinanceDialog'
 import {
   trackModuleAccess,
   loadExternalAnalytics,
   getMasterModuleSettings,
 } from '@/services/master-module-usage'
-import { History, KeyRound, PackagePlus, TrendingUp } from 'lucide-react'
+import { History, KeyRound, PackagePlus, TrendingUp, Wallet } from 'lucide-react'
 
 const CATEGORY_LABELS: Record<string, { label: string; icon: typeof Layers; color: string }> = {
   criacao: {
@@ -106,6 +107,7 @@ export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
   const [logsModule, setLogsModule] = useState<{ key: string; title: string } | null>(null)
   const [plansOpen, setPlansOpen] = useState(false)
   const [usageOpen, setUsageOpen] = useState(false)
+  const [financeOpen, setFinanceOpen] = useState(false)
   const authUserId = pb.authStore.record?.id || ''
 
   // Analytics externa (GA4): carrega o gtag.js quando o master configurou um ID.
@@ -308,6 +310,16 @@ export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
           >
             <TrendingUp className="w-3 h-3 mr-1" />
             Performance
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setFinanceOpen(true)}
+            className="text-xs h-7 px-2.5 text-muted-foreground hover:text-purple-600"
+          >
+            <Wallet className="w-3 h-3 mr-1" />
+            Financeiro
           </Button>
         </div>
       </div>
@@ -537,6 +549,7 @@ export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
         modules={modules.map((m) => ({ key: m.key, name: m.title }))}
       />
       <MasterModuleNotifySettings open={usageOpen} />
+      <MasterFinanceDialog open={financeOpen} onOpenChange={setFinanceOpen} ownerId={authUserId} />
     </div>
   )
 }

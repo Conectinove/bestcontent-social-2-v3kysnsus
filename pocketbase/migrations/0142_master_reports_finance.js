@@ -8,59 +8,72 @@
  *   report_last_sent (date) — idempotente (só adiciona o campo se faltar).
  * - master_plans: price (number, mensal) — receita do dashboard financeiro.
  *
- * Padrões da casa: objetos planos {name, type} nos fields; select values só
- * via MUTAÇÃO in-place com values.push() (reatribuir .values é ignorado
- * silenciosamente no JSVM); toda record exige user/owner.
+ * Padrão COMPROVADO das migrations 0133/0134/0109: para ADICIONAR campo em
+ * coleção existente usar coll.fields.add(new Field({name, type, ...})) —
+ * push de objeto JS puro em coleção existente dá "Go type conversion error:
+ * could not convert [object Object] to core.Field".
  */
 migrate(
   (app) => {
     const settings = app.findCollectionByNameOrId('master_module_settings')
-    const hasField = function (coll, name) {
-      for (let i = 0; i < coll.fields.length; i++) {
-        if (coll.fields[i].name === name) return true
+    const settingsAdd = [
+      { name: 'report_schedule', type: 'text', required: false },
+      { name: 'report_emails', type: 'json', required: false },
+      { name: 'change_alert_emails', type: 'json', required: false },
+      { name: 'report_last_sent', type: 'date', required: false },
+    ]
+    let settingsChanged = false
+    for (const f of settingsAdd) {
+      let exists = false
+      for (const existing of settings.fields) {
+        if (existing.name === f.name) exists = true
       }
-      return false
-    }
-    const addField = function (coll, field) {
-      if (!hasField(coll, field.name)) {
-        coll.fields.push(field)
+      if (!exists) {
+        settings.fields.add(new Field(f))
+        settingsChanged = true
       }
     }
-
-    addField(settings, { name: 'report_schedule', type: 'text' })
-    addField(settings, { name: 'report_emails', type: 'json' })
-    addField(settings, { name: 'change_alert_emails', type: 'json' })
-    addField(settings, { name: 'report_last_sent', type: 'date' })
-    app.save(settings)
+    if (settingsChanged) app.save(settings)
 
     const plans = app.findCollectionByNameOrId('master_plans')
-    addField(plans, { name: 'price', type: 'number' })
-    app.save(plans)
+    let priceExists = false
+    for (const existing of plans.fields) {
+      if (existing.name === 'price') priceExists = true
+    }
+    if (!priceExists) {
+      plans.fields.add(
+        new Field({
+          name: 'price',
+          type: 'number',
+          required: false,
+          onlyInt: false,
+        }),
+      )
+      app.save(plans)
+    }
   },
   (app) => {
-    // Down: remove os campos adicionados (idempotente).
     try {
       const settings = app.findCollectionByNameOrId('master_module_settings')
-      const keep = []
-      const drop = {
-        report_schedule: true,
-        report_emails: true,
-        change_alert_emails: true,
-        report_last_sent: true,
+      const drop = ['report_schedule', 'report_emails', 'change_alert_emails', 'report_last_sent']
+      for (const name of drop) {
+        for (const f of settings.fields) {
+          if (f.name === name) {
+            settings.fields.removeByName(name)
+            break
+          }
+        }
       }
-      for (let i = 0; i < settings.fields.length; i++) {
-        if (!drop[settings.fields[i].name]) keep.push(settings.fields[i])
-      }
-      settings.fields = keep
       app.save(settings)
     } catch (_) {}
     try {
       const plans = app.findCollectionByNameOrId('master_plans')
-      const keep = []
-      for (let i = 0; i < plans.fields.length; i++) {
-        if (plans.fields[i].name !== 'price') keep.push(plans.fields[i])
+      for (const f of plans.fields) {
+        if (f.name === 'price') {
+          plans.fields.removeByName('price')
+          break
+        }
       }
-      plans.fields = keep
       app.save(plans)
     } catch (_) {}
   },

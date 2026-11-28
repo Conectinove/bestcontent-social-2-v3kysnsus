@@ -12,3 +12,8 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 // Add any other utility functions here
+
+/** Formata um número como moeda BRL (R$ 1.234,56). */
+export function currencyBRL(value: number): string {
+  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0)
+}

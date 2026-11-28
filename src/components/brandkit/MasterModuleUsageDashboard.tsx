@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, BarChart3, Download, Loader2, Users } from 'lucide-react'
+import {
+  Activity,
+  BarChart3,
+  Download,
+  Loader2,
+  Share2,
+  TrendingDown,
+  TrendingUp,
+  Users,
+} from 'lucide-react'
+import { toast } from '@/hooks/use-toast'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -29,6 +39,30 @@ import {
 } from '@/services/master-module-usage'
 import { pb } from '@/lib/pocketbase/client'
 import type { MasterModuleUsage } from '@/services/master-module-usage'
+
+interface TrendBadgeProps {
+  value: number | null
+}
+
+/** Seta verde/vermelha com variação % vs. o período anterior equivalente. */
+function TrendBadge({ value }: TrendBadgeProps) {
+  if (value === null) {
+    return <p className="text-[10px] text-muted-foreground">sem base de comparação</p>
+  }
+  const up = value >= 0
+  const Icon = up ? TrendingUp : TrendingDown
+  return (
+    <p
+      className={`text-[10px] font-semibold flex items-center justify-center gap-0.5 ${
+        up ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+      }`}
+    >
+      <Icon className="w-3 h-3" />
+      {up ? '+' : ''}
+      {value}% vs. período anterior
+    </p>
+  )
+}
 
 interface MasterModuleUsageDashboardProps {
   open: boolean
@@ -169,6 +203,71 @@ export function MasterModuleUsageDashboard({
     const byModule = aggregateModuleUsage(filtered)
     return { total, users: distinctUsers, byModule }
   }, [filtered])
+
+  // Comparação de períodos: os mesmos filtros aplicados ao período anterior
+  // equivalente (mesma duração imediatamente anterior). Custom usa a duração
+  // entre De/Até.
+  const previousStats = useMemo(() => {
+    const now = Date.now()
+    let startMs: number
+    let endMs: number
+    if (period === 'custom' && customFrom && customTo) {
+      startMs = new Date(customFrom + 'T00:00:00').getTime()
+      endMs = new Date(customTo + 'T23:59:59').getTime()
+      startMs = startMs - (endMs - startMs)
+    } else {
+      const days = period === '7' ? 7 : period === '90' ? 90 : 30
+      startMs = now - days * 864e5
+      endMs = now
+    }
+    const duration = endMs - startMs
+    let prevTotal = 0
+    const prevUsers = new Set<string>()
+    for (const e of events) {
+      if (filterModule !== 'all' && e.module_key !== filterModule) continue
+      if (filterUser !== 'all' && (e.expand?.user?.id || e.user) !== filterUser) continue
+      const t = new Date(e.created || '').getTime()
+      if (Number.isNaN(t)) continue
+      if (t >= startMs - duration && t < startMs) {
+        prevTotal += 1
+        prevUsers.add(e.user || e.expand?.user?.id)
+      }
+    }
+    return { total: prevTotal, users: prevUsers.size }
+  }, [events, filterModule, filterUser, period, customFrom, customTo])
+
+  /** Variação % vs. período anterior (null quando não comparável). */
+  function pctChange(current: number, previous: number): number | null {
+    if (previous === 0) return current > 0 ? null : 0
+    return Math.round(((current - previous) / previous) * 100)
+  }
+
+  const totalChange = pctChange(stats.total, previousStats.total)
+  const usersChange = pctChange(stats.users, previousStats.users)
+
+  const handleShare = async () => {
+    const summary = [
+      'Performance dos módulos — MidiaViva',
+      `Total de acessos: ${stats.total} (${totalChange === null ? '—' : totalChange + '%'} vs. período anterior)`,
+      `Usuários distintos: ${stats.users} (${usersChange === null ? '—' : usersChange + '%'} vs. período anterior)`,
+      `Módulos usados: ${stats.byModule.length}`,
+      '',
+      'Top módulos:',
+      ...stats.byModule
+        .slice(0, 5)
+        .map((m, i) => `${i + 1}. ${moduleName(m.module_key)} — ${m.total} acessos`),
+    ].join('\n')
+    try {
+      await navigator.clipboard.writeText(summary)
+      toast({ title: 'Resumo copiado', description: 'Cole onde quiser compartilhar.' })
+    } catch {
+      toast({
+        title: 'Não foi possível copiar',
+        description: 'Seu navegador bloqueou a área de transferência.',
+        variant: 'destructive',
+      })
+    }
+  }
 
   const byClient = useMemo(() => aggregateClientUsage(filtered), [filtered])
 
@@ -343,7 +442,7 @@ export function MasterModuleUsageDashboard({
               <TabsContent value="modules" className="flex-1 min-h-0 mt-2">
                 <ScrollArea className="h-[calc(85dvh-380px)] min-h-[220px] -mx-1 px-1">
                   <div className="space-y-4 pb-2">
-                    {/* Números agregados (recalculam com os filtros) */}
+                    {/* Números agregados (recalculam com os filtros) + variação vs. período anterior */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       <Card>
                         <CardContent className="p-3 text-center">
@@ -351,6 +450,7 @@ export function MasterModuleUsageDashboard({
                           <p className="text-[11px] text-muted-foreground font-medium">
                             Total de acessos
                           </p>
+                          <TrendBadge value={totalChange} />
                         </CardContent>
                       </Card>
                       <Card>
@@ -359,6 +459,7 @@ export function MasterModuleUsageDashboard({
                           <p className="text-[11px] text-muted-foreground font-medium">
                             Usuários distintos
                           </p>
+                          <TrendBadge value={usersChange} />
                         </CardContent>
                       </Card>
                       <Card>
@@ -420,14 +521,25 @@ export function MasterModuleUsageDashboard({
                       <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                         <Activity className="w-3 h-3" /> Derivado de eventos reais do banco
                       </p>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={handleExport}
-                        disabled={filtered.length === 0}
-                      >
-                        <Download className="w-3.5 h-3.5 mr-1" /> Exportar CSV
-                      </Button>
+                      <div className="flex gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={handleShare}
+                          disabled={filtered.length === 0}
+                          aria-label="Compartilhar resumo"
+                        >
+                          <Share2 className="w-3.5 h-3.5 mr-1" /> Compartilhar
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={handleExport}
+                          disabled={filtered.length === 0}
+                        >
+                          <Download className="w-3.5 h-3.5 mr-1" /> Exportar CSV
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </ScrollArea>

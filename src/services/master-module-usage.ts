@@ -24,8 +24,42 @@ export interface MasterModuleSettings {
   meta_pixel_id?: string
   gtm_container_id?: string
   hotjar_site_id?: string
+  /** Relatórios automáticos: 'off' | 'diaria' | 'semanal' | 'mensal' (0142). */
+  report_schedule?: string
+  /** Destinatários do relatório automático (json array). */
+  report_emails?: string[]
+  /** Emails que também recebem alertas de alteração de módulo/permissão (0142). */
+  change_alert_emails?: string[]
+  /** Último envio do relatório automático (preenchido pelo cron server-side). */
+  report_last_sent?: string
   created?: string
   updated?: string
+}
+
+/** Frequências aceitas para o relatório automático de uso. */
+export const REPORT_SCHEDULE_OPTIONS = [
+  { value: 'off', label: 'Desligado' },
+  { value: 'diaria', label: 'Diária' },
+  { value: 'semanal', label: 'Semanal' },
+  { value: 'mensal', label: 'Mensal' },
+] as const
+
+/** Normaliza json/objeto/whatever para uma lista de emails válidos. */
+export function parseEmailList(raw: unknown): string[] {
+  let list: unknown[] = []
+  if (Array.isArray(raw)) list = raw
+  else if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) list = parsed
+      else list = raw.split(/[;,\s]+/)
+    } catch {
+      list = raw.split(/[;,\s]+/)
+    }
+  }
+  return list
+    .map((v) => String(v ?? '').trim())
+    .filter((v) => v && v.includes('@') && v.includes('.'))
 }
 
 /** Ferramentas de analytics externas por ID (sem OAuth, padrão aceito). */
@@ -103,7 +137,14 @@ export async function getMasterModuleSettings(): Promise<MasterModuleSettings> {
     const existing = await pb
       .collection(SETTINGS_COLLECTION)
       .getFullList<MasterModuleSettings>({ filter: `user = "${userId}"`, limit: 1 })
-    if (existing.length > 0) return existing[0]
+    if (existing.length > 0) {
+      const s = existing[0]
+      return {
+        ...s,
+        report_emails: parseEmailList(s.report_emails),
+        change_alert_emails: parseEmailList(s.change_alert_emails),
+      }
+    }
     // Auto-semeia (mesmo padrão do catálogo master_modules por usuário).
     return await pb.collection(SETTINGS_COLLECTION).create({
       user: userId,
@@ -114,6 +155,9 @@ export async function getMasterModuleSettings(): Promise<MasterModuleSettings> {
       meta_pixel_id: '',
       gtm_container_id: '',
       hotjar_site_id: '',
+      report_schedule: 'off',
+      report_emails: [],
+      change_alert_emails: [],
     })
   } catch (err) {
     console.warn('[MasterModuleSettings] Erro ao ler/semear:', err)
@@ -135,6 +179,12 @@ export async function saveMasterModuleSettings(
     meta_pixel_id: data.meta_pixel_id ?? current.meta_pixel_id ?? '',
     gtm_container_id: data.gtm_container_id ?? current.gtm_container_id ?? '',
     hotjar_site_id: data.hotjar_site_id ?? current.hotjar_site_id ?? '',
+    report_schedule: data.report_schedule ?? current.report_schedule ?? 'off',
+    // json array no banco: sempre serializa lista normalizada.
+    report_emails: parseEmailList(data.report_emails ?? current.report_emails ?? []),
+    change_alert_emails: parseEmailList(
+      data.change_alert_emails ?? current.change_alert_emails ?? [],
+    ),
   }
   if (current.id) {
     return pb.collection(SETTINGS_COLLECTION).update(current.id, payload)
