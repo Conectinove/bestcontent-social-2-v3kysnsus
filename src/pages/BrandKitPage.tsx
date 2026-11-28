@@ -119,12 +119,17 @@ export function BrandKitPage() {
 
   // Persiste a URL editada (http, gravada no acervo) para sobreviver a reloads.
   // data: URLs ficam só em memória (quota do localStorage).
+  // IMPORTANTE: só grava quando o conteúdo MUDA de fato — gravar um objeto novo
+  // a cada execução re-renderiza, re-dispara o efeito e causa o loop
+  // "Maximum update depth exceeded" (setState em cadeia com a própria dependência).
   useEffect(() => {
     try {
       const persistable = Object.fromEntries(
         Object.entries(sessionEditedUrls).filter(([, url]) => !url.startsWith('data:')),
       )
       if (Object.keys(persistable).length === 0) return
+      const hasChange = Object.entries(persistable).some(([k, v]) => persistedEditedUrls[k] !== v)
+      if (!hasChange) return
       const merged = { ...persistedEditedUrls, ...persistable }
       localStorage.setItem('brandkit:edited-urls', JSON.stringify(merged))
       setPersistedEditedUrls(merged)
