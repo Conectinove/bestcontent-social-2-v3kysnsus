@@ -1,5 +1,6 @@
-import { useMemo } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { Filter, Download, Loader2 } from 'lucide-react'
+import { Card } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -17,7 +18,7 @@ import {
 } from '@/components/ui/select'
 import { toast } from '@/hooks/use-toast'
 import { pb } from '@/lib/pocketbase/client'
-import { exportClientUsageCsv, type MasterFinanceSummary } from '@/services/master-module-usage'
+import { exportClientUsageCsv } from '@/services/master-module-usage'
 
 const PERIOD_OPTIONS = [
   { value: 'all', label: 'Todo o período' },
@@ -29,6 +30,15 @@ const PERIOD_OPTIONS = [
 
 const fmtBRL = (val: number) =>
   val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
+
+/** Resumo financeiro local (formato do dialog; o MasterFinanceSummary do serviço usa outro shape). */
+interface FinanceSummary {
+  revenue: number
+  active: number
+  totalAssignments: number
+  avgTicket: number
+  perPlan: Array<{ plan: string; assignments: number; active: number; mrr: number; share: number }>
+}
 
 interface MasterFinanceDialogProps {
   open: boolean
@@ -111,7 +121,7 @@ export function MasterFinanceDialog({
     })
   }, [assignments, planFilter, periodFilter])
 
-  const summary = useMemo<MasterFinanceSummary>(() => {
+  const summary = useMemo<FinanceSummary>(() => {
     const perPlan = new Map<string, { assignments: number; active: number; mrr: number }>()
     let revenue = 0
     let active = 0
@@ -150,7 +160,8 @@ export function MasterFinanceDialog({
     }
     exportClientUsageCsv(
       filtered.map((a) => {
-        const u = a.expand?.user as { name?: string; email?: string } | undefined
+        const expand = a.expand as { user?: { name?: string; email?: string } } | undefined
+        const u = expand?.user
         return {
           usuario: u?.name || '—',
           email: u?.email || '—',
@@ -260,7 +271,9 @@ export function MasterFinanceDialog({
                       <span className="font-bold text-foreground truncate">{p.plan}</span>
                       <span className="font-mono text-muted-foreground shrink-0">
                         {fmtBRL(p.mrr)} · {p.active} ativo{p.active === 1 ? '' : 's'}
-                        {revenue > 0 && p.share > 0 ? ` · ${Math.round(p.share * 100)}%` : ''}
+                        {summary.revenue > 0 && p.share > 0
+                          ? ` · ${Math.round(p.share * 100)}%`
+                          : ''}
                       </span>
                     </div>
                     <div className="h-2 rounded-full bg-muted overflow-hidden">

@@ -549,7 +549,11 @@ export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
         modules={modules.map((m) => ({ key: m.key, name: m.title }))}
       />
       <MasterModuleNotifySettings open={usageOpen} />
-      <MasterFinanceDialog open={financeOpen} onOpenChange={setFinanceOpen} ownerId={authUserId} />
+      <MasterFinanceDialog
+        open={financeOpen}
+        onOpenChange={setFinanceOpen}
+        masterUserId={authUserId}
+      />
     </div>
   )
 }
