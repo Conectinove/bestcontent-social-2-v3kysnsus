@@ -47,7 +47,11 @@ import { MasterModuleLogsDialog } from '@/components/brandkit/MasterModuleLogsDi
 import { MasterPlansManager } from '@/components/brandkit/MasterPlanDialogs'
 import { MasterModuleUsageDashboard } from '@/components/brandkit/MasterModuleUsageDashboard'
 import { MasterModuleNotifySettings } from '@/components/brandkit/MasterModuleNotifySettings'
-import { trackModuleAccess, loadExternalAnalytics } from '@/services/master-module-usage'
+import {
+  trackModuleAccess,
+  loadExternalAnalytics,
+  getMasterModuleSettings,
+} from '@/services/master-module-usage'
 import { History, KeyRound, PackagePlus, TrendingUp } from 'lucide-react'
 
 const CATEGORY_LABELS: Record<string, { label: string; icon: typeof Layers; color: string }> = {

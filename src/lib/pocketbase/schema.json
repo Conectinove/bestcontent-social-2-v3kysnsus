@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T19:02:26.483Z",
+  "generatedAt": "2026-11-28T19:20:06.551Z",
   "collections": [
     {
       "name": "users",
@@ -7177,6 +7177,102 @@
         }
       ],
       "indexes": ["CREATE UNIQUE INDEX idx_user_plans_owner_user ON user_plans (owner, user)"]
+    },
+    {
+      "name": "master_module_usage",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\" && (user = @request.auth.id || @request.auth.is_admin = true)",
+        "view": "@request.auth.id != \"\" && (user = @request.auth.id || @request.auth.is_admin = true)",
+        "create": "@request.auth.id != \"\" && @request.body.user = @request.auth.id",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "user",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "module_key",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "actor_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_mmu_user_module ON master_module_usage (user, module_key, created)",
+        "CREATE INDEX idx_mmu_module ON master_module_usage (module_key, created)"
+      ]
+    },
+    {
+      "name": "master_module_settings",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\" && user = @request.auth.id",
+        "view": "@request.auth.id != \"\" && user = @request.auth.id",
+        "create": "@request.auth.id != \"\" && @request.body.user = @request.auth.id",
+        "update": "@request.auth.id != \"\" && user = @request.auth.id",
+        "delete": "@request.auth.id != \"\" && user = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "user",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "module_access_notify",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ga_measurement_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX idx_mms_user ON master_module_settings (user)"]
     }
   ]
 }
