@@ -8,22 +8,26 @@ import {
   Briefcase,
   Users,
   CheckCircle2,
-  XCircle,
   Clock,
   Sparkles,
   Calendar,
+  Target,
   MoreVertical,
   Edit2,
   Trash2,
   AlertCircle,
-  HelpCircle,
   Building,
-  Target,
   ArrowRight,
   Loader2,
   Lightbulb,
+  Download,
+  FileSpreadsheet,
+  Printer,
+  BarChart3,
+  Award,
+  Crown,
 } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -77,10 +81,8 @@ import {
   getPeriodFilterMinDate,
   type PeriodFilterValue,
 } from '@/components/funnel/PeriodFilterBar'
-import { Target } from 'lucide-react'
 import { pb } from '@/lib/pocketbase/client'
 import { getLinkedInOrganicMetrics, LinkedInOrganicData } from '@/services/linkedin-organic'
-import { Download, FileSpreadsheet, Printer, BarChart3, Award, Crown, Share2 } from 'lucide-react'
 
 export default function SalesFunnelPage() {
   const [deals, setDeals] = useState<FunnelDeal[]>([])
