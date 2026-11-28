@@ -1,362 +1,399 @@
-// Serviço de rastreamento/integrações do Controle Global (0.0.336).
-// Eventos de uso de módulos (master_module_usage), configurações do master
-// (master_module_settings: toggles de notificação + analytics externas) e
-// relatórios agregados (por módulo e por cliente/usuário, com CSV com BOM).
-import { pb } from '@/lib/pocketbase/client'
+import { pb } from '@/lib/client'
+import type { ListResult } from 'pocketbase'
 
-export interface MasterModuleUsage {
+/**
+ * Serviço de performance/uso dos módulos do Controle Global (Usuário Master).
+ *
+ * - master_module_usage: eventos de acesso (sem owner — o dono do acesso é
+ *   resolvido via master_module_permissions owner,user,module_key).
+ * - master_module_settings: settings por usuário, incluindo agendamento de
+ *   relatórios automáticos (report_schedule/report_types/report_emails) e
+ *   report_last_sent (dedupe do cron).
+ * - Financeiro: master_plans.price × atribuições em user_plans.
+ */
+
+export interface ModuleUsageEvent {
   id: string
   user: string
   module_key: string
   action: string
-  actor_name?: string
-  created?: string
-  expand?: { user?: { id: string; name?: string; email?: string } }
+  created: string
+  expand?: { user?: { name?: string; email?: string } }
 }
 
-export interface MasterModuleSettings {
-  id?: string
-  user?: string
-  module_access_notify?: boolean
-  module_change_notify?: boolean
-  plan_change_notify?: boolean
-  ga_measurement_id?: string
-  meta_pixel_id?: string
-  gtm_container_id?: string
-  hotjar_site_id?: string
-  /** Relatórios automáticos: 'off' | 'diaria' | 'semanal' | 'mensal' (0142). */
-  report_schedule?: string
-  /** Destinatários do relatório automático (json array). */
-  report_emails?: string[]
-  /** Emails que também recebem alertas de alteração de módulo/permissão (0142). */
-  change_alert_emails?: string[]
-  /** Último envio do relatório automático (preenchido pelo cron server-side). */
-  report_last_sent?: string
-  created?: string
-  updated?: string
+export interface ModuleUsageRankRow {
+  moduleKey: string
+  count: number
 }
 
-/** Frequências aceitas para o relatório automático de uso. */
-export const REPORT_SCHEDULE_OPTIONS = [
-  { value: 'off', label: 'Desligado' },
-  { value: 'diaria', label: 'Diária' },
-  { value: 'semanal', label: 'Semanal' },
-  { value: 'mensal', label: 'Mensal' },
-] as const
-
-/** Normaliza json/objeto/whatever para uma lista de emails válidos. */
-export function parseEmailList(raw: unknown): string[] {
-  let list: unknown[] = []
-  if (Array.isArray(raw)) list = raw
-  else if (typeof raw === 'string' && raw.trim()) {
-    try {
-      const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed)) list = parsed
-      else list = raw.split(/[;,\s]+/)
-    } catch {
-      list = raw.split(/[;,\s]+/)
-    }
-  }
-  return list
-    .map((v) => String(v ?? '').trim())
-    .filter((v) => v && v.includes('@') && v.includes('.'))
+export interface ModuleUsageUserRow {
+  userId: string
+  name: string
+  email: string
+  count: number
 }
 
-/** Ferramentas de analytics externas por ID (sem OAuth, padrão aceito). */
-export const EXTERNAL_ANALYTICS_TOOLS = [
-  {
-    key: 'ga_measurement_id',
-    label: 'Google Analytics 4',
-    placeholder: 'G-XXXXXXXXXX',
-    hint: 'Measurement ID do GA4 (gtag.js).',
-  },
-  {
-    key: 'meta_pixel_id',
-    label: 'Meta Pixel (Facebook/Instagram)',
-    placeholder: '1234567890123456',
-    hint: 'ID do Pixel da Meta (fbevents.js).',
-  },
-  {
-    key: 'gtm_container_id',
-    label: 'Google Tag Manager',
-    placeholder: 'GTM-XXXXXXX',
-    hint: 'ID do contêiner do GTM (gtm.js).',
-  },
-  {
-    key: 'hotjar_site_id',
-    label: 'Hotjar',
-    placeholder: '1234567',
-    hint: 'Site ID do Hotjar (hj tracking).',
-  },
-] as const
+export interface UsageSummary {
+  total: number
+  distinctUsers: number
+  byModule: ModuleUsageRankRow[]
+  byUser: ModuleUsageUserRow[]
+  events: ModuleUsageEvent[]
+}
 
-const SETTINGS_COLLECTION = 'master_module_settings'
-const USAGE_COLLECTION = 'master_module_usage'
+export interface MasterReportSettings {
+  report_schedule: 'off' | 'diaria' | 'semanal' | 'mensal'
+  /** Tipos habilitados — 0143. Vazio = ['uso']. */
+  report_types: string[]
+  report_emails: string[]
+  report_last_sent: string
+}
 
-/** Grava um evento de uso (access/open) de módulo para o usuário logado. */
-export async function trackModuleAccess(moduleKey: string, action = 'open'): Promise<void> {
-  const userId = pb.authStore.record?.id
-  if (!userId || !moduleKey) return
+const REPORT_TYPES = ['uso', 'alteracoes', 'financeiro', 'funil'] as const
+export type MasterReportType = (typeof REPORT_TYPES)[number]
+
+export const REPORT_TYPE_OPTIONS: Array<{
+  value: MasterReportType
+  label: string
+  description: string
+}> = [
+  {
+    value: 'uso',
+    label: 'Uso dos módulos',
+    description: 'Acessos e usuários ativos por módulo',
+  },
+  {
+    value: 'alteracoes',
+    label: 'Alterações da configuração',
+    description: 'Logs de mudanças em módulos e permissões',
+  },
+  {
+    value: 'financeiro',
+    label: 'Financeiro por plano',
+    description: 'Receita estimada (preço × assinantes) por plano',
+  },
+  {
+    value: 'funil',
+    label: 'Funil de vendas',
+    description: 'Negócios criados pelos clientes, por etapa',
+  },
+]
+
+export function isMasterReportType(v: unknown): v is MasterReportType {
+  return typeof v === 'string' && (REPORT_TYPES as readonly string[]).includes(v)
+}
+
+export function normalizeReportTypes(raw: unknown): MasterReportType[] {
+  if (!Array.isArray(raw)) return ['uso']
+  const out: MasterReportType[] = []
+  for (const item of raw) if (isMasterReportType(item) && !out.includes(item)) out.push(item)
+  return out.length > 0 ? out : ['uso']
+}
+
+/** Clique em "Abrir módulo" no painel master OU acesso à página real do módulo (use-module-access-tracker). */
+export async function trackModuleAccess(moduleKey: string, action = 'acesso'): Promise<void> {
   try {
-    await pb.collection(USAGE_COLLECTION).create({
-      user: userId,
+    await pb.collection('master_module_usage').create({
+      user: pb.authStore.record?.id,
       module_key: moduleKey,
       action,
-      actor_name: pb.authStore.record?.name || '',
     })
-  } catch (err) {
-    console.warn('[ModuleUsage] Falha ao gravar evento de uso:', err)
+  } catch {
+    // tracking é best-effort — nunca bloqueia a navegação
   }
 }
 
-/** Registra o acesso de vários módulos de uma vez (abertura do painel). */
-export async function trackModuleAccessBatch(moduleKeys: string[], action = 'open'): Promise<void> {
-  const userId = pb.authStore.record?.id
-  if (!userId || moduleKeys.length === 0) return
+export interface UsageFilters {
+  moduleKey?: string
+  userId?: string
+  days?: number
+  from?: Date
+  to?: Date
+}
+
+function toIso(d: Date): string {
+  return d.toISOString().replace('T', ' ').slice(0, 19) + 'Z'
+}
+
+function buildUsageFilter(filters: UsageFilters): string {
+  const parts: string[] = []
+  if (filters.moduleKey) parts.push(`module_key = '${filters.moduleKey.replace(/'/g, "''")}'`)
+  if (filters.userId) parts.push(`user = '${filters.userId}'`)
+  if (filters.from) parts.push(`created >= '${toIso(filters.from)}'`)
+  if (filters.to) parts.push(`created <= '${toIso(filters.to)}'`)
+  if (!filters.from && !filters.to && filters.days) {
+    const from = new Date(Date.now() - filters.days * 864e5)
+    parts.push(`created >= '${toIso(from)}'`)
+  }
+  return parts.length > 0 ? parts.join(' && ') : ''
+}
+
+async function fetchAllUsageEvents(filters: UsageFilters): Promise<ModuleUsageEvent[]> {
+  const filter = buildUsageFilter(filters)
+  const all: ModuleUsageEvent[] = []
+  let page = 1
+  for (;;) {
+    const res: ListResult<ModuleUsageEvent> = await pb
+      .collection('master_module_usage')
+      .getList(page, 200, {
+        filter,
+        sort: '-created',
+        expand: 'user',
+      })
+    all.push(...res.items)
+    if (res.items.length < 200 || page >= 25) break
+    page++
+  }
+  return all
+}
+
+/** Donos (masters) sob os quais o usuário atual aparece em master_module_permissions. */
+async function fetchOwnerIdsForUser(userId: string): Promise<string[]> {
+  const owners: string[] = []
   try {
-    await Promise.all(
-      moduleKeys.map((key) =>
-        pb.collection(USAGE_COLLECTION).create({
-          user: userId,
-          module_key: key,
-          action,
-          actor_name: pb.authStore.record?.name || '',
-        }),
-      ),
-    )
-  } catch (err) {
-    console.warn('[ModuleUsage] Falha ao gravar eventos de uso:', err)
+    const res: ListResult<{ owner: string }> = await pb
+      .collection('master_module_permissions')
+      .getList(1, 200, { filter: `user = '${userId}'`, fields: 'owner' })
+    for (const item of res.items) if (!owners.includes(item.owner)) owners.push(item.owner)
+  } catch {
+    // sem permissões concedidas — só o próprio usuário como dono
   }
+  return owners
 }
 
-/** Lê (ou auto-semeia) as configurações do master: notify + analytics externa. */
-export async function getMasterModuleSettings(): Promise<MasterModuleSettings> {
-  const userId = pb.authStore.record?.id
-  if (!userId) return { module_access_notify: false }
+async function fetchUsageForOwner(
+  ownerId: string,
+  filters: UsageFilters,
+): Promise<ModuleUsageEvent[]> {
+  // master_module_usage não tem owner: cruza com as permissões concedidas
+  // pelo dono para saber quem é "usuário gerenciado".
+  const users = await fetchUsersUnderOwner(ownerId)
+  const ids = new Set(users.map((u) => u.id))
+  const all = await fetchAllUsageEvents(filters)
+  return all.filter((e) => ids.has(e.user))
+}
+
+export interface ManagedUser {
+  id: string
+  name: string
+  email: string
+}
+
+async function fetchUsersUnderOwner(ownerId: string): Promise<ManagedUser[]> {
+  const users: ManagedUser[] = []
   try {
-    const existing = await pb
-      .collection(SETTINGS_COLLECTION)
-      .getFullList<MasterModuleSettings>({ filter: `user = "${userId}"`, limit: 1 })
-    if (existing.length > 0) {
-      const s = existing[0]
-      return {
-        ...s,
-        report_emails: parseEmailList(s.report_emails),
-        change_alert_emails: parseEmailList(s.change_alert_emails),
-      }
-    }
-    // Auto-semeia (mesmo padrão do catálogo master_modules por usuário).
-    return await pb.collection(SETTINGS_COLLECTION).create({
-      user: userId,
-      module_access_notify: false,
-      module_change_notify: true,
-      plan_change_notify: true,
-      ga_measurement_id: '',
-      meta_pixel_id: '',
-      gtm_container_id: '',
-      hotjar_site_id: '',
-      report_schedule: 'off',
-      report_emails: [],
-      change_alert_emails: [],
-    })
-  } catch (err) {
-    console.warn('[MasterModuleSettings] Erro ao ler/semear:', err)
-    return { module_access_notify: false }
+    const me = await pb
+      .collection('users')
+      .getOne<ManagedUser & { name?: string; email?: string }>(ownerId)
+    users.push({ id: me.id, name: me.name || '', email: me.email || '' })
+  } catch {
+    // dono sem registro visível — segue só com permissões
   }
-}
-
-export async function saveMasterModuleSettings(
-  data: Partial<MasterModuleSettings>,
-): Promise<MasterModuleSettings> {
-  const userId = pb.authStore.record?.id
-  const current = await getMasterModuleSettings()
-  const payload = {
-    user: userId,
-    module_access_notify: data.module_access_notify ?? current.module_access_notify ?? false,
-    module_change_notify: data.module_change_notify ?? current.module_change_notify ?? true,
-    plan_change_notify: data.plan_change_notify ?? current.plan_change_notify ?? true,
-    ga_measurement_id: data.ga_measurement_id ?? current.ga_measurement_id ?? '',
-    meta_pixel_id: data.meta_pixel_id ?? current.meta_pixel_id ?? '',
-    gtm_container_id: data.gtm_container_id ?? current.gtm_container_id ?? '',
-    hotjar_site_id: data.hotjar_site_id ?? current.hotjar_site_id ?? '',
-    report_schedule: data.report_schedule ?? current.report_schedule ?? 'off',
-    // json array no banco: sempre serializa lista normalizada.
-    report_emails: parseEmailList(data.report_emails ?? current.report_emails ?? []),
-    change_alert_emails: parseEmailList(
-      data.change_alert_emails ?? current.change_alert_emails ?? [],
-    ),
-  }
-  if (current.id) {
-    return pb.collection(SETTINGS_COLLECTION).update(current.id, payload)
-  }
-  return pb.collection(SETTINGS_COLLECTION).create(payload)
-}
-
-/**
- * Integrações com analytics externas por ID (sem OAuth). Carrega o snippet
- * de cada ferramenta configurada (configuração do master em
- * master_module_settings): GA4 (gtag.js), Meta Pixel (fbevents.js), GTM
- * (gtm.js) e Hotjar (hj tracking).
- */
-export function loadExternalAnalytics(settings?: Partial<MasterModuleSettings> | null): void {
-  if (!settings) return
   try {
-    const ga = (settings.ga_measurement_id || '').trim()
-    if (ga) {
-      const w = window as unknown as { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void }
-      if (!w.gtag) {
-        const script = document.createElement('script')
-        script.async = true
-        script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga)}`
-        document.head.appendChild(script)
-        w.dataLayer = w.dataLayer || []
-        w.gtag = function gtag(...args: unknown[]) {
-          w.dataLayer!.push(args)
-        }
-        w.gtag('js', new Date())
-      }
-      w.gtag!('config', ga)
-    }
-
-    const pixel = (settings.meta_pixel_id || '').trim()
-    if (pixel) {
-      const w = window as unknown as {
-        fbq?: ((...args: unknown[]) => void) & { queue?: unknown[] }
-      }
-      if (!w.fbq) {
-        const script = document.createElement('script')
-        script.async = true
-        script.src = 'https://connect.facebook.net/en_US/fbevents.js'
-        document.head.appendChild(script)
-        const queue: unknown[][] = []
-        const fbq = function fbq(...args: unknown[]) {
-          queue.push(args)
-        } as ((...args: unknown[]) => void) & { queue?: unknown[][] }
-        fbq.queue = queue
-        w.fbq = fbq as typeof w.fbq
-        w.fbq!('init', pixel)
-        w.fbq!('track', 'PageView')
+    const res: ListResult<{ user: string; expand?: { user?: { name?: string; email?: string } } }> =
+      await pb.collection('master_module_permissions').getList(1, 200, {
+        filter: `owner = '${ownerId}'`,
+        expand: 'user',
+      })
+    for (const item of res.items) {
+      const u = item.expand?.user
+      if (u && !users.some((x) => x.id === u.id)) {
+        users.push({ id: u.id, name: u.name || '', email: u.email || '' })
       }
     }
-
-    const gtm = (settings.gtm_container_id || '').trim()
-    if (gtm) {
-      const w = window as unknown as { dataLayer?: unknown[] }
-      if (!(w.dataLayer && w.dataLayer.some((e) => e === 'gtm.start'))) {
-        w.dataLayer = w.dataLayer || []
-        w.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' })
-        const script = document.createElement('script')
-        script.async = true
-        script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtm)}`
-        document.head.appendChild(script)
-      }
-    }
-
-    const hotjar = (settings.hotjar_site_id || '').trim()
-    if (hotjar) {
-      const w = window as unknown as {
-        hj?: ((...args: unknown[]) => void) & { q?: unknown[][] }
-        _hjSettings?: { hjid: string; hjsv: number }
-      }
-      if (!w.hj) {
-        type HotjarFn = ((...args: unknown[]) => void) & { q?: unknown[][] }
-        const hj: HotjarFn = (...args: unknown[]) => {
-          hj.q = hj.q || []
-          hj.q.push(args)
-        }
-        w.hj = hj
-        w._hjSettings = { hjid: hotjar, hjsv: 6 }
-        const script = document.createElement('script')
-        script.async = true
-        script.src = 'https://static.hotjar.com/c/hotjar-' + hotjar + '.js?sv=6'
-        document.head.appendChild(script)
-      }
-    }
-  } catch (err) {
-    console.warn('[ExternalAnalytics] Falha ao carregar snippets:', err)
+  } catch {
+    // sem permissões concedidas
   }
+  return users
 }
 
-/** Agrupa eventos de uso por módulo, com totais e usuários distintos. */
-export function aggregateModuleUsage(events: MasterModuleUsage[]) {
-  const byModule = new Map<
-    string,
-    { module_key: string; total: number; users: Set<string>; last: string }
-  >()
+export function aggregateUsage(events: ModuleUsageEvent[]): UsageSummary {
+  const byModule = new Map<string, number>()
+  const byUser = new Map<string, { name: string; email: string; count: number }>()
   for (const ev of events) {
-    const key = ev.module_key || '(sem módulo)'
-    const entry = byModule.get(key) || {
-      module_key: key,
-      total: 0,
-      users: new Set<string>(),
-      last: '',
-    }
-    entry.total += 1
-    const uid = ev.expand?.user?.id || ev.user
-    if (uid) entry.users.add(uid)
-    if (ev.created && ev.created > entry.last) entry.last = ev.created
-    byModule.set(key, entry)
-  }
-  return Array.from(byModule.values()).sort((a, b) => b.total - a.total)
-}
-
-/** Agrupa eventos de uso por CLIENTE/USUÁRIO: quais módulos e quantos acessos. */
-export function aggregateClientUsage(events: MasterModuleUsage[]) {
-  const byUser = new Map<
-    string,
-    {
-      user: string
-      name: string
-      email: string
-      total: number
-      modules: Map<string, number>
-      last: string
-    }
-  >()
-  for (const ev of events) {
-    const uid = ev.expand?.user?.id || ev.user || '(sem usuário)'
-    const entry = byUser.get(uid) || {
-      user: uid,
-      name: ev.expand?.user?.name || ev.actor_name || '',
+    byModule.set(ev.module_key, (byModule.get(ev.module_key) || 0) + 1)
+    const prev = byUser.get(ev.user) || {
+      name: ev.expand?.user?.name || '',
       email: ev.expand?.user?.email || '',
-      total: 0,
-      modules: new Map<string, number>(),
-      last: '',
+      count: 0,
     }
-    if (!entry.name && (ev.expand?.user?.name || ev.actor_name)) {
-      entry.name = ev.expand?.user?.name || ev.actor_name || ''
-    }
-    if (!entry.email && ev.expand?.user?.email) entry.email = ev.expand.user.email
-    entry.total += 1
-    const key = ev.module_key || '(sem módulo)'
-    entry.modules.set(key, (entry.modules.get(key) || 0) + 1)
-    if (ev.created && ev.created > entry.last) entry.last = ev.created
-    byUser.set(uid, entry)
+    prev.count += 1
+    byUser.set(ev.user, prev)
   }
-  return Array.from(byUser.values()).sort((a, b) => b.total - a.total)
+  const byUserRows: ModuleUsageUserRow[] = [...byUser.entries()]
+    .map(([userId, v]) => ({ userId, name: v.name, email: v.email, count: v.count }))
+    .sort((a, b) => b.count - a.count)
+  return {
+    total: events.length,
+    distinctUsers: byUser.size,
+    byModule: [...byModule.entries()]
+      .map(([moduleKey, count]) => ({ moduleKey, count }))
+      .sort((a, b) => b.count - a.count),
+    byUser: byUserRows,
+    events,
+  }
 }
 
-/** Exporta uma lista de acessos em CSV com BOM (precedente: members-csv). */
-function downloadCsv(header: string, rows: string[][], filename: string): void {
-  const body = rows
-    .map((row) => row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
-    .join('\n')
-  const blob = new Blob(['\ufeff' + header + body], { type: 'text/csv;charset=utf-8;' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = filename
-  link.click()
-  URL.revokeObjectURL(link.href)
+export interface UsagePeriod {
+  summary: UsageSummary
+  days: number
 }
 
-/** CSV do relatório por cliente/usuário (um módulo por linha, com total). */
-export function exportClientUsageCsv(
-  rows: Array<{ usuario: string; email?: string; modulo: string; acessos: number; ultimo: string }>,
-  filename = 'relatorio-uso-por-cliente.csv',
-): void {
-  downloadCsv(
-    'Usuario,Email,Modulo,Acessos,Ultimo acesso\n',
-    rows.map((r) => [r.usuario, r.email || '', r.modulo, String(r.acessos), r.ultimo]),
-    filename,
-  )
+/** Página principal: resumo de uso no período (padrão 30d). */
+export async function fetchUsageSummary(
+  filters: UsageFilters = { days: 30 },
+): Promise<UsageSummary> {
+  const me = pb.authStore.record?.id
+  if (!me) throw new Error('Sessão expirada')
+  const events = await fetchUsageForOwner(me, filters)
+  return aggregateUsage(events)
+}
+
+/** Compara dois períodos (variação % do dashboard). */
+export async function fetchUsageComparison(
+  current: UsageFilters,
+  previous: UsageFilters,
+): Promise<{ current: number; previous: number; deltaPct: number | null }> {
+  const me = pb.authStore.record?.id
+  if (!me) throw new Error('Sessão expirada')
+  const [cur, prev] = await Promise.all([
+    fetchUsageForOwner(me, current),
+    fetchUsageForOwner(me, previous),
+  ])
+  const deltaPct =
+    prev.total === 0 ? (cur.total === 0 ? 0 : null) : ((cur.total - prev.total) / prev.total) * 100
+  return { current: cur.total, previous: prev.total, deltaPct }
+}
+
+// ---------------------------------------------------------------------------
+// Financeiro: master_plans.price × atribuições em user_plans
+// ---------------------------------------------------------------------------
+
+export interface MasterPlanFinance {
+  id: string
+  name: string
+  price: number
+  assigned: number
+  revenue: number
+}
+
+export interface MasterFinanceSummary {
+  totalRevenue: number
+  activePlans: number
+  totalAssignments: number
+  avgTicket: number
+  plans: MasterPlanFinance[]
+}
+
+function emptyFinance(): MasterFinanceSummary {
+  return {
+    totalRevenue: 0,
+    activePlans: 0,
+    totalAssignments: 0,
+    avgTicket: 0,
+    plans: [],
+  }
+}
+
+export async function fetchMasterFinance(): Promise<MasterFinanceSummary> {
+  const me = pb.authStore.record?.id
+  if (!me) throw new Error('Sessão expirada')
+
+  const plans: Array<{ id: string; name: string; price: number }> = []
+  try {
+    const res: ListResult<{ id: string; name: string; price: number }> = await pb
+      .collection('master_plans')
+      .getList(1, 200, { filter: `owner = '${me}'`, sort: '-price' })
+    for (const p of res.items) plans.push({ id: p.id, name: p.name, price: p.price || 0 })
+  } catch {
+    return emptyFinance()
+  }
+
+  const assignedByPlan = new Map<string, number>()
+  try {
+    const res: ListResult<{ plan: string; user: string }> = await pb
+      .collection('user_plans')
+      .getList(1, 500, { filter: `owner = '${me}'` })
+    for (const a of res.items) {
+      assignedByPlan.set(a.plan, (assignedByPlan.get(a.plan) || 0) + 1)
+    }
+  } catch {
+    // sem atribuições — receita zero
+  }
+
+  let totalRevenue = 0
+  let totalAssignments = 0
+  const rows: MasterPlanFinance[] = plans.map((p) => {
+    const assigned = assignedByPlan.get(p.id) || 0
+    const revenue = p.price * assigned
+    totalRevenue += revenue
+    totalAssignments += assigned
+    return { id: p.id, name: p.name, price: p.price, assigned, revenue }
+  })
+
+  return {
+    totalRevenue,
+    activePlans: plans.filter((p) => (assignedByPlan.get(p.id) || 0) > 0).length,
+    totalAssignments,
+    avgTicket: totalAssignments > 0 ? totalRevenue / totalAssignments : 0,
+    plans: rows.sort((a, b) => b.revenue - a.revenue),
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Settings de relatórios automáticos (card de configurações)
+// ---------------------------------------------------------------------------
+
+function defaultReportSettings(): MasterReportSettings {
+  return {
+    report_schedule: 'off',
+    report_types: ['uso'],
+    report_emails: [],
+    report_last_sent: '',
+  }
+}
+
+export async function fetchMyMasterReportSettings(): Promise<MasterReportSettings> {
+  const me = pb.authStore.record?.id
+  if (!me) throw new Error('Sessão expirada')
+  const res = await pb.collection('master_module_settings').getList(1, 1, {
+    filter: `user = '${me}'`,
+  })
+  const rec = res.items[0]
+  if (!rec) return defaultReportSettings()
+  return {
+    report_schedule: (rec.report_schedule || 'off') as MasterReportSettings['report_schedule'],
+    report_types: normalizeReportTypes(rec.report_types),
+    report_emails: Array.isArray(rec.report_emails) ? rec.report_emails : [],
+    report_last_sent: rec.report_last_sent || '',
+  }
+}
+
+export async function saveMasterReportSettings(
+  patch: Partial<MasterReportSettings>,
+): Promise<MasterReportSettings> {
+  const me = pb.authStore.record?.id
+  if (!me) throw new Error('Sessão expirada')
+  const res = await pb.collection('master_module_settings').getList(1, 1, {
+    filter: `user = '${me}'`,
+  })
+  const rec = res.items[0]
+  if (!rec) throw new Error('Configuração não encontrada — abra o painel master primeiro')
+  const next = {
+    report_schedule: patch.report_schedule ?? undefined,
+    report_types: patch.report_types ? [...patch.report_types] : undefined,
+    report_emails: patch.report_emails ? [...patch.report_emails] : undefined,
+  }
+  if (next.report_schedule === undefined) delete next.report_schedule
+  if (next.report_types === undefined) delete next.report_types
+  if (next.report_emails === undefined) delete next.report_emails
+  await pb.collection('master_module_settings').update(rec.id, next)
+  return fetchMyMasterReportSettings()
+}
+
+/** Lista usuários gerenciados pelo dono (para o select de filtros). */
+export async function fetchManagedUsers(): Promise<ManagedUser[]> {
+  const me = pb.authStore.record?.id
+  if (!me) throw new Error('Sessão expirada')
+  return fetchUsersUnderOwner(me)
 }

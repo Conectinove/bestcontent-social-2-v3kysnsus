@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T20:30:59.181Z",
+  "generatedAt": "2026-11-28T20:53:44.597Z",
   "collections": [
     {
       "name": "users",
@@ -7328,6 +7328,12 @@
         {
           "name": "report_last_sent",
           "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "report_types",
+          "type": "json",
           "required": false,
           "system": false
         }
