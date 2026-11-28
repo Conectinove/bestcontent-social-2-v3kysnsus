@@ -122,6 +122,8 @@ export function notificationTypeLabel(type?: string): string {
       return 'Fluxo de aprovação'
     case 'studio_comment':
       return 'Novo comentário'
+    case 'module_access':
+      return 'Acesso a módulo'
     default:
       return 'Aviso'
   }

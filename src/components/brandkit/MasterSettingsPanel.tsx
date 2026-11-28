@@ -45,7 +45,10 @@ import {
 import { MasterModulePermissionsDialog } from '@/components/brandkit/MasterModulePermissionsDialog'
 import { MasterModuleLogsDialog } from '@/components/brandkit/MasterModuleLogsDialog'
 import { MasterPlansManager } from '@/components/brandkit/MasterPlanDialogs'
-import { History, KeyRound, PackagePlus } from 'lucide-react'
+import { MasterModuleUsageDashboard } from '@/components/brandkit/MasterModuleUsageDashboard'
+import { MasterModuleNotifySettings } from '@/components/brandkit/MasterModuleNotifySettings'
+import { trackModuleAccess, loadExternalAnalytics } from '@/services/master-module-usage'
+import { History, KeyRound, PackagePlus, TrendingUp } from 'lucide-react'
 
 const CATEGORY_LABELS: Record<string, { label: string; icon: typeof Layers; color: string }> = {
   criacao: {
@@ -98,7 +101,21 @@ export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
   const [logsOpen, setLogsOpen] = useState(false)
   const [logsModule, setLogsModule] = useState<{ key: string; title: string } | null>(null)
   const [plansOpen, setPlansOpen] = useState(false)
+  const [usageOpen, setUsageOpen] = useState(false)
   const authUserId = pb.authStore.record?.id || ''
+
+  // Analytics externa (GA4): carrega o gtag.js quando o master configurou um ID.
+  useEffect(() => {
+    let active = true
+    getMasterModuleSettings()
+      .then((s) => {
+        if (active && s?.ga_measurement_id) loadExternalAnalytics(s.ga_measurement_id)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -277,6 +294,16 @@ export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
           >
             <PackagePlus className="w-3 h-3 mr-1" />
             Planos
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setUsageOpen(true)}
+            className="text-xs h-7 px-2.5 text-muted-foreground hover:text-purple-600"
+          >
+            <TrendingUp className="w-3 h-3 mr-1" />
+            Performance
           </Button>
         </div>
       </div>
@@ -500,6 +527,12 @@ export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
         ownerId={authUserId}
         onChanged={load}
       />
+      <MasterModuleUsageDashboard
+        open={usageOpen}
+        onOpenChange={setUsageOpen}
+        modules={modules.map((m) => ({ key: m.key, name: m.title }))}
+      />
+      <MasterModuleNotifySettings open={usageOpen} />
     </div>
   )
 }
