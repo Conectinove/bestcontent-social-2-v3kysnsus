@@ -190,6 +190,7 @@ export function PortalPagesManager({ brandId, userId }: PortalPagesManagerProps)
       is_visible: true,
       sort_order: pages.length,
       publish_at: '',
+      seo: {},
     })
     toast({
       title: 'Página gerada!',
@@ -222,6 +223,7 @@ export function PortalPagesManager({ brandId, userId }: PortalPagesManagerProps)
       is_visible: true,
       sort_order: pages.length,
       publish_at: '',
+      seo: {},
     })
     toast({
       title: 'Conteúdo importado!',
