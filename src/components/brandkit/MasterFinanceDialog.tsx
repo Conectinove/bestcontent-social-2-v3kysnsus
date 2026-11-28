@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from 'react'
-import { Filter, Download, Loader2 } from 'lucide-react'
+import { Filter, Download, Loader2, Search, RotateCcw } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import {
   Dialog,
@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Input } from '@/components/ui/input'
 import { toast } from '@/hooks/use-toast'
 import { pb } from '@/lib/pocketbase/client'
 import { exportClientUsageCsv } from '@/services/master-module-usage'
@@ -48,10 +49,11 @@ interface MasterFinanceDialogProps {
 }
 
 /**
- * Dialog "Financeiro" do painel Usuário Master, com FILTROS por plano e
- * por período (data de atribuição, campo created da atribuição). Totais,
- * gráfico por plano e cards respondem aos filtros; CSV do financeiro
- * filtrado via exportClientUsageCsv (BOM, Excel pt-BR).
+ * Dialog "Financeiro" do painel Usuário Master, com FILTROS por plano,
+ * período (data de atribuição, campo created), cliente atribuído, valor
+ * mínimo de preço do plano e busca por nome/e-mail. Totais, gráfico por
+ * plano e cards respondem aos filtros; CSV do financeiro filtrado via
+ * exportClientUsageCsv (BOM, Excel pt-BR).
  */
 export function MasterFinanceDialog({
   open,
@@ -63,6 +65,9 @@ export function MasterFinanceDialog({
 
   const [planFilter, setPlanFilter] = useState('all')
   const [periodFilter, setPeriodFilter] = useState('all')
+  const [userFilter, setUserFilter] = useState('all')
+  const [minPrice, setMinPrice] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
 
   // Carrega TODAS as atribuições uma vez (poucas linhas) e filtra no cliente.
   useEffect(() => {
@@ -104,22 +109,72 @@ export function MasterFinanceDialog({
     return Array.from(set).sort()
   }, [assignments])
 
-  /** Linhas após aplicar filtro de plano e de período. */
+  /** Clientes atribuídos distintos (id + nome/e-mail do expand). */
+  const clients = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const a of assignments) {
+      const expand = a.expand as
+        | { user?: { id?: string; name?: string; email?: string } }
+        | undefined
+      const u = expand?.user
+      const id = a.user ? String(a.user) : u?.id
+      if (id && !map.has(id)) map.set(id, u?.name || u?.email || id)
+    }
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((x, y) => x.name.localeCompare(y.name, 'pt-BR'))
+  }, [assignments])
+
+  const hasActiveFilters =
+    planFilter !== 'all' ||
+    periodFilter !== 'all' ||
+    userFilter !== 'all' ||
+    minPrice.trim() !== '' ||
+    searchQuery.trim() !== ''
+
+  const clearFilters = () => {
+    setPlanFilter('all')
+    setPeriodFilter('all')
+    setUserFilter('all')
+    setMinPrice('')
+    setSearchQuery('')
+  }
+
+  /** Linhas após aplicar todos os filtros. */
   const filtered = useMemo(() => {
-    if (planFilter === 'all' && periodFilter === 'all') return assignments
+    const min = Number(minPrice.replace(',', '.'))
+    const q = searchQuery.trim().toLowerCase()
+    if (
+      planFilter === 'all' &&
+      periodFilter === 'all' &&
+      userFilter === 'all' &&
+      !(Number.isFinite(min) && min > 0) &&
+      !q
+    )
+      return assignments
     const minDate =
       periodFilter === 'all'
         ? null
         : new Date(Date.now() - Number(periodFilter) * 24 * 60 * 60 * 1000)
     return assignments.filter((a) => {
       if (planFilter !== 'all' && String(a.plan || '') !== planFilter) return false
+      if (userFilter !== 'all' && String(a.user || '') !== userFilter) return false
+      if (Number.isFinite(min) && min > 0 && (Number(a.plan_price) || 0) < min) return false
+      if (q) {
+        const expand = a.expand as { user?: { name?: string; email?: string } } | undefined
+        const haystack = [expand?.user?.name, expand?.user?.email, String(a.plan || '')]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+        if (!haystack.includes(q)) return false
+      }
       if (minDate) {
         const d = a.created ? new Date(String(a.created)) : null
         if (!d || d < minDate) return false
       }
       return true
     })
-  }, [assignments, planFilter, periodFilter])
+  }, [assignments, planFilter, periodFilter, userFilter, minPrice, searchQuery])
 
   const summary = useMemo<FinanceSummary>(() => {
     const perPlan = new Map<string, { assignments: number; active: number; mrr: number }>()
@@ -188,8 +243,18 @@ export function MasterFinanceDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {/* Filtros: plano + período + exportar */}
+        {/* Filtros: plano + período + cliente + valor mínimo + busca + exportar */}
         <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
+            <Input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar cliente ou e-mail…"
+              className="h-9 w-[180px] pl-8 text-xs"
+              aria-label="Buscar por cliente ou e-mail"
+            />
+          </div>
           <Select value={planFilter} onValueChange={setPlanFilter}>
             <SelectTrigger className="h-9 w-[170px] text-xs" aria-label="Filtrar por plano">
               <SelectValue placeholder="Plano" />
@@ -215,6 +280,46 @@ export function MasterFinanceDialog({
               ))}
             </SelectContent>
           </Select>
+          <div className="relative">
+            <Input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="10"
+              value={minPrice}
+              onChange={(e) => setMinPrice(e.target.value)}
+              placeholder="Preço mín. R$"
+              className="h-9 w-[130px] text-xs"
+              aria-label="Valor mínimo de preço do plano"
+            />
+          </div>
+          <Select value={userFilter} onValueChange={setUserFilter}>
+            <SelectTrigger
+              className="h-9 w-[190px] text-xs"
+              aria-label="Filtrar por cliente atribuído"
+            >
+              <SelectValue placeholder="Cliente" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os clientes</SelectItem>
+              {clients.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {hasActiveFilters && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-9 text-xs"
+              onClick={clearFilters}
+              aria-label="Limpar filtros"
+            >
+              <RotateCcw className="w-3.5 h-3.5 mr-1" /> Limpar
+            </Button>
+          )}
           <Button
             size="sm"
             variant="outline"
