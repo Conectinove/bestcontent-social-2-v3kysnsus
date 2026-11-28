@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { submitLandingLead } from '@/services/landing-pages'
-import type { LandingSection } from '@/services/landing-pages'
+import { sectionStyleToCss, submitLandingLead } from '@/services/landing-pages'
+import type { LandingSection, LandingSectionStyle } from '@/services/landing-pages'
 
 interface Props {
   section: LandingSection
@@ -15,13 +15,30 @@ interface Props {
   pageId?: string
 }
 
+const HEADING_SIZE: Record<NonNullable<LandingSectionStyle['fontSize']>, string> = {
+  sm: 'text-xl sm:text-2xl',
+  md: 'text-2xl sm:text-3xl',
+  lg: 'text-3xl sm:text-4xl',
+  xl: 'text-4xl sm:text-5xl',
+}
+
+const HEADING_WEIGHT: Record<NonNullable<LandingSectionStyle['fontWeight']>, string> = {
+  normal: 'font-normal',
+  semibold: 'font-semibold',
+  bold: 'font-bold',
+  extrabold: 'font-extrabold',
+}
+
 export function LandingSectionView({ section, accent, brandName, pageId }: Props) {
   const a = accent || '#7c3aed'
+  const st = section.style || {}
+  const secStyle = sectionStyleToCss(st)
+  const headingCls = `${HEADING_SIZE[st.fontSize || 'lg']} ${HEADING_WEIGHT[st.fontWeight || 'bold']}`
 
   switch (section.type) {
     case 'hero':
       return (
-        <section className="px-6 py-16 sm:py-20 text-center">
+        <section className="px-6 py-16 sm:py-20 text-center" style={secStyle}>
           {section.image && (
             <img
               src={section.image}
@@ -30,13 +47,15 @@ export function LandingSectionView({ section, accent, brandName, pageId }: Props
               loading="lazy"
             />
           )}
-          <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">
+          <h1
+            className={`mx-auto max-w-3xl tracking-tight ${HEADING_SIZE[st.fontSize || 'xl']} ${
+              HEADING_WEIGHT[st.fontWeight || 'bold']
+            }`}
+          >
             {section.heading}
           </h1>
           {section.subheading && (
-            <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-              {section.subheading}
-            </p>
+            <p className="mx-auto mt-4 max-w-2xl text-lg opacity-80">{section.subheading}</p>
           )}
           {section.ctaLabel && (
             <div className="mt-8 flex justify-center">
@@ -52,8 +71,8 @@ export function LandingSectionView({ section, accent, brandName, pageId }: Props
 
     case 'benefits':
       return (
-        <section className="px-6 py-14 bg-muted/40">
-          <h2 className="text-center text-3xl font-bold">{section.heading}</h2>
+        <section className="px-6 py-14" style={secStyle}>
+          <h2 className={headingCls}>{section.heading}</h2>
           <div className="mx-auto mt-10 grid max-w-5xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {(section.items || []).map((it, i) => (
               <div key={i} className="rounded-xl border bg-card p-6 shadow-sm">
@@ -71,8 +90,8 @@ export function LandingSectionView({ section, accent, brandName, pageId }: Props
 
     case 'social-proof':
       return (
-        <section className="px-6 py-14">
-          <h2 className="text-center text-2xl font-semibold">{section.heading}</h2>
+        <section className="px-6 py-14" style={secStyle}>
+          <h2 className={headingCls}>{section.heading}</h2>
           <div className="mx-auto mt-8 grid max-w-4xl grid-cols-1 gap-6 sm:grid-cols-3">
             {(section.stats || []).map((st, i) => (
               <div key={i} className="text-center">
@@ -88,8 +107,8 @@ export function LandingSectionView({ section, accent, brandName, pageId }: Props
 
     case 'testimonials':
       return (
-        <section className="px-6 py-14 bg-muted/40">
-          <h2 className="text-center text-3xl font-bold">{section.heading}</h2>
+        <section className="px-6 py-14" style={secStyle}>
+          <h2 className={headingCls}>{section.heading}</h2>
           <div className="mx-auto mt-10 grid max-w-5xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {(section.items || []).map((it, i) => (
               <figure key={i} className="rounded-xl border bg-card p-6 shadow-sm">
@@ -113,8 +132,8 @@ export function LandingSectionView({ section, accent, brandName, pageId }: Props
 
     case 'faq':
       return (
-        <section className="px-6 py-14">
-          <h2 className="text-center text-3xl font-bold">{section.heading}</h2>
+        <section className="px-6 py-14" style={secStyle}>
+          <h2 className={headingCls}>{section.heading}</h2>
           <div className="mx-auto mt-8 max-w-2xl divide-y">
             {(section.items || []).map((it, i) => (
               <details key={i} className="group py-4">
@@ -130,10 +149,10 @@ export function LandingSectionView({ section, accent, brandName, pageId }: Props
 
     case 'cta':
       return (
-        <section className="px-6 py-16 text-center">
-          <h2 className="mx-auto max-w-2xl text-3xl font-bold">{section.heading}</h2>
+        <section className="px-6 py-16" style={secStyle}>
+          <h2 className={`mx-auto max-w-2xl ${headingCls}`}>{section.heading}</h2>
           {section.subheading && (
-            <p className="mx-auto mt-3 max-w-xl text-muted-foreground">{section.subheading}</p>
+            <p className="mx-auto mt-3 max-w-xl opacity-80">{section.subheading}</p>
           )}
           {section.ctaLabel && (
             <div className="mt-6 flex justify-center">
@@ -149,7 +168,7 @@ export function LandingSectionView({ section, accent, brandName, pageId }: Props
 
     case 'capture-form':
       return (
-        <section id="capture" className="px-6 py-16" style={{ backgroundColor: `${a}0d` }}>
+        <section id="capture" className="px-6 py-16" style={secStyle}>
           <div className="mx-auto max-w-md rounded-2xl border bg-card p-8 shadow-sm">
             <h2 className="text-center text-2xl font-bold">{section.heading}</h2>
             {section.subheading && (

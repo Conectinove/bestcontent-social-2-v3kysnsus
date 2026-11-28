@@ -1,16 +1,22 @@
-// Edição de UMA seção da landing: textos, imagem, itens de lista, cores, ordem.
+// Edição de UMA seção da landing: textos, imagem, itens, cores, ordem (drag+setas)
+// e painel de estilo avançado (tipografia/espaçamento/alinhamento).
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { ChevronDown, ChevronUp, ImagePlus, Trash2, X } from 'lucide-react'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { ChevronDown, ChevronUp, GripVertical, ImagePlus, Settings2, Trash2, X } from 'lucide-react'
 import type { LandingSection } from '@/services/landing-pages'
+import { SectionStylePanel } from './SectionStylePanel'
+import type { SectionStyle } from './section-style'
 
 interface Props {
   section: LandingSection
   index: number
   total: number
+  dragHandleProps?: React.HTMLAttributes<HTMLButtonElement> & { draggable?: boolean }
+  isDragging?: boolean
   onChange: (s: LandingSection) => void
   onMove: (dir: -1 | 1) => void
   onRemove: () => void
@@ -26,8 +32,18 @@ const TYPE_LABELS: Record<string, string> = {
   'capture-form': 'Formulário de captura',
 }
 
-export function LandingSectionEditor({ section, index, total, onChange, onMove, onRemove }: Props) {
+export function LandingSectionEditor({
+  section,
+  index,
+  total,
+  dragHandleProps,
+  isDragging,
+  onChange,
+  onMove,
+  onRemove,
+}: Props) {
   const [imageError, setImageError] = useState('')
+  const [advancedOpen, setAdvancedOpen] = useState(false)
   const isItems =
     section.type === 'benefits' || section.type === 'testimonials' || section.type === 'faq'
   const isStats = section.type === 'social-proof'
@@ -35,6 +51,7 @@ export function LandingSectionEditor({ section, index, total, onChange, onMove, 
     section.type === 'hero' || section.type === 'cta' || section.type === 'capture-form'
 
   const patch = (p: Partial<LandingSection>) => onChange({ ...section, ...p })
+  const patchStyle = (st: SectionStyle) => patch({ style: st })
 
   const patchItem = (i: number, p: Partial<{ title: string; text: string }>) => {
     const items = [...(section.items || [])]
@@ -49,15 +66,27 @@ export function LandingSectionEditor({ section, index, total, onChange, onMove, 
   }
 
   return (
-    <div className="rounded-xl border bg-card p-4">
+    <div
+      className={`rounded-xl border bg-card p-4 ${
+        isDragging ? 'opacity-60 ring-2 ring-primary/40' : ''
+      }`}
+    >
       <div className="mb-3 flex items-center justify-between gap-2">
-        <span
-          className="text-sm font-semibold"
-          aria-label={`Seção ${index + 1}: ${TYPE_LABELS[section.type] || section.type}`}
-        >
-          {index + 1}. {TYPE_LABELS[section.type] || section.type}
-        </span>
-        <div className="flex items-center gap-1">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <button
+            type="button"
+            aria-label={`Arrastar para reordenar a seção ${index + 1}`}
+            className="cursor-grab rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={total < 2}
+            {...dragHandleProps}
+          >
+            <GripVertical className="h-4 w-4" aria-hidden />
+          </button>
+          <span className="truncate text-sm font-semibold">
+            {index + 1}. {TYPE_LABELS[section.type] || section.type}
+          </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
           <Button
             type="button"
             variant="ghost"
@@ -66,7 +95,7 @@ export function LandingSectionEditor({ section, index, total, onChange, onMove, 
             disabled={index === 0}
             aria-label="Mover seção para cima"
           >
-            <ChevronUp className="h-4 w-4" />
+            <ChevronUp className="h-4 w-4" aria-hidden />
           </Button>
           <Button
             type="button"
@@ -76,7 +105,7 @@ export function LandingSectionEditor({ section, index, total, onChange, onMove, 
             disabled={index === total - 1}
             aria-label="Mover seção para baixo"
           >
-            <ChevronDown className="h-4 w-4" />
+            <ChevronDown className="h-4 w-4" aria-hidden />
           </Button>
           <Button
             type="button"
@@ -86,7 +115,7 @@ export function LandingSectionEditor({ section, index, total, onChange, onMove, 
             aria-label="Remover seção"
             className="text-destructive hover:text-destructive"
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-4 w-4" aria-hidden />
           </Button>
         </div>
       </div>
@@ -136,7 +165,7 @@ export function LandingSectionEditor({ section, index, total, onChange, onMove, 
                   onClick={() => patch({ image: '' })}
                   aria-label="Remover imagem"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-4 w-4" aria-hidden />
                 </Button>
               )}
             </div>
@@ -161,7 +190,7 @@ export function LandingSectionEditor({ section, index, total, onChange, onMove, 
 
         {isItems &&
           (section.items || []).map((it, i) => (
-            <div key={i} className="rounded-lg border p-3 space-y-2">
+            <div key={i} className="space-y-2 rounded-lg border p-3">
               <Input
                 value={it.title}
                 onChange={(e) => patchItem(i, { title: e.target.value })}
@@ -219,6 +248,22 @@ export function LandingSectionEditor({ section, index, total, onChange, onMove, 
             </div>
           </div>
         )}
+
+        <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
+          <CollapsibleTrigger asChild>
+            <Button type="button" variant="outline" size="sm" className="w-full">
+              <Settings2 className="mr-2 h-4 w-4" aria-hidden />
+              {advancedOpen ? 'Ocultar ajustes avançados' : 'Ajustes avançados da seção'}
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="pt-3">
+            <SectionStylePanel
+              style={section.style || {}}
+              onChange={patchStyle}
+              idBase={`sec-${index}`}
+            />
+          </CollapsibleContent>
+        </Collapsible>
       </div>
     </div>
   )

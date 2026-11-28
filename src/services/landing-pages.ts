@@ -1,6 +1,7 @@
 // Tipos e operações das landing pages de alta conversão (/app/pages).
 // Reusa a coleção portal_pages (blocos JSON de seção de conversão) —
 // a coleção e as regras já existem (migration 0115); leads em landing_leads (0132).
+import type { CSSProperties } from 'react'
 import pb, { pb as pbNamed } from '@/lib/pocketbase/client'
 // GUARDA: manter o duplo export (default + nomeado pb) — regressão recorrente.
 void pbNamed
@@ -14,6 +15,21 @@ export type LandingSectionKind =
   | 'cta'
   | 'capture-form'
 
+export interface LandingSectionStyle {
+  /** Tamanho do título da seção. */
+  fontSize?: 'sm' | 'md' | 'lg' | 'xl'
+  /** Peso da fonte do título. */
+  fontWeight?: 'normal' | 'semibold' | 'bold' | 'extrabold'
+  /** Espaçamento vertical (padding) em px. */
+  paddingY?: number
+  /** Alinhamento do conteúdo. */
+  align?: 'left' | 'center'
+  /** Cor de fundo própria da seção (hex). */
+  bgColor?: string
+  /** Cor do texto própria da seção (hex). */
+  textColor?: string
+}
+
 export interface LandingSection {
   id: string
   type: LandingSectionKind
@@ -25,6 +41,8 @@ export interface LandingSection {
   ctaLabel?: string
   ctaUrl?: string
   buttonColor?: string
+  /** Ajustes avançados de estilo por seção (persistem no JSON de sections). */
+  style?: LandingSectionStyle
 }
 
 export interface LandingPageRecord {
@@ -123,8 +141,19 @@ export async function listLandingPages(brandId: string): Promise<LandingPageReco
       sort: '-updated',
     })) as Record<string, unknown>[]
     return recs.map(mapLandingRecord).filter((r) => r.sections.length > 0 || true)
-  } catch {
-    return []
+  } catch (err) {
+    console.error('listLandingPages: falha ao carregar', err)
+    throw err instanceof Error ? err : new Error('Erro ao carregar landing pages')
+  }
+}
+
+export function sectionStyleToCss(style?: LandingSectionStyle): CSSProperties {
+  return {
+    backgroundColor: style?.bgColor || undefined,
+    color: style?.textColor || undefined,
+    paddingTop: style?.paddingY !== undefined ? `${style.paddingY}px` : undefined,
+    paddingBottom: style?.paddingY !== undefined ? `${style.paddingY}px` : undefined,
+    textAlign: style?.align || undefined,
   }
 }
 

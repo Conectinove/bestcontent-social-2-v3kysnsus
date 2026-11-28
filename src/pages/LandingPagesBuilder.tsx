@@ -25,6 +25,7 @@ import {
   Eye,
   EyeOff,
   Globe,
+  Loader2,
   Plus,
   RotateCcw,
   Sparkles,
@@ -34,6 +35,8 @@ import { LandingAiDialog } from '@/components/pages/LandingAiDialog'
 import { LandingSectionEditor, TYPE_LABELS } from '@/components/pages/LandingSectionEditor'
 import { LandingSectionView } from '@/components/pages/LandingSectionView'
 import { LandingLeadsPanel } from '@/components/pages/LandingLeadsPanel'
+import { useSectionsDrag } from '@/components/pages/use-sections-drag'
+import { landingSectionStyleToCss } from '@/components/pages/section-style'
 import {
   type LandingSection,
   type LandingSectionKind,
@@ -80,6 +83,12 @@ export default function LandingPagesBuilder() {
   const [aiOpen, setAiOpen] = useState(false)
   const [leadsKey, setLeadsKey] = useState(0)
   const [deleting, setDeleting] = useState(false)
+  const [savingError, setSavingError] = useState(false)
+  const { dragIndex, overIndex, handlePropsFor, dropPropsFor } = useSectionsDrag(
+    draftSections,
+    setDraftSections as (next: LandingSection[]) => void,
+    () => setDirty(true),
+  )
 
   const primaryBrand = brands[0]
 
@@ -234,6 +243,16 @@ export default function LandingPagesBuilder() {
     })
     setDirty(true)
   }
+  const reorderSections = (from: number, to: number) => {
+    setDraftSections((prev) => {
+      if (from < 0 || from >= prev.length || to < 0 || to >= prev.length || from === to) return prev
+      const next = [...prev]
+      const [moved] = next.splice(from, 1)
+      next.splice(to, 0, moved)
+      return next
+    })
+    setDirty(true)
+  }
   const removeSection = (idx: number) => {
     setDraftSections((prev) => prev.filter((_, i) => i !== idx))
     setDirty(true)
@@ -288,6 +307,7 @@ export default function LandingPagesBuilder() {
   const handleSave = async () => {
     if (!editing) return
     setSaving(true)
+    setSavingError(false)
     try {
       const updated = await updateLandingPage(editing.id, {
         title: draftTitle.trim() || 'Landing page',
@@ -299,6 +319,7 @@ export default function LandingPagesBuilder() {
       toast({ title: 'Landing salva', description: 'Suas alterações já estão no link público.' })
     } catch (err) {
       console.error(err)
+      setSavingError(true)
       toast({ title: 'Erro ao salvar', description: 'Tente novamente.', variant: 'destructive' })
     } finally {
       setSaving(false)
@@ -324,16 +345,28 @@ export default function LandingPagesBuilder() {
   if (editing) {
     return (
       <div className="container mx-auto max-w-5xl space-y-6 px-4 py-6 sm:py-8">
-        <div>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setEditing(null)}
-            className="mb-2 -ml-2"
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" aria-hidden /> Voltar para a lista
-          </Button>
-          <h1 className="text-2xl font-bold tracking-tight">Editor de landing page</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setEditing(null)}
+              className="mb-2 -ml-2"
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" aria-hidden /> Voltar para a lista
+            </Button>
+            <h1 className="text-2xl font-bold tracking-tight">Editor de landing page</h1>
+          </div>
+          {editing && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => window.open(publicUrl, '_blank', 'noopener')}
+              aria-label="Abrir visualização pública em nova aba"
+            >
+              <Eye className="mr-2 h-4 w-4" aria-hidden /> Ver página
+            </Button>
+          )}
         </div>
 
         <Card>
@@ -359,21 +392,38 @@ export default function LandingPagesBuilder() {
 
             <div className="space-y-3">
               {draftSections.map((s, i) => (
-                <LandingSectionEditor
+                <div
                   key={s.id}
-                  section={s}
-                  index={i}
-                  total={draftSections.length}
-                  onChange={(ns) => patchSection(i, ns)}
-                  onMove={(dir) => moveSection(i, dir)}
-                  onRemove={() => removeSection(i)}
-                />
+                  onDragOver={dropPropsFor(i).onDragOver}
+                  onDragLeave={dropPropsFor(i).onDragLeave}
+                  onDrop={dropPropsFor(i).onDrop}
+                  className={
+                    overIndex === i && dragIndex !== null && dragIndex !== i
+                      ? 'rounded-xl ring-2 ring-primary/50'
+                      : undefined
+                  }
+                >
+                  <LandingSectionEditor
+                    section={s}
+                    index={i}
+                    total={draftSections.length}
+                    isDragging={dragIndex === i}
+                    dragHandleProps={handlePropsFor(i)}
+                    onChange={(ns) => patchSection(i, ns)}
+                    onMove={(dir) => moveSection(i, dir)}
+                    onRemove={() => removeSection(i)}
+                  />
+                </div>
               ))}
               {draftSections.length === 0 && (
                 <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
                   Nenhuma seção ainda — adicione da biblioteca abaixo ou gere com IA.
                 </p>
               )}
+              <p className="text-xs text-muted-foreground">
+                Dica: arraste a seção pelo ícone ⠿ (ou use as setas ↑↓) para reordenar — a ordem
+                vale para a página publicada.
+              </p>
             </div>
 
             <div>
