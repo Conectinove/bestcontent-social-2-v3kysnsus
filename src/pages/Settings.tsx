@@ -81,6 +81,7 @@ import { OrgInvitesPanel } from '@/components/settings/OrgInvitesPanel'
 import { BrandPortalPanel } from '@/components/settings/BrandPortalPanel'
 import { OrganizationBrandManager } from '@/components/brandkit/OrganizationBrandManager'
 import { MasterSettingsPanel } from '@/components/brandkit/MasterSettingsPanel'
+import { ClientModulesSummary } from '@/components/brandkit/ClientModulesSummary'
 import {
   getOrganizationSettings,
   saveOrganizationSettings,
@@ -583,6 +584,14 @@ export default function Settings() {
 
               {activeTab === 'master' && (
                 <MasterSettingsPanel brandId={(user as any)?.brand_id || undefined} />
+              )}
+
+              {/* Módulos ativos para o cliente (usuário comum, não-master): vê apenas
+                  o que o Usuário Master liberou — toggle global + permissão + plano. */}
+              {activeTab === 'master' && user?.role !== 'admin' && (
+                <div className="mt-8 pt-6 border-t border-border">
+                  <ClientModulesSummary />
+                </div>
               )}
 
               {activeTab === 'organization' && (

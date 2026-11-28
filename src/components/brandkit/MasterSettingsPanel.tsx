@@ -36,11 +36,16 @@ import {
   isSeedModule,
 } from '@/services/master-modules'
 import { Link } from 'react-router-dom'
+import { pb } from '@/lib/pocketbase/client'
 import {
   ModuleFormDialog,
   ModuleImportDialog,
   ModuleDeleteDialog,
 } from '@/components/brandkit/MasterModuleDialogs'
+import { MasterModulePermissionsDialog } from '@/components/brandkit/MasterModulePermissionsDialog'
+import { MasterModuleLogsDialog } from '@/components/brandkit/MasterModuleLogsDialog'
+import { MasterPlansManager } from '@/components/brandkit/MasterPlanDialogs'
+import { History, KeyRound, PackagePlus } from 'lucide-react'
 
 const CATEGORY_LABELS: Record<string, { label: string; icon: typeof Layers; color: string }> = {
   criacao: {
@@ -89,6 +94,11 @@ export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
   const [editing, setEditing] = useState<MasterModule | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [deleting, setDeleting] = useState<MasterModule | null>(null)
+  const [permDialogModule, setPermDialogModule] = useState<MasterModule | null>(null)
+  const [logsOpen, setLogsOpen] = useState(false)
+  const [logsModule, setLogsModule] = useState<{ key: string; title: string } | null>(null)
+  const [plansOpen, setPlansOpen] = useState(false)
+  const authUserId = pb.authStore.record?.id || ''
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -245,6 +255,29 @@ export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
             <Upload className="w-3 h-3 mr-1" />
             Importar
           </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setLogsModule(null)
+              setLogsOpen(true)
+            }}
+            className="text-xs h-7 px-2.5 text-muted-foreground hover:text-purple-600"
+          >
+            <History className="w-3 h-3 mr-1" />
+            Histórico
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setPlansOpen(true)}
+            className="text-xs h-7 px-2.5 text-muted-foreground hover:text-purple-600"
+          >
+            <PackagePlus className="w-3 h-3 mr-1" />
+            Planos
+          </Button>
         </div>
       </div>
 
@@ -355,6 +388,27 @@ export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
                               </button>
                               <button
                                 type="button"
+                                onClick={() => setPermDialogModule(feat)}
+                                className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-purple-600 dark:hover:text-purple-400"
+                                aria-label={`Permissões por usuário do módulo ${feat.title}`}
+                              >
+                                <KeyRound className="w-2.5 h-2.5" />
+                                <span>Permissões</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setLogsModule({ key: feat.key, title: feat.title })
+                                  setLogsOpen(true)
+                                }}
+                                className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-purple-600 dark:hover:text-purple-400"
+                                aria-label={`Histórico de alterações do módulo ${feat.title}`}
+                              >
+                                <History className="w-2.5 h-2.5" />
+                                <span>Histórico</span>
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => setDeleting(feat)}
                                 className={`inline-flex items-center gap-1 text-[10px] font-medium ${
                                   isSeed
@@ -425,6 +479,26 @@ export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
           if (!open) setDeleting(null)
         }}
         onDeleted={load}
+      />
+      <MasterModulePermissionsDialog
+        open={!!permDialogModule}
+        onOpenChange={(open) => {
+          if (!open) setPermDialogModule(null)
+        }}
+        module={permDialogModule}
+      />
+      <MasterModuleLogsDialog
+        open={logsOpen}
+        onOpenChange={setLogsOpen}
+        moduleKey={logsModule?.key || null}
+        moduleTitle={logsModule?.title || null}
+      />
+      <MasterPlansManager
+        open={plansOpen}
+        onOpenChange={setPlansOpen}
+        modules={modules}
+        ownerId={authUserId}
+        onChanged={load}
       />
     </div>
   )
