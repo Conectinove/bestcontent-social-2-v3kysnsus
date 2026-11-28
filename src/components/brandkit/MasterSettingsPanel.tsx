@@ -113,7 +113,7 @@ export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
     let active = true
     getMasterModuleSettings()
       .then((s) => {
-        if (active && s?.ga_measurement_id) loadExternalAnalytics(s.ga_measurement_id)
+        if (active && s) loadExternalAnalytics(s)
       })
       .catch(() => {})
     return () => {

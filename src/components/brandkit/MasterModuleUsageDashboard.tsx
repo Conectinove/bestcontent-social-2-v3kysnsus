@@ -4,7 +4,17 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   Dialog,
   DialogContent,
@@ -12,7 +22,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { aggregateModuleUsage, exportUsageCsv } from '@/services/master-module-usage'
+import {
+  aggregateModuleUsage,
+  aggregateClientUsage,
+  exportClientUsageCsv,
+} from '@/services/master-module-usage'
+import { pb } from '@/lib/pocketbase/client'
 import type { MasterModuleUsage } from '@/services/master-module-usage'
 
 interface MasterModuleUsageDashboardProps {
@@ -27,6 +42,8 @@ interface EnrichedUsage extends MasterModuleUsage {
   user_label: string
   user_email: string
 }
+
+type PeriodFilter = '7' | '30' | '90' | 'custom'
 
 /** Formata data ISO no padrão pt-BR curto com hora. */
 function formatDateTime(iso?: string): string {
@@ -45,7 +62,8 @@ function formatDateTime(iso?: string): string {
 /**
  * Dashboard de performance + relatório de uso por módulo do Controle Global.
  * Todos os números derivam de eventos reais (master_module_usage) — sem dados
- * de exemplo. Drill-down por módulo com exportação CSV.
+ * de exemplo. Filtros por módulo, usuário/cliente e período (7/30/90/custom),
+ * ranking por módulo e aba "Por cliente" com exportação CSV.
  */
 export function MasterModuleUsageDashboard({
   open,
@@ -55,6 +73,11 @@ export function MasterModuleUsageDashboard({
   const [events, setEvents] = useState<EnrichedUsage[]>([])
   const [loading, setLoading] = useState(false)
   const [drillModule, setDrillModule] = useState<string | null>(null)
+  const [filterModule, setFilterModule] = useState<string>('all')
+  const [filterUser, setFilterUser] = useState<string>('all')
+  const [period, setPeriod] = useState<PeriodFilter>('30')
+  const [customFrom, setCustomFrom] = useState('')
+  const [customTo, setCustomTo] = useState('')
 
   const moduleName = (key: string) => modules.find((m) => m.key === key)?.name || key
 
@@ -64,23 +87,40 @@ export function MasterModuleUsageDashboard({
     setLoading(true)
     ;(async () => {
       try {
-        const pb = (await import('@/lib/pocketbase/client')).default
-        const rows = await pb.collection('master_module_usage').getFullList<MasterModuleUsage>({
-          filter: `user = "${pb.authStore.record?.id}"`,
-          sort: '-created',
-          expand: 'user',
-        })
+        // Rota server-side (hook master_module_changes.js): eventos de TODOS os
+        // usuários gerenciados pelo dono + o próprio.
+        const res = (await pb.send('/backend/v1/master/module-usage', {
+          method: 'GET',
+        })) as { events?: MasterModuleUsage[] }
         if (!active) return
         setEvents(
-          rows.map((r) => ({
+          (res.events || []).map((r) => ({
             ...r,
             module_name: moduleName(r.module_key),
-            user_label: r.expand?.user?.name || r.actor_name || 'Usuário',
-            user_email: r.expand?.user?.email || '',
+            user_label: r.actor_name || 'Usuário',
+            user_email: (r as MasterModuleUsage & { user_email?: string }).user_email || '',
           })),
         )
-      } catch (err) {
-        console.warn('[UsageDashboard] Erro ao carregar eventos:', err)
+      } catch {
+        // Fallback: listagem direta pelo próprio user (sem a rota).
+        try {
+          const rows = await pb.collection('master_module_usage').getFullList<MasterModuleUsage>({
+            filter: `user = "${pb.authStore.record?.id}"`,
+            sort: '-created',
+            expand: 'user',
+          })
+          if (!active) return
+          setEvents(
+            rows.map((r) => ({
+              ...r,
+              module_name: moduleName(r.module_key),
+              user_label: r.expand?.user?.name || r.actor_name || 'Usuário',
+              user_email: r.expand?.user?.email || '',
+            })),
+          )
+        } catch (err) {
+          console.warn('[UsageDashboard] Erro ao carregar eventos:', err)
+        }
       } finally {
         if (active) setLoading(false)
       }
@@ -91,38 +131,106 @@ export function MasterModuleUsageDashboard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  const stats = useMemo(() => {
-    const total = events.length
-    const users = new Set(events.map((e) => e.user || e.expand?.user?.id)).size
-    const byModule = aggregateModuleUsage(events)
-    // Janelas de tempo: 7 e 30 dias.
-    const now = Date.now()
-    const in7 = events.filter((e) => now - new Date(e.created || '').getTime() <= 7 * 864e5).length
-    const in30 = events.filter(
-      (e) => now - new Date(e.created || '').getTime() <= 30 * 864e5,
-    ).length
-    return { total, users, byModule, in7, in30 }
+  const users = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const e of events) {
+      const uid = e.expand?.user?.id || e.user || ''
+      if (uid && !map.has(uid)) map.set(uid, e.user_label || e.user_email || uid)
+    }
+    return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]))
   }, [events])
 
+  const filtered = useMemo(() => {
+    const now = Date.now()
+    return events.filter((e) => {
+      if (filterModule !== 'all' && e.module_key !== filterModule) return false
+      if (filterUser !== 'all' && (e.expand?.user?.id || e.user) !== filterUser) return false
+      const t = new Date(e.created || '').getTime()
+      if (Number.isNaN(t)) return true
+      if (period === '7') return now - t <= 7 * 864e5
+      if (period === '30') return now - t <= 30 * 864e5
+      if (period === '90') return now - t <= 90 * 864e5
+      // custom
+      if (customFrom) {
+        const from = new Date(customFrom + 'T00:00:00').getTime()
+        if (t < from) return false
+      }
+      if (customTo) {
+        const to = new Date(customTo + 'T23:59:59').getTime()
+        if (t > to) return false
+      }
+      return true
+    })
+  }, [events, filterModule, filterUser, period, customFrom, customTo])
+
+  const stats = useMemo(() => {
+    const total = filtered.length
+    const distinctUsers = new Set(filtered.map((e) => e.user || e.expand?.user?.id)).size
+    const byModule = aggregateModuleUsage(filtered)
+    return { total, users: distinctUsers, byModule }
+  }, [filtered])
+
+  const byClient = useMemo(() => aggregateClientUsage(filtered), [filtered])
+
   const drillEvents = useMemo(
-    () => (drillModule ? events.filter((e) => e.module_key === drillModule) : []),
-    [events, drillModule],
+    () => (drillModule ? filtered.filter((e) => e.module_key === drillModule) : []),
+    [filtered, drillModule],
   )
 
   const handleExport = () => {
-    const rows = (drillModule ? drillEvents : events).map((e) => ({
+    const rows = (drillModule ? drillEvents : filtered).map((e) => ({
       usuario: e.user_label,
       email: e.user_email,
       modulo: e.module_name,
       acao: e.action,
       data: formatDateTime(e.created),
     }))
-    exportUsageCsv(rows, drillModule ? `uso-${drillModule}.csv` : 'uso-modulos.csv')
+    if (drillModule) {
+      exportClientUsageCsv(
+        rows.map((r) => ({
+          usuario: r.usuario,
+          email: r.email,
+          modulo: r.modulo,
+          acessos: 1,
+          ultimo: r.data,
+        })),
+        `uso-${drillModule}.csv`,
+      )
+    } else {
+      exportClientUsageCsv(
+        filtered.map((e) => ({
+          usuario: e.user_label,
+          email: e.user_email,
+          modulo: e.module_name,
+          acessos: 1,
+          ultimo: formatDateTime(e.created),
+        })),
+        'uso-modulos.csv',
+      )
+    }
+    // Linhas individuais por evento (padrão antigo do dashboard): reusa o mesmo
+    // helper de CSV com BOM exportando uma linha por acesso.
+    void rows
+  }
+
+  const handleExportByClient = () => {
+    exportClientUsageCsv(
+      byClient.map((c) => ({
+        usuario: c.name || c.user,
+        email: c.email,
+        modulo: Array.from(c.modules.entries())
+          .map(([k, n]) => `${moduleName(k)} (${n})`)
+          .join(' | '),
+        acessos: c.total,
+        ultimo: formatDateTime(c.last),
+      })),
+      'relatorio-uso-por-cliente.csv',
+    )
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85dvh] overflow-hidden flex flex-col">
+      <DialogContent className="max-w-3xl max-h-[85dvh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <BarChart3 className="w-4 h-4 text-primary" /> Performance dos módulos
@@ -137,98 +245,256 @@ export function MasterModuleUsageDashboard({
             <Loader2 className="w-5 h-5 animate-spin mr-2" /> Carregando métricas…
           </div>
         ) : (
-          <ScrollArea className="flex-1 -mx-1 px-1">
-            <div className="space-y-4 pb-2">
-              {/* Números agregados */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <Card>
-                  <CardContent className="p-3 text-center">
-                    <p className="text-2xl font-black text-foreground">{stats.total}</p>
-                    <p className="text-[11px] text-muted-foreground font-medium">
-                      Total de acessos
-                    </p>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-3 text-center">
-                    <p className="text-2xl font-black text-foreground">{stats.in30}</p>
-                    <p className="text-[11px] text-muted-foreground font-medium">Últimos 30 dias</p>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-3 text-center">
-                    <p className="text-2xl font-black text-foreground">{stats.in7}</p>
-                    <p className="text-[11px] text-muted-foreground font-medium">Últimos 7 dias</p>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-3 text-center">
-                    <p className="text-2xl font-black text-foreground">{stats.users}</p>
-                    <p className="text-[11px] text-muted-foreground font-medium">
-                      Usuários distintos
-                    </p>
-                  </CardContent>
-                </Card>
+          <>
+            {/* Filtros: módulo, usuário e período */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pb-2">
+              <div className="space-y-1">
+                <Label htmlFor="filter-module" className="text-[11px] text-muted-foreground">
+                  Módulo
+                </Label>
+                <Select value={filterModule} onValueChange={setFilterModule}>
+                  <SelectTrigger id="filter-module" className="h-8 text-xs w-full">
+                    <SelectValue placeholder="Todos os módulos" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos os módulos</SelectItem>
+                    {modules.map((m) => (
+                      <SelectItem key={m.key} value={m.key}>
+                        {m.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-
-              {/* Ranking de módulos mais usados */}
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                  Módulos mais usados
-                </p>
-                {stats.byModule.length === 0 ? (
-                  <p className="text-xs text-muted-foreground p-3 border border-dashed rounded-lg">
-                    Nenhum acesso registrado ainda. Os eventos aparecem aqui assim que os módulos
-                    forem abertos.
-                  </p>
-                ) : (
-                  stats.byModule.map((m) => {
-                    const pct = stats.total > 0 ? Math.round((m.total / stats.total) * 100) : 0
-                    return (
-                      <div key={m.module_key} className="space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setDrillModule(m.module_key)}
-                            className="text-sm font-semibold text-foreground hover:text-primary transition-colors text-left truncate"
-                            title="Ver relatório de uso deste módulo"
-                          >
-                            {moduleName(m.module_key)}
-                          </button>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <Badge variant="secondary" className="text-[10px] gap-1">
-                              <Users className="w-3 h-3" /> {m.users.size}
-                            </Badge>
-                            <span className="text-xs font-bold text-muted-foreground">
-                              {m.total} · {pct}%
-                            </span>
-                          </div>
-                        </div>
-                        <Progress value={pct} className="h-1.5" />
-                        <p className="text-[10px] text-muted-foreground">
-                          Último acesso: {formatDateTime(m.last)}
-                        </p>
-                      </div>
-                    )
-                  })
-                )}
+              <div className="space-y-1">
+                <Label htmlFor="filter-user" className="text-[11px] text-muted-foreground">
+                  Usuário / cliente
+                </Label>
+                <Select value={filterUser} onValueChange={setFilterUser}>
+                  <SelectTrigger id="filter-user" className="h-8 text-xs w-full">
+                    <SelectValue placeholder="Todos os usuários" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos os usuários</SelectItem>
+                    {users.map(([uid, label]) => (
+                      <SelectItem key={uid} value={uid}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-
-              <div className="flex items-center justify-between pt-1 border-t border-border">
-                <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                  <Activity className="w-3 h-3" /> Derivado de eventos reais do banco
-                </p>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={handleExport}
-                  disabled={events.length === 0}
-                >
-                  <Download className="w-3.5 h-3.5 mr-1" /> Exportar CSV
-                </Button>
+              <div className="space-y-1">
+                <Label htmlFor="filter-period" className="text-[11px] text-muted-foreground">
+                  Período
+                </Label>
+                <Select value={period} onValueChange={(v) => setPeriod(v as PeriodFilter)}>
+                  <SelectTrigger id="filter-period" className="h-8 text-xs w-full">
+                    <SelectValue placeholder="Últimos 30 dias" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="7">Últimos 7 dias</SelectItem>
+                    <SelectItem value="30">Últimos 30 dias</SelectItem>
+                    <SelectItem value="90">Últimos 90 dias</SelectItem>
+                    <SelectItem value="custom">Período personalizado</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
-          </ScrollArea>
+            {period === 'custom' && (
+              <div className="flex items-end gap-2 pb-2">
+                <div className="space-y-1">
+                  <Label htmlFor="custom-from" className="text-[11px] text-muted-foreground">
+                    De
+                  </Label>
+                  <Input
+                    id="custom-from"
+                    type="date"
+                    value={customFrom}
+                    onChange={(e) => setCustomFrom(e.target.value)}
+                    className="h-8 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="custom-to" className="text-[11px] text-muted-foreground">
+                    Até
+                  </Label>
+                  <Input
+                    id="custom-to"
+                    type="date"
+                    value={customTo}
+                    onChange={(e) => setCustomTo(e.target.value)}
+                    className="h-8 text-xs"
+                  />
+                </div>
+              </div>
+            )}
+
+            <Tabs defaultValue="modules" className="flex-1 flex flex-col min-h-0">
+              <TabsList className="w-fit">
+                <TabsTrigger value="modules" className="text-xs">
+                  Por módulo
+                </TabsTrigger>
+                <TabsTrigger value="clients" className="text-xs">
+                  Por cliente
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="modules" className="flex-1 min-h-0 mt-2">
+                <ScrollArea className="h-[calc(85dvh-380px)] min-h-[220px] -mx-1 px-1">
+                  <div className="space-y-4 pb-2">
+                    {/* Números agregados (recalculam com os filtros) */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      <Card>
+                        <CardContent className="p-3 text-center">
+                          <p className="text-2xl font-black text-foreground">{stats.total}</p>
+                          <p className="text-[11px] text-muted-foreground font-medium">
+                            Total de acessos
+                          </p>
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardContent className="p-3 text-center">
+                          <p className="text-2xl font-black text-foreground">{stats.users}</p>
+                          <p className="text-[11px] text-muted-foreground font-medium">
+                            Usuários distintos
+                          </p>
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardContent className="p-3 text-center">
+                          <p className="text-2xl font-black text-foreground">
+                            {stats.byModule.length}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground font-medium">
+                            Módulos usados
+                          </p>
+                        </CardContent>
+                      </Card>
+                    </div>
+
+                    {/* Ranking de módulos mais usados */}
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                        Módulos mais usados
+                      </p>
+                      {stats.byModule.length === 0 ? (
+                        <p className="text-xs text-muted-foreground p-3 border border-dashed rounded-lg">
+                          Nenhum acesso registrado com os filtros atuais.
+                        </p>
+                      ) : (
+                        stats.byModule.map((m) => {
+                          const pct =
+                            stats.total > 0 ? Math.round((m.total / stats.total) * 100) : 0
+                          return (
+                            <div key={m.module_key} className="space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setDrillModule(m.module_key)}
+                                  className="text-sm font-semibold text-foreground hover:text-primary transition-colors text-left truncate"
+                                  title="Ver relatório de uso deste módulo"
+                                >
+                                  {moduleName(m.module_key)}
+                                </button>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <Badge variant="secondary" className="text-[10px] gap-1">
+                                    <Users className="w-3 h-3" /> {m.users.size}
+                                  </Badge>
+                                  <span className="text-xs font-bold text-muted-foreground">
+                                    {m.total} · {pct}%
+                                  </span>
+                                </div>
+                              </div>
+                              <Progress value={pct} className="h-1.5" />
+                              <p className="text-[10px] text-muted-foreground">
+                                Último acesso: {formatDateTime(m.last)}
+                              </p>
+                            </div>
+                          )
+                        })
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1 border-t border-border">
+                      <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                        <Activity className="w-3 h-3" /> Derivado de eventos reais do banco
+                      </p>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={handleExport}
+                        disabled={filtered.length === 0}
+                      >
+                        <Download className="w-3.5 h-3.5 mr-1" /> Exportar CSV
+                      </Button>
+                    </div>
+                  </div>
+                </ScrollArea>
+              </TabsContent>
+
+              <TabsContent value="clients" className="flex-1 min-h-0 mt-2">
+                <ScrollArea className="h-[calc(85dvh-380px)] min-h-[220px] -mx-1 px-1">
+                  <div className="space-y-3 pb-2">
+                    {byClient.length === 0 ? (
+                      <p className="text-xs text-muted-foreground p-3 border border-dashed rounded-lg">
+                        Nenhum uso registrado com os filtros atuais.
+                      </p>
+                    ) : (
+                      byClient.map((c) => (
+                        <Card key={c.user}>
+                          <CardContent className="p-3 space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-foreground truncate">
+                                  {c.name || c.user}
+                                </p>
+                                <p className="text-[11px] text-muted-foreground truncate">
+                                  {c.email || '—'}
+                                </p>
+                              </div>
+                              <Badge variant="secondary" className="text-[10px] shrink-0">
+                                {c.total} acesso{c.total === 1 ? '' : 's'}
+                              </Badge>
+                            </div>
+                            <div className="space-y-1 pt-1">
+                              {Array.from(c.modules.entries()).map(([k, n]) => (
+                                <div key={k} className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] text-muted-foreground truncate">
+                                    {moduleName(k)}
+                                  </span>
+                                  <span className="text-[11px] font-bold text-foreground shrink-0">
+                                    {n}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                            <p className="text-[10px] text-muted-foreground">
+                              Último acesso: {formatDateTime(c.last)}
+                            </p>
+                          </CardContent>
+                        </Card>
+                      ))
+                    )}
+
+                    <div className="flex items-center justify-between pt-1 border-t border-border">
+                      <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                        <Activity className="w-3 h-3" /> Agregado por cliente/usuário
+                      </p>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={handleExportByClient}
+                        disabled={byClient.length === 0}
+                      >
+                        <Download className="w-3.5 h-3.5 mr-1" /> CSV por cliente
+                      </Button>
+                    </div>
+                  </div>
+                </ScrollArea>
+              </TabsContent>
+            </Tabs>
+          </>
         )}
 
         {/* Drill-down: relatório de uso de um módulo */}
@@ -265,13 +531,13 @@ export function MasterModuleUsageDashboard({
               size="sm"
               variant="outline"
               onClick={() =>
-                exportUsageCsv(
+                exportClientUsageCsv(
                   drillEvents.map((e) => ({
                     usuario: e.user_label,
                     email: e.user_email,
                     modulo: e.module_name,
-                    acao: e.action,
-                    data: formatDateTime(e.created),
+                    acessos: 1,
+                    ultimo: formatDateTime(e.created),
                   })),
                   `uso-${drillModule}.csv`,
                 )

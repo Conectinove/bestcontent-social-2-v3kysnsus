@@ -124,6 +124,14 @@ export function notificationTypeLabel(type?: string): string {
       return 'Novo comentário'
     case 'module_access':
       return 'Acesso a módulo'
+    case 'module_change':
+      return 'Alteração de módulo'
+    case 'plan_change':
+      return 'Alteração de plano'
+    case 'plan_applied':
+      return 'Plano aplicado'
+    case 'permission_change':
+      return 'Alteração de permissão'
     default:
       return 'Aviso'
   }
