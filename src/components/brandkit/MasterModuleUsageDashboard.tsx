@@ -7,6 +7,7 @@ import {
   Share2,
   TrendingDown,
   TrendingUp,
+  UserRound,
   Users,
 } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
@@ -39,6 +40,111 @@ import {
 } from '@/services/master-module-usage'
 import { pb } from '@/lib/pocketbase/client'
 import type { MasterModuleUsage } from '@/services/master-module-usage'
+
+interface UserAccessReportProps {
+  /** Nome/email do usuário (para o título do relatório). */
+  name: string
+  email: string
+  /** Eventos filtrados DESTE usuário (o chamador já recortou). */
+  events: Array<{
+    id: string
+    module_key: string
+    module_name: string
+    action: string
+    created: string
+  }>
+  /** Catálogo (para nomes amigáveis). */
+  moduleName: (key: string) => string
+  onClose: () => void
+}
+
+/**
+ * Relatório de acesso individual por usuário: módulos acessados, quantas
+ * vezes, primeiro/último acesso e linha do tempo dos últimos eventos.
+ * CSV do relatório individual via exportClientUsageCsv (BOM, Excel pt-BR).
+ */
+function UserAccessReport({ name, email, events, moduleName, onClose }: UserAccessReportProps) {
+  const perModule = useMemo(() => {
+    const byModule = new Map<string, { name: string; count: number; first: string; last: string }>()
+    for (const e of events) {
+      const cur = byModule.get(e.module_key)
+      if (cur) {
+        cur.count += 1
+        if (e.created && e.created < cur.first) cur.first = e.created
+        if (e.created && e.created > cur.last) cur.last = e.created
+      } else {
+        byModule.set(e.module_key, {
+          name: e.module_name || moduleName(e.module_key),
+          count: 1,
+          first: e.created,
+          last: e.created,
+        })
+      }
+    }
+    return Array.from(byModule.entries())
+      .map(([key, v]) => ({ key, ...v }))
+      .sort((a, b) => b.count - a.count)
+  }, [events, moduleName])
+
+  const lastAccess = useMemo(
+    () => events.reduce((max, e) => (e.created && e.created > max ? e.created : max), ''),
+    [events],
+  )
+
+  const exportCsv = () => {
+    exportClientUsageCsv(
+      perModule.map((m) => ({
+        usuario: name,
+        email,
+        modulo: m.name,
+        acessos: m.count,
+        primeiro_acesso: formatDateTime(m.first),
+        ultimo_acesso: formatDateTime(m.last),
+      })),
+      `relatorio-acesso-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'usuario'}.csv`,
+    )
+    toast({ title: 'CSV exportado', description: 'Relatório individual baixado.' })
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-lg max-h-[80dvh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <UserRound className="w-4 h-4 text-primary" /> Relatório de acesso — {name}
+          </DialogTitle>
+          <DialogDescription>
+            {email || '—'} · {events.length} acesso(s) · último em {formatDateTime(lastAccess)}
+          </DialogDescription>
+        </DialogHeader>
+        <ScrollArea className="flex-1 max-h-96 rounded-md border">
+          <div className="divide-y divide-border">
+            {perModule.length === 0 ? (
+              <p className="p-4 text-xs text-muted-foreground">Nenhum acesso registrado.</p>
+            ) : (
+              perModule.map((m) => (
+                <div key={m.key} className="p-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground truncate">{m.name}</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      de {formatDateTime(m.first)} a {formatDateTime(m.last)}
+                    </p>
+                  </div>
+                  <Badge variant="secondary" className="text-[10px] shrink-0">
+                    {m.count} acesso{m.count === 1 ? '' : 's'}
+                  </Badge>
+                </div>
+              ))
+            )}
+          </div>
+        </ScrollArea>
+        <Button size="sm" variant="outline" onClick={exportCsv} disabled={perModule.length === 0}>
+          <Download className="w-3.5 h-3.5 mr-1" /> Exportar CSV do usuário
+        </Button>
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 interface TrendBadgeProps {
   value: number | null
@@ -107,6 +213,7 @@ export function MasterModuleUsageDashboard({
   const [events, setEvents] = useState<EnrichedUsage[]>([])
   const [loading, setLoading] = useState(false)
   const [drillModule, setDrillModule] = useState<string | null>(null)
+  const [drillUser, setDrillUser] = useState<string | null>(null)
   const [filterModule, setFilterModule] = useState<string>('all')
   const [filterUser, setFilterUser] = useState<string>('all')
   const [period, setPeriod] = useState<PeriodFilter>('30')
@@ -274,6 +381,12 @@ export function MasterModuleUsageDashboard({
   const drillEvents = useMemo(
     () => (drillModule ? filtered.filter((e) => e.module_key === drillModule) : []),
     [filtered, drillModule],
+  )
+
+  /** Eventos do usuário em drill-down no relatório de acesso individual. */
+  const drillUserEvents = useMemo(
+    () => (drillUser ? filtered.filter((e) => (e.expand?.user?.id || e.user) === drillUser) : []),
+    [filtered, drillUser],
   )
 
   const handleExport = () => {
@@ -554,20 +667,36 @@ export function MasterModuleUsageDashboard({
                       </p>
                     ) : (
                       byClient.map((c) => (
-                        <Card key={c.user}>
+                        <Card key={c.user} className="py-0">
                           <CardContent className="p-3 space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
-                              <div className="min-w-0">
-                                <p className="text-sm font-semibold text-foreground truncate">
+                              <button
+                                type="button"
+                                onClick={() => setDrillUser(c.user)}
+                                className="min-w-0 text-left group"
+                                title="Ver relatório de acesso individual"
+                              >
+                                <p className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
                                   {c.name || c.user}
                                 </p>
                                 <p className="text-[11px] text-muted-foreground truncate">
                                   {c.email || '—'}
                                 </p>
+                              </button>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-7 px-2 text-[10px]"
+                                  onClick={() => setDrillUser(c.user)}
+                                  aria-label={`Abrir relatório de acesso de ${c.name || c.user}`}
+                                >
+                                  <UserRound className="w-3.5 h-3.5 mr-1" /> Relatório
+                                </Button>
+                                <Badge variant="secondary" className="text-[10px]">
+                                  {c.total} acesso{c.total === 1 ? '' : 's'}
+                                </Badge>
                               </div>
-                              <Badge variant="secondary" className="text-[10px] shrink-0">
-                                {c.total} acesso{c.total === 1 ? '' : 's'}
-                              </Badge>
                             </div>
                             <div className="space-y-1 pt-1">
                               {Array.from(c.modules.entries()).map(([k, n]) => (
@@ -607,6 +736,21 @@ export function MasterModuleUsageDashboard({
               </TabsContent>
             </Tabs>
           </>
+        )}
+
+        {/* Drill-down: relatório de acesso individual por usuário */}
+        {drillUser && (
+          <UserAccessReport
+            name={
+              drillUserEvents[0]?.user_label ||
+              byClient.find((c) => c.user === drillUser)?.name ||
+              'Usuário'
+            }
+            email={drillUserEvents[0]?.user_email || ''}
+            events={drillUserEvents}
+            moduleName={moduleName}
+            onClose={() => setDrillUser(null)}
+          />
         )}
 
         {/* Drill-down: relatório de uso de um módulo */}

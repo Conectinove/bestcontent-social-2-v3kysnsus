@@ -1,9 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BarChart3, Coins, Loader2, RefreshCw, TrendingUp, Users } from 'lucide-react'
-import { pb } from '@/lib/pocketbase/client'
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { useMemo } from 'react'
+import { Filter, Download, Loader2 } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -11,245 +7,279 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { currencyBRL } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { toast } from '@/hooks/use-toast'
-import { fetchMasterFinance, type MasterFinanceSummary } from '@/services/master-module-usage'
+import { pb } from '@/lib/pocketbase/client'
+import { exportClientUsageCsv, type MasterFinanceSummary } from '@/services/master-module-usage'
 
-interface AssignedUser {
-  id: string
-  plan: string
-  name: string
-  email: string
-}
+const PERIOD_OPTIONS = [
+  { value: 'all', label: 'Todo o período' },
+  { value: '7', label: 'Últimos 7 dias' },
+  { value: '30', label: 'Últimos 30 dias' },
+  { value: '90', label: 'Últimos 90 dias' },
+  { value: '365', label: 'Últimos 12 meses' },
+]
+
+const fmtBRL = (val: number) =>
+  val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
 
 interface MasterFinanceDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  ownerId: string
+  /** Nome do usuário Master (dono das coleções master_*) — para o filtro de owner. */
+  masterUserId: string
 }
 
-const PLAN_CARD_COLORS = [
-  'bg-emerald-500',
-  'bg-sky-500',
-  'bg-violet-500',
-  'bg-amber-500',
-  'bg-rose-500',
-  'bg-teal-500',
-]
-
 /**
- * Dashboard financeiro por plano (visual em cards + gráfico de barras):
- * usa fetchMasterFinance() (preço do plano × nº de atribuições) para os
- * totais e a receita por plano; a lista de atribuídos vem de user_plans
- * com expand user.
+ * Dialog "Financeiro" do painel Usuário Master, com FILTROS por plano e
+ * por período (data de atribuição, campo created da atribuição). Totais,
+ * gráfico por plano e cards respondem aos filtros; CSV do financeiro
+ * filtrado via exportClientUsageCsv (BOM, Excel pt-BR).
  */
-export function MasterFinanceDialog({ open, onOpenChange, ownerId }: MasterFinanceDialogProps) {
+export function MasterFinanceDialog({
+  open,
+  onOpenChange,
+  masterUserId,
+}: MasterFinanceDialogProps) {
+  const [assignments, setAssignments] = useState<Record<string, unknown>[]>([])
   const [loading, setLoading] = useState(false)
-  const [finance, setFinance] = useState<MasterFinanceSummary | null>(null)
-  const [assignedUsers, setAssignedUsers] = useState<AssignedUser[]>([])
 
-  const load = useCallback(async () => {
-    if (!ownerId) return
-    setLoading(true)
-    try {
-      const [summary, assignments] = await Promise.all([
-        fetchMasterFinance(),
-        pb
-          .collection('user_plans')
-          .getFullList({
-            filter: `owner = "${ownerId}"`,
-            sort: '-created',
-            expand: 'user',
-            requestKey: null,
-          })
-          .then((items) =>
-            items.map((up) => ({
-              id: up.id,
-              plan: up.get('plan', ''),
-              name: up.expand?.user?.name || up.get('user', ''),
-              email: up.expand?.user?.email || '',
-            })),
-          ),
-      ])
-      setFinance(summary)
-      setAssignedUsers(assignments)
-    } catch {
-      toast({
-        title: 'Erro ao carregar dados financeiros',
-        description: 'Tente novamente em instantes.',
-        variant: 'destructive',
-      })
-    } finally {
-      setLoading(false)
-    }
-  }, [ownerId])
+  const [planFilter, setPlanFilter] = useState('all')
+  const [periodFilter, setPeriodFilter] = useState('all')
 
+  // Carrega TODAS as atribuições uma vez (poucas linhas) e filtra no cliente.
   useEffect(() => {
-    if (open) void load()
-  }, [open, load])
+    if (!open || !masterUserId) return
+    let cancelled = false
+    setLoading(true)
+    ;(async () => {
+      try {
+        const list = await pb.collection('master_module_permissions').getFullList({
+          filter: `owner="${masterUserId}"`,
+          expand: 'user',
+          sort: '-created',
+        })
+        if (!cancelled) setAssignments(list as unknown as Record<string, unknown>[])
+      } catch (err) {
+        console.warn('MasterFinanceDialog: falha ao carregar atribuições', err)
+        if (!cancelled)
+          toast({
+            title: 'Erro',
+            description: 'Não foi possível carregar o financeiro.',
+            variant: 'destructive',
+          })
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [open, masterUserId])
 
-  const maxRevenue = useMemo(
-    () => Math.max(1, ...(finance?.plans.map((p) => p.revenue) ?? [1])),
-    [finance],
-  )
+  /** Planos distintos presentes nas atribuições. */
+  const plans = useMemo(() => {
+    const set = new Set<string>()
+    for (const a of assignments) {
+      const p = String(a.plan || '').trim()
+      if (p) set.add(p)
+    }
+    return Array.from(set).sort()
+  }, [assignments])
+
+  /** Linhas após aplicar filtro de plano e de período. */
+  const filtered = useMemo(() => {
+    if (planFilter === 'all' && periodFilter === 'all') return assignments
+    const minDate =
+      periodFilter === 'all'
+        ? null
+        : new Date(Date.now() - Number(periodFilter) * 24 * 60 * 60 * 1000)
+    return assignments.filter((a) => {
+      if (planFilter !== 'all' && String(a.plan || '') !== planFilter) return false
+      if (minDate) {
+        const d = a.created ? new Date(String(a.created)) : null
+        if (!d || d < minDate) return false
+      }
+      return true
+    })
+  }, [assignments, planFilter, periodFilter])
+
+  const summary = useMemo<MasterFinanceSummary>(() => {
+    const perPlan = new Map<string, { assignments: number; active: number; mrr: number }>()
+    let revenue = 0
+    let active = 0
+    for (const a of filtered) {
+      const plan = String(a.plan || '—')
+      const price = Number(a.plan_price) || 0
+      const isActive = Boolean(a.active)
+      const cur = perPlan.get(plan) || { assignments: 0, active: 0, mrr: 0 }
+      cur.assignments += 1
+      if (isActive) {
+        cur.active += 1
+        cur.mrr += price
+        active += 1
+        revenue += price
+      }
+      perPlan.set(plan, cur)
+    }
+    return {
+      revenue,
+      active,
+      totalAssignments: filtered.length,
+      avgTicket: active > 0 ? revenue / active : 0,
+      perPlan: Array.from(perPlan.entries())
+        .map(([plan, v]) => ({ plan, ...v, share: revenue > 0 ? v.mrr / revenue : 0 }))
+        .sort((a, b) => b.mrr - a.mrr || b.active - a.active),
+    }
+  }, [filtered])
+
+  const exportCsv = () => {
+    if (filtered.length === 0) {
+      toast({
+        title: 'Nada para exportar',
+        description: 'Os filtros atuais não retornam atribuições.',
+      })
+      return
+    }
+    exportClientUsageCsv(
+      filtered.map((a) => {
+        const u = a.expand?.user as { name?: string; email?: string } | undefined
+        return {
+          usuario: u?.name || '—',
+          email: u?.email || '—',
+          plano: String(a.plan || '—'),
+          preco: Number(a.plan_price) || 0,
+          ativo: a.active ? 'sim' : 'não',
+          atribuido_em: a.created ? String(a.created).slice(0, 10) : '—',
+        }
+      }),
+      'financeiro-usuarios-master.csv',
+    )
+    toast({ title: 'CSV exportado', description: 'Financeiro filtrado baixado.' })
+  }
+
+  const maxMrr = Math.max(1, ...summary.perPlan.map((p) => p.mrr))
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85dvh] overflow-hidden flex flex-col">
+      <DialogContent className="max-w-2xl max-h-[85dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Coins className="w-4 h-4 text-primary" /> Financeiro por plano
-          </DialogTitle>
+          <DialogTitle>Financeiro — atribuições por plano</DialogTitle>
           <DialogDescription>
-            Receita estimada = preço do plano × nº de usuários atribuídos.
+            Receita mensal recorrente estimada a partir dos planos atribuídos aos clientes.
           </DialogDescription>
         </DialogHeader>
 
+        {/* Filtros: plano + período + exportar */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={planFilter} onValueChange={setPlanFilter}>
+            <SelectTrigger className="h-9 w-[170px] text-xs" aria-label="Filtrar por plano">
+              <SelectValue placeholder="Plano" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os planos</SelectItem>
+              {plans.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {p}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={periodFilter} onValueChange={setPeriodFilter}>
+            <SelectTrigger className="h-9 w-[170px] text-xs" aria-label="Filtrar por período">
+              <SelectValue placeholder="Período" />
+            </SelectTrigger>
+            <SelectContent>
+              {PERIOD_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-9 text-xs ml-auto"
+            onClick={exportCsv}
+            disabled={loading || filtered.length === 0}
+          >
+            <Download className="w-3.5 h-3.5 mr-1" /> Exportar CSV
+          </Button>
+        </div>
+
         {loading ? (
-          <div className="flex items-center justify-center py-12 text-muted-foreground gap-2">
-            <Loader2 className="w-5 h-5 animate-spin" /> Carregando…
+          <div className="flex items-center justify-center py-10 text-muted-foreground gap-2 text-sm">
+            <Loader2 className="w-4 h-4 animate-spin" /> Carregando…
           </div>
         ) : (
-          <ScrollArea className="flex-1 min-h-0 -mx-1 px-1">
-            <div className="space-y-4 pb-4">
-              {/* Cards de totais */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <Card className="border-emerald-500/30 bg-emerald-500/5">
-                  <CardContent className="p-3 text-center">
-                    <p className="text-lg font-black text-emerald-600 dark:text-emerald-400">
-                      {currencyBRL(finance?.totalRevenue ?? 0)}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground font-medium">Receita total</p>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-3 text-center">
-                    <p className="text-lg font-black text-foreground">
-                      {finance?.totalAssignments ?? 0}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground font-medium">Atribuições</p>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-3 text-center">
-                    <p className="text-lg font-black text-foreground">
-                      {finance?.activePlans ?? 0}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground font-medium">Planos ativos</p>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-3 text-center">
-                    <p className="text-lg font-black text-foreground">
-                      {currencyBRL(finance?.avgTicket ?? 0)}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground font-medium">Ticket médio</p>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Gráfico de barras por plano */}
-              {(finance?.plans.length ?? 0) > 0 && (
-                <Card>
-                  <CardContent className="p-3 space-y-2">
-                    <p className="text-xs font-semibold flex items-center gap-1.5">
-                      <BarChart3 className="w-3.5 h-3.5 text-muted-foreground" /> Receita por plano
-                    </p>
-                    {finance!.plans.map((p, i) => (
-                      <div key={p.id} className="space-y-0.5">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-medium truncate">{p.name}</span>
-                          <span className="text-muted-foreground shrink-0">
-                            {currencyBRL(p.revenue)}
-                          </span>
-                        </div>
-                        <div className="h-2 rounded-full bg-muted overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${PLAN_CARD_COLORS[i % PLAN_CARD_COLORS.length]}`}
-                            style={{ width: `${Math.max(3, (p.revenue / maxRevenue) * 100)}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Card por plano */}
-              {(finance?.plans.length ?? 0) === 0 ? (
-                <p className="text-center text-sm text-muted-foreground py-8">
-                  Nenhum plano cadastrado. Crie planos em “Planos”.
+          <>
+            {/* Cards de totais (respondem aos filtros) */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <Card className="p-3 rounded-xl border-border/80 space-y-0.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Receita mensal
                 </p>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {finance!.plans.map((p, i) => {
-                    const share =
-                      (finance!.totalRevenue ?? 0) > 0
-                        ? Math.round((p.revenue / finance!.totalRevenue) * 100)
-                        : 0
-                    const users = assignedUsers.filter((u) => u.plan === p.id)
-                    return (
-                      <Card key={p.id} className="overflow-hidden">
-                        <div
-                          className={`h-1 w-full ${PLAN_CARD_COLORS[i % PLAN_CARD_COLORS.length]}`}
-                        />
-                        <CardContent className="p-3 space-y-2">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="text-sm font-bold truncate">{p.name}</p>
-                              <p className="text-[11px] text-muted-foreground">
-                                {currencyBRL(p.price)} / usuário
-                              </p>
-                            </div>
-                            <Badge
-                              variant="secondary"
-                              className="shrink-0 text-[10px] gap-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                            >
-                              <TrendingUp className="w-3 h-3" />
-                              {share}%
-                            </Badge>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-lg font-black text-emerald-600 dark:text-emerald-400">
-                              {currencyBRL(p.revenue)}
-                            </p>
-                            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                              <Users className="w-3 h-3" />
-                              {p.assigned} atribuído{p.assigned === 1 ? '' : 's'}
-                            </span>
-                          </div>
-
-                          {users.length > 0 && (
-                            <ul className="space-y-0.5 pt-1.5 border-t border-border/60">
-                              {users.map((u) => (
-                                <li
-                                  key={u.id}
-                                  className="flex items-center justify-between gap-2 text-[11px]"
-                                >
-                                  <span className="truncate font-medium">{u.name}</span>
-                                  <span className="text-muted-foreground truncate max-w-[50%]">
-                                    {u.email}
-                                  </span>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </CardContent>
-                      </Card>
-                    )
-                  })}
-                </div>
-              )}
-
-              <div className="flex justify-end">
-                <Button size="sm" variant="outline" onClick={() => void load()} disabled={loading}>
-                  <RefreshCw className="w-3.5 h-3.5 mr-1" /> Atualizar
-                </Button>
-              </div>
+                <p className="text-lg font-black text-emerald-600 dark:text-emerald-400">
+                  {fmtBRL(summary.revenue)}
+                </p>
+              </Card>
+              <Card className="p-3 rounded-xl border-border/80 space-y-0.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Clientes ativos
+                </p>
+                <p className="text-lg font-black text-foreground">{summary.active}</p>
+              </Card>
+              <Card className="p-3 rounded-xl border-border/80 space-y-0.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Atribuições
+                </p>
+                <p className="text-lg font-black text-foreground">{summary.totalAssignments}</p>
+              </Card>
+              <Card className="p-3 rounded-xl border-border/80 space-y-0.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Ticket médio
+                </p>
+                <p className="text-lg font-black text-foreground">{fmtBRL(summary.avgTicket)}</p>
+              </Card>
             </div>
-          </ScrollArea>
+
+            {/* Gráfico por plano */}
+            {summary.perPlan.length > 0 && (
+              <div className="space-y-1.5">
+                {summary.perPlan.map((p) => (
+                  <div key={p.plan} className="space-y-0.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-bold text-foreground truncate">{p.plan}</span>
+                      <span className="font-mono text-muted-foreground shrink-0">
+                        {fmtBRL(p.mrr)} · {p.active} ativo{p.active === 1 ? '' : 's'}
+                        {revenue > 0 && p.share > 0 ? ` · ${Math.round(p.share * 100)}%` : ''}
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-purple-600 to-pink-600 transition-all motion-reduce:transition-none"
+                        style={{ width: `${(p.mrr / maxMrr) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {filtered.length === 0 && (
+              <p className="text-xs text-muted-foreground text-center py-4 border border-dashed rounded-lg">
+                Nenhuma atribuição para os filtros selecionados.
+              </p>
+            )}
+          </>
         )}
       </DialogContent>
     </Dialog>

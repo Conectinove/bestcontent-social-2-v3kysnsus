@@ -70,6 +70,7 @@ import { LinkedInAdsFunnelBlock } from '@/components/ads/LinkedInAdsFunnelBlock'
 import { PinterestAdsFunnelBlock } from '@/components/ads/PinterestAdsFunnelBlock'
 import { XAdsFunnelBlock } from '@/components/ads/XAdsFunnelBlock'
 import { FunnelAutomationsPanel } from '@/components/funnel/FunnelAutomationsPanel'
+import { FunnelVisualOverview } from '@/components/funnel/FunnelVisualOverview'
 import { pb } from '@/lib/pocketbase/client'
 import { getLinkedInOrganicMetrics, LinkedInOrganicData } from '@/services/linkedin-organic'
 import { Download, FileSpreadsheet, Printer, BarChart3, Award, Crown, Share2 } from 'lucide-react'
@@ -1338,6 +1339,9 @@ export default function SalesFunnelPage() {
           })}
         </div>
       </div>
+
+      {/* Visão de funil (apresentação) */}
+      <FunnelVisualOverview deals={filteredDeals} />
 
       {/* Pipeline Kanban com Drag and Drop */}
       <div className="overflow-x-auto pb-4 scrollbar-thin max-w-full">
