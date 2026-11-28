@@ -1,4 +1,5 @@
 import pb, { pb as pbNamed } from '@/lib/pocketbase/client'
+import type { SectionStyle } from '@/components/pages/section-style'
 // GUARDA: manter o duplo export (default + nomeado pb) — regressão já ocorreu 17+ vezes.
 void pbNamed
 const client = pbNamed || pb
@@ -32,6 +33,8 @@ export interface PortalBlock {
   mediaName?: string
   /** Vídeo próprio: URL completa do arquivo no backend (montada pelo hook público GET). */
   mediaUrl?: string
+  /** Estilo avançado do bloco — mesmo tipo das landings (fonte única: section-style.ts). */
+  style?: SectionStyle
 }
 
 export interface PortalPageContent {
