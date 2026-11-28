@@ -60,9 +60,7 @@ export async function submitLandingLead(pageId: string, name: string, email: str
 }
 
 /** Lista os leads de uma página do dono (rota autenticada do hook). */
-export async function listLandingLeads(
-  pageId: string,
-): Promise<{
+export async function listLandingLeads(pageId: string): Promise<{
   count: number
   leads: { id: string; name: string; email: string; created: string }[]
 }> {

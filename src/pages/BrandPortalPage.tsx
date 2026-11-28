@@ -9,6 +9,8 @@ import {
   type PortalPageContent,
 } from '@/services/portal-pages'
 import { recordPortalVideoPlay, recordPortalVideoProgress } from '@/services/portal-visits'
+import { LandingSectionView } from '@/components/pages/LandingSectionView'
+import type { LandingSection } from '@/services/landing-pages'
 
 interface PortalData {
   id: string
@@ -377,6 +379,13 @@ export default function BrandPortalPage() {
   const pageBlocks = Array.isArray(current?.content?.blocks) ? current!.content!.blocks! : []
   const logoUrl = data.logoUrl
 
+  // Landing page (kind='landing'): renderiza as seções de conversão com o
+  // mesmo componente do editor, em vez dos blocos title/text genéricos.
+  const landingSections: LandingSection[] = Array.isArray(current?.content?.sections)
+    ? (current!.content!.sections as unknown as LandingSection[])
+    : []
+  const isLanding = current?.content?.kind === 'landing' && landingSections.length > 0
+
   return (
     <div className="min-h-screen bg-background" style={{ backgroundColor: pageBg }}>
       {/* variáveis CSS: tudo dentro do portal usa a paleta da marca */}
@@ -546,26 +555,43 @@ export default function BrandPortalPage() {
               <h2 className="text-xl font-black" style={{ color: accent }}>
                 {current?.title}
               </h2>
-              <div
-                className="text-sm text-foreground/85 leading-relaxed"
-                style={textColor ? { color: textColor } : undefined}
-              >
-                {pageBlocks.length > 0 ? (
-                  <div className="space-y-3">
-                    {pageBlocks.map((b) => (
-                      <PortalBlockView
-                        key={b.id}
-                        block={b}
-                        accent={accent}
-                        onVideoPlay={() => handleVideoPlay(b)}
-                        onVideoProgress={handleVideoProgress(b)}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="whitespace-pre-wrap">{pageText || 'Página sem conteúdo ainda.'}</p>
-                )}
-              </div>
+              {isLanding && (
+                <div className="space-y-2" style={textColor ? { color: textColor } : undefined}>
+                  {landingSections.map((s) => (
+                    <LandingSectionView
+                      key={s.id || `${s.type}-${s.heading}`}
+                      section={s}
+                      accent={accent}
+                      brandName={data.brandName}
+                      pageId={current?.id}
+                    />
+                  ))}
+                </div>
+              )}
+              {!isLanding && (
+                <div
+                  className="text-sm text-foreground/85 leading-relaxed"
+                  style={textColor ? { color: textColor } : undefined}
+                >
+                  {pageBlocks.length > 0 ? (
+                    <div className="space-y-3">
+                      {pageBlocks.map((b) => (
+                        <PortalBlockView
+                          key={b.id}
+                          block={b}
+                          accent={accent}
+                          onVideoPlay={() => handleVideoPlay(b)}
+                          onVideoProgress={handleVideoProgress(b)}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="whitespace-pre-wrap">
+                      {pageText || 'Página sem conteúdo ainda.'}
+                    </p>
+                  )}
+                </div>
+              )}
             </article>
           </>
         )}

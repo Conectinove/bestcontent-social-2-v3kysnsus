@@ -35,7 +35,8 @@ import Analytics from './pages/Analytics'
 import TemplatesPage from './pages/TemplatesPage'
 import { BrandKitPage } from './pages/BrandKitPage'
 import { LabsPage } from './pages/LabsPage'
-import PagesFunis from './pages/PagesFunis'
+import LandingPagesBuilder from './pages/LandingPagesBuilder'
+import LandingPublicPage from './pages/LandingPublicPage'
 import CrmPage from './pages/CrmPage'
 import CommunityDashboard from './pages/community/CommunityDashboard'
 import TopicDetail from './pages/community/TopicDetail'
@@ -84,6 +85,8 @@ const App = () => (
                 <Route path="/importar-preset" element={<ImportPresetPage />} />
                 {/* Portal público de marca: servido FORA do layout autenticado */}
                 <Route path="/portal/:token" element={<BrandPortalPage />} />
+                {/* Landing pública de alta conversão (link copiado no builder) */}
+                <Route path="/portal/pages/:pageId" element={<LandingPublicPage />} />
                 {/* Aceite público de convite de organização (fora do layout autenticado) */}
                 <Route path="/convite/:token" element={<OrgInviteAcceptPage />} />
 
@@ -151,7 +154,7 @@ const App = () => (
                   <Route path="/app/seo" element={<SeoTools />} />
                   <Route path="/app/ads" element={<AdsPage />} />
                   <Route path="/app/anuncios" element={<AdsPage />} />
-                  <Route path="/app/pages" element={<PagesFunis />} />
+                  <Route path="/app/pages" element={<LandingPagesBuilder />} />
                   <Route path="/app/discover" element={<Discover />} />
                   <Route path="/app/explorar" element={<Discover />} />
                   <Route path="/app/inspiracao" element={<Discover />} />
