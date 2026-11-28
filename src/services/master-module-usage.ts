@@ -209,9 +209,11 @@ export function loadExternalAnalytics(settings?: Partial<MasterModuleSettings> |
         _hjSettings?: { hjid: string; hjsv: number }
       }
       if (!w.hj) {
-        const hj = function hj(...args: unknown[]) {
-          ;(hj.q = hj.q || []).push(args)
-        } as ((...args: unknown[]) => void) & { q?: unknown[][] }
+        type HotjarFn = ((...args: unknown[]) => void) & { q?: unknown[][] }
+        const hj: HotjarFn = (...args: unknown[]) => {
+          hj.q = hj.q || []
+          hj.q.push(args)
+        }
         w.hj = hj
         w._hjSettings = { hjid: hotjar, hjsv: 6 }
         const script = document.createElement('script')
