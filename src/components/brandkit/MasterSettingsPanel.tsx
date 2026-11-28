@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import {
   ShieldCheck,
   Sparkles,
@@ -17,6 +17,11 @@ import {
   Brain,
   Search,
   ExternalLink,
+  Plus,
+  Upload,
+  Pencil,
+  Trash2,
+  AlertTriangle,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -24,13 +29,18 @@ import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { toast } from '@/hooks/use-toast'
 import {
-  MasterFeatureToggles,
-  DEFAULT_MASTER_FEATURES,
-  MASTER_FEATURES_LIST,
-  getMasterFeatures,
-  saveMasterFeatures,
-} from '@/services/master-features'
+  MasterModule,
+  MasterModuleCategory,
+  listMasterModules,
+  toggleMasterModule,
+  isSeedModule,
+} from '@/services/master-modules'
 import { Link } from 'react-router-dom'
+import {
+  ModuleFormDialog,
+  ModuleImportDialog,
+  ModuleDeleteDialog,
+} from '@/components/brandkit/MasterModuleDialogs'
 
 const CATEGORY_LABELS: Record<string, { label: string; icon: typeof Layers; color: string }> = {
   criacao: {
@@ -70,79 +80,81 @@ const FEATURE_ICONS: Record<string, typeof Sparkles> = {
   seo_tools: Search,
 }
 
-export function MasterSettingsPanel({ brandId }: { brandId?: string }) {
-  const [toggles, setToggles] = useState<MasterFeatureToggles>(DEFAULT_MASTER_FEATURES)
+export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
+  const [modules, setModules] = useState<MasterModule[]>([])
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [hasChanges, setHasChanges] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const [togglingId, setTogglingId] = useState<string | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<MasterModule | null>(null)
+  const [importOpen, setImportOpen] = useState(false)
+  const [deleting, setDeleting] = useState<MasterModule | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setLoadError(false)
+    try {
+      const list = await listMasterModules()
+      setModules(list)
+      setLoadError(list.every((m) => m.id.startsWith('seed_')))
+    } catch (err) {
+      console.error('Erro ao carregar módulos master:', err)
+      setLoadError(true)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
-    let mounted = true
-    async function load() {
-      setLoading(true)
-      try {
-        const loaded = await getMasterFeatures(brandId)
-        if (mounted) {
-          setToggles(loaded)
-        }
-      } catch (err) {
-        console.error('Erro ao carregar master settings:', err)
-      } finally {
-        if (mounted) setLoading(false)
-      }
-    }
     load()
-    return () => {
-      mounted = false
-    }
-  }, [brandId])
+  }, [load])
 
-  const handleToggle = (key: keyof MasterFeatureToggles, value: boolean) => {
-    setToggles((prev) => ({ ...prev, [key]: value }))
-    setHasChanges(true)
-  }
-
-  const handleToggleAll = (enable: boolean) => {
-    const updated = { ...toggles }
-    Object.keys(updated).forEach((k) => {
-      ;(updated as any)[k] = enable
-    })
-    setToggles(updated)
-    setHasChanges(true)
-  }
-
-  const handleSave = async () => {
-    setSaving(true)
+  const handleToggle = async (mod: MasterModule, value: boolean) => {
+    if (mod.id.startsWith('seed_')) return // fallback offline: nada para persistir
+    setTogglingId(mod.id)
+    // Otimista: atualiza já, reverte se o banco recusar.
+    setModules((prev) => prev.map((m) => (m.id === mod.id ? { ...m, enabled: value } : m)))
     try {
-      await saveMasterFeatures(toggles, brandId)
-      setHasChanges(false)
-      toast({
-        title: 'Configurações Master Salvas!',
-        description:
-          'As principais funções da plataforma foram sincronizadas e persistidas no banco.',
-      })
+      const updated = await toggleMasterModule(mod.id, value)
+      setModules((prev) =>
+        prev.map((m) => (m.id === updated.id ? { ...m, enabled: updated.enabled } : m)),
+      )
     } catch (err: any) {
+      setModules((prev) => prev.map((m) => (m.id === mod.id ? { ...m, enabled: !value } : m)))
       toast({
-        title: 'Erro ao salvar',
-        description: err?.message || 'Falha ao persistir preferências master.',
+        title: 'Erro ao salvar o módulo',
+        description: err?.message || 'Falha ao persistir o estado no banco.',
         variant: 'destructive',
+        action: (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => handleToggle(mod, value)}
+          >
+            Tentar novamente
+          </Button>
+        ),
       })
     } finally {
-      setSaving(false)
+      setTogglingId(null)
     }
   }
 
-  const handleResetDefaults = () => {
-    setToggles(DEFAULT_MASTER_FEATURES)
-    setHasChanges(true)
-    toast({
-      title: 'Valores padrão restaurados',
-      description: 'Clique em Salvar para persistir a restauração.',
-    })
+  const handleToggleAll = async (enable: boolean) => {
+    const targets = modules.filter((m) => !m.id.startsWith('seed_') && m.enabled !== enable)
+    for (const mod of targets) {
+      await handleToggle(mod, enable)
+    }
+    if (targets.length > 0) {
+      toast({
+        title: enable ? 'Todos os módulos ativados' : 'Todos os módulos desativados',
+        description: `${targets.length} ${targets.length === 1 ? 'módulo atualizado' : 'módulos atualizados'} no banco.`,
+      })
+    }
   }
 
-  const activeCount = Object.values(toggles).filter(Boolean).length
-  const totalCount = Object.keys(toggles).length
+  const activeCount = modules.filter((m) => m.enabled).length
 
   if (loading) {
     return (
@@ -153,7 +165,8 @@ export function MasterSettingsPanel({ brandId }: { brandId?: string }) {
     )
   }
 
-  const categories = ['criacao', 'negocio', 'engajamento', 'sistema'] as const
+  const categories: MasterModuleCategory[] = ['criacao', 'negocio', 'engajamento', 'sistema']
+  const isFallback = modules.every((m) => m.id.startsWith('seed_'))
 
   return (
     <div className="space-y-6">
@@ -173,33 +186,31 @@ export function MasterSettingsPanel({ brandId }: { brandId?: string }) {
             </Badge>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Ative ou suspenda as principais funções e módulos da plataforma. O estado é persistido
-            no banco e sincronizado para o ecossistema.
+            Ative ou suspenda as principais funções e módulos da plataforma. Crie, importe, refine e
+            exclua módulos — tudo persistido no banco.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Badge variant="secondary" className="text-xs font-mono py-1 px-2.5">
-            {activeCount} de {totalCount} ativas
+            {activeCount} de {modules.length} ativas
           </Badge>
           <Button
             type="button"
             size="sm"
-            onClick={handleSave}
-            disabled={saving}
+            onClick={() => {
+              setEditing(null)
+              setFormOpen(true)
+            }}
             className="bg-purple-600 hover:bg-purple-700 text-white font-bold gap-1.5 shadow-sm text-xs h-8"
           >
-            {saving ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Check className="w-3.5 h-3.5" />
-            )}
-            <span>{hasChanges ? 'Salvar Alterações' : 'Salvar no Banco'}</span>
+            <Plus className="w-3.5 h-3.5" />
+            Criar módulo
           </Button>
         </div>
       </div>
 
-      {/* Ações em lote */}
+      {/* Ações em lote + importar */}
       <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-muted/40 border border-border/70 text-xs">
         <div className="flex items-center gap-2 text-muted-foreground">
           <Power className="w-4 h-4 text-purple-600 dark:text-purple-400" />
@@ -228,21 +239,42 @@ export function MasterSettingsPanel({ brandId }: { brandId?: string }) {
             type="button"
             variant="ghost"
             size="sm"
-            onClick={handleResetDefaults}
-            className="text-xs h-7 px-2.5 text-muted-foreground"
+            onClick={() => setImportOpen(true)}
+            className="text-xs h-7 px-2.5 text-muted-foreground hover:text-purple-600"
           >
-            <RefreshCw className="w-3 h-3 mr-1" />
-            Restaurar Padrão
+            <Upload className="w-3 h-3 mr-1" />
+            Importar
           </Button>
         </div>
       </div>
 
-      {/* Lista de Features Agrupadas por Categoria */}
+      {(loadError || isFallback) && (
+        <div className="flex items-start justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+          <span className="flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            Não foi possível carregar o catálogo do banco — exibindo os 12 módulos padrão. Os
+            toggles não serão salvos até a conexão voltar.
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-6 px-2 text-xs"
+            onClick={load}
+          >
+            Tentar novamente
+          </Button>
+        </div>
+      )}
+
+      {/* Lista de módulos agrupados por categoria */}
       <div className="space-y-6">
         {categories.map((catKey) => {
           const catMeta = CATEGORY_LABELS[catKey]
+          if (!catMeta) return null
           const CatIcon = catMeta.icon
-          const items = MASTER_FEATURES_LIST.filter((f) => f.category === catKey)
+          const items = modules.filter((m) => m.category === catKey)
+          if (items.length === 0) return null
 
           return (
             <div key={catKey} className="space-y-3">
@@ -257,11 +289,12 @@ export function MasterSettingsPanel({ brandId }: { brandId?: string }) {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {items.map((feat) => {
                   const Icon = FEATURE_ICONS[feat.key] || Sparkles
-                  const isEnabled = Boolean(toggles[feat.key])
+                  const isEnabled = feat.enabled
+                  const isSeed = isSeedModule(feat)
 
                   return (
                     <Card
-                      key={feat.key}
+                      key={feat.id}
                       className={`border transition-all duration-200 rounded-xl overflow-hidden ${
                         isEnabled
                           ? 'border-purple-500/30 bg-card hover:border-purple-500/60 shadow-xs'
@@ -298,24 +331,50 @@ export function MasterSettingsPanel({ brandId }: { brandId?: string }) {
                               {feat.description}
                             </p>
 
-                            {feat.path && (
-                              <div className="pt-1">
+                            <div className="flex items-center gap-3 flex-wrap pt-1">
+                              {feat.link && (
                                 <Link
-                                  to={feat.path}
+                                  to={feat.link}
                                   className="inline-flex items-center gap-1 text-[10px] font-medium text-purple-600 dark:text-purple-400 hover:underline"
                                 >
                                   <span>Abrir módulo</span>
                                   <ExternalLink className="w-2.5 h-2.5" />
                                 </Link>
-                              </div>
-                            )}
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditing(feat)
+                                  setFormOpen(true)
+                                }}
+                                className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-purple-600 dark:hover:text-purple-400"
+                                aria-label={`Refinar módulo ${feat.title}`}
+                              >
+                                <Pencil className="w-2.5 h-2.5" />
+                                <span>Refinar</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleting(feat)}
+                                className={`inline-flex items-center gap-1 text-[10px] font-medium ${
+                                  isSeed
+                                    ? 'text-muted-foreground/50 hover:text-destructive/80'
+                                    : 'text-muted-foreground hover:text-destructive'
+                                }`}
+                                aria-label={`Excluir módulo ${feat.title}`}
+                              >
+                                <Trash2 className="w-2.5 h-2.5" />
+                                <span>Excluir</span>
+                              </button>
+                            </div>
                           </div>
                         </div>
 
                         <div className="shrink-0 pt-0.5">
                           <Switch
                             checked={isEnabled}
-                            onCheckedChange={(checked) => handleToggle(feat.key, checked)}
+                            disabled={togglingId === feat.id || feat.id.startsWith('seed_')}
+                            onCheckedChange={(checked) => handleToggle(feat, checked)}
                             aria-label={`Ativar ${feat.title}`}
                           />
                         </div>
@@ -329,27 +388,44 @@ export function MasterSettingsPanel({ brandId }: { brandId?: string }) {
         })}
       </div>
 
-      {/* Footer com Salvar Fixo */}
+      {/* Footer */}
       <div className="pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">
-          {hasChanges
-            ? 'Você possui alterações pendentes. Clique em salvar para persistir no PocketBase.'
-            : 'Todas as preferências estão sincronizadas com o banco.'}
+          Todas as alterações — ligar/desligar, criar, importar, refinar e excluir — são gravadas
+          diretamente no banco.
         </p>
         <Button
           type="button"
-          onClick={handleSave}
-          disabled={saving}
+          onClick={() => {
+            setEditing(null)
+            setFormOpen(true)
+          }}
           className="bg-purple-600 hover:bg-purple-700 text-white font-bold gap-1.5 shadow-sm text-xs h-9 px-4 w-full sm:w-auto"
         >
-          {saving ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            <Check className="w-3.5 h-3.5" />
-          )}
-          Salvar Configurações Master no Banco
+          <Plus className="w-3.5 h-3.5" />
+          Criar módulo
         </Button>
       </div>
+
+      <ModuleFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        module={editing}
+        onSaved={load}
+      />
+      <ModuleImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        existing={modules}
+        onImported={load}
+      />
+      <ModuleDeleteDialog
+        module={deleting}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(null)
+        }}
+        onDeleted={load}
+      />
     </div>
   )
 }

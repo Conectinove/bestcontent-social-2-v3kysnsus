@@ -18,79 +18,64 @@
  * escrita (create/update/delete) apenas do dono do registro (o usuário master
  * que o criou/gestiona).
  *
- * Toda lógica é inline no callback (limitação do JSVM do PocketBase).
+ * IMPORTANTE (padrão da casa, migrations 0133/0134/0135): dentro de
+ * new Collection({fields:[...]}) usar SOMENTE objetos planos {name, type, ...}
+ * — construtores tipados (RelationField, TextField...) causam panic de nil
+ * pointer nesse formato. Toda lógica é inline no callback (JSVM).
  */
 migrate(
   (app) => {
-    const existing = (() => {
-      try {
-        return app.findCollectionByNameOrId('master_modules')
-      } catch (_) {
-        return null
-      }
-    })()
+    let col = null
+    try {
+      col = app.findCollectionByNameOrId('master_modules')
+    } catch (_) {
+      col = null
+    }
+    if (col) return
 
-    let collection = null
-    if (existing) {
-      collection = existing
-    } else {
-      collection = new Collection({
-        name: 'master_modules',
-        type: 'base',
-        listRule: '@request.auth.id != ""',
-        viewRule: '@request.auth.id != ""',
-        createRule: '@request.auth.id != "" && @request.body.user = @request.auth.id',
-        updateRule: '@request.auth.id != "" && user = @request.auth.id',
-        deleteRule: '@request.auth.id != "" && user = @request.auth.id',
-        fields: [
-          { name: 'key', type: 'text', required: true, max: 120 },
-          { name: 'title', type: 'text', required: true, max: 255 },
-          { name: 'description', type: 'text', required: false, max: 2000 },
-          { name: 'badge', type: 'text', required: false, max: 80 },
-          { name: 'link', type: 'text', required: false, max: 1000 },
-          {
-            name: 'category',
-            type: 'select',
-            required: true,
-            values: ['criacao', 'negocio', 'engajamento', 'sistema'],
-            maxSelect: 1,
-          },
-          { name: 'enabled', type: 'bool', required: false },
-          { name: 'sort_order', type: 'number', required: false, onlyInt: true },
-          { name: 'created', type: 'autodate', onCreate: true, onUpdate: false },
-          { name: 'updated', type: 'autodate', onCreate: true, onUpdate: true },
-        ],
-        indexes: [],
-      })
-
-      collection.fields.add(
-        new RelationField({
+    col = new Collection({
+      name: 'master_modules',
+      type: 'base',
+      // Leitura para qualquer usuário autenticado; escrita só do dono do record.
+      listRule: '@request.auth.id != ""',
+      viewRule: '@request.auth.id != ""',
+      createRule: '@request.auth.id != "" && @request.body.user = @request.auth.id',
+      updateRule: '@request.auth.id != "" && user = @request.auth.id',
+      deleteRule: '@request.auth.id != "" && user = @request.auth.id',
+      fields: [
+        {
           name: 'user',
+          type: 'relation',
           required: true,
           collectionId: '_pb_users_auth_',
           maxSelect: 1,
           cascadeDelete: true,
-        }),
-      )
+        },
+        { name: 'key', type: 'text', required: true, max: 120 },
+        { name: 'title', type: 'text', required: true, max: 255 },
+        { name: 'description', type: 'text', required: false, max: 2000 },
+        { name: 'badge', type: 'text', required: false, max: 80 },
+        { name: 'link', type: 'text', required: false, max: 1000 },
+        {
+          name: 'category',
+          type: 'select',
+          required: true,
+          values: ['criacao', 'negocio', 'engajamento', 'sistema'],
+          maxSelect: 1,
+        },
+        { name: 'enabled', type: 'bool', required: false },
+        { name: 'sort_order', type: 'number', required: false, onlyInt: true },
+        { name: 'created', type: 'autodate', onCreate: true, onUpdate: false },
+        { name: 'updated', type: 'autodate', onCreate: true, onUpdate: true },
+      ],
+      indexes: [
+        'CREATE UNIQUE INDEX idx_master_modules_user_key ON master_modules (user, `key`)',
+        'CREATE INDEX idx_master_modules_user ON master_modules (user, sort_order)',
+      ],
+    })
+    app.save(col)
 
-      app.save(collection)
-    }
-
-    // Guardas idempotentes: campos podem faltar se a coleção já existia parcialmente.
-    const guards = [
-      ['description', new TextField({ name: 'description', required: false, max: 2000 })],
-      ['badge', new TextField({ name: 'badge', required: false, max: 80 })],
-      ['link', new TextField({ name: 'link', required: false, max: 1000 })],
-      ['enabled', new BoolField({ name: 'enabled', required: false })],
-      ['sort_order', new NumberField({ name: 'sort_order', required: false, onlyInt: true })],
-    ]
-    for (let i = 0; i < guards.length; i++) {
-      if (!collection.fields.getByName(guards[i][0])) {
-        collection.fields.add(guards[i][1])
-      }
-    }
-
-    // Seed idempotente dos 12 módulos do catálogo (um record por usuário sem módulos).
+    // Seed idempotente dos 12 módulos do catálogo (um conjunto por usuário).
     const seed = [
       {
         key: 'ai_media_studio',
@@ -210,29 +195,20 @@ migrate(
     ]
 
     const users = app.findRecordsByFilter('users', 'id != ""', '-created', 500, 0)
+    const modCol = app.findCollectionByNameOrId('master_modules')
     for (let u = 0; u < users.length; u++) {
-      const user = users[u]
-      const already = app.findRecordsByFilter(
-        'master_modules',
-        'user = "' + user.id + '"',
-        '',
-        1,
-        0,
-      )
-      if (already.length > 0) continue
-
+      const userId = users[u].id
       for (let s = 0; s < seed.length; s++) {
         const item = seed[s]
-        const dup = app.findRecordsByFilter(
-          'master_modules',
-          'user = "' + user.id + '" && key = "' + item.key + '"',
-          '',
-          1,
-          0,
-        )
-        if (dup.length > 0) continue
-        const record = new Record('master_modules')
-        record.set('user', user.id)
+        let dup = null
+        try {
+          dup = app.findFirstRecordByData('master_modules', 'key', item.key)
+        } catch (_) {
+          dup = null
+        }
+        if (dup) continue
+        const record = new Record(modCol)
+        record.set('user', userId)
         record.set('key', item.key)
         record.set('title', item.title)
         record.set('description', item.description)
@@ -247,8 +223,7 @@ migrate(
   },
   (app) => {
     try {
-      const collection = app.findCollectionByNameOrId('master_modules')
-      app.delete(collection)
+      app.delete(app.findCollectionByNameOrId('master_modules'))
     } catch (_) {}
   },
 )
