@@ -33,10 +33,8 @@ import {
 } from 'lucide-react'
 import { LandingAiDialog } from '@/components/pages/LandingAiDialog'
 import { LandingSectionEditor, TYPE_LABELS } from '@/components/pages/LandingSectionEditor'
-import { LandingSectionView } from '@/components/pages/LandingSectionView'
 import { LandingLeadsPanel } from '@/components/pages/LandingLeadsPanel'
 import { useSectionsDrag } from '@/components/pages/use-sections-drag'
-import { landingSectionStyleToCss } from '@/components/pages/section-style'
 import {
   type LandingSection,
   type LandingSectionKind,

@@ -1,7 +1,6 @@
 // Tipos e operações das landing pages de alta conversão (/app/pages).
 // Reusa a coleção portal_pages (blocos JSON de seção de conversão) —
 // a coleção e as regras já existem (migration 0115); leads em landing_leads (0132).
-import type { CSSProperties } from 'react'
 import pb, { pb as pbNamed } from '@/lib/pocketbase/client'
 // GUARDA: manter o duplo export (default + nomeado pb) — regressão recorrente.
 void pbNamed
@@ -144,16 +143,6 @@ export async function listLandingPages(brandId: string): Promise<LandingPageReco
   } catch (err) {
     console.error('listLandingPages: falha ao carregar', err)
     throw err instanceof Error ? err : new Error('Erro ao carregar landing pages')
-  }
-}
-
-export function sectionStyleToCss(style?: LandingSectionStyle): CSSProperties {
-  return {
-    backgroundColor: style?.bgColor || undefined,
-    color: style?.textColor || undefined,
-    paddingTop: style?.paddingY !== undefined ? `${style.paddingY}px` : undefined,
-    paddingBottom: style?.paddingY !== undefined ? `${style.paddingY}px` : undefined,
-    textAlign: style?.align || undefined,
   }
 }
 
