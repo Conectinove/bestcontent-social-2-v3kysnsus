@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Coins, Loader2, RefreshCw, Users } from 'lucide-react'
+import { BarChart3, Coins, Loader2, RefreshCw, TrendingUp, Users } from 'lucide-react'
 import { pb } from '@/lib/pocketbase/client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -14,28 +14,13 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { currencyBRL } from '@/lib/utils'
 import { toast } from '@/hooks/use-toast'
+import { fetchMasterFinance, type MasterFinanceSummary } from '@/services/master-module-usage'
 
-interface MasterPlan {
+interface AssignedUser {
   id: string
-  name: string
-  price: number
-  expand?: { module?: { title?: string } }
-}
-
-interface UserPlan {
-  id: string
-  user: string
   plan: string
-  expand?: { user?: { name?: string; email?: string }; plan?: { name?: string } }
-}
-
-interface PlanRow {
-  planId: string
-  planName: string
-  price: number
-  count: number
-  revenue: number
-  users: { id: string; name: string; email: string }[]
+  name: string
+  email: string
 }
 
 interface MasterFinanceDialogProps {
@@ -44,49 +29,51 @@ interface MasterFinanceDialogProps {
   ownerId: string
 }
 
+const PLAN_CARD_COLORS = [
+  'bg-emerald-500',
+  'bg-sky-500',
+  'bg-violet-500',
+  'bg-amber-500',
+  'bg-rose-500',
+  'bg-teal-500',
+]
+
 /**
- * Dashboard financeiro por plano: cruza master_plans (preço) × user_plans
- * (atribuições) → receita estimada por plano, distribuição e lista de
- * atribuídos.
+ * Dashboard financeiro por plano (visual em cards + gráfico de barras):
+ * usa fetchMasterFinance() (preço do plano × nº de atribuições) para os
+ * totais e a receita por plano; a lista de atribuídos vem de user_plans
+ * com expand user.
  */
 export function MasterFinanceDialog({ open, onOpenChange, ownerId }: MasterFinanceDialogProps) {
   const [loading, setLoading] = useState(false)
-  const [plans, setPlans] = useState<MasterPlan[]>([])
-  const [userPlans, setUserPlans] = useState<UserPlan[]>([])
+  const [finance, setFinance] = useState<MasterFinanceSummary | null>(null)
+  const [assignedUsers, setAssignedUsers] = useState<AssignedUser[]>([])
 
   const load = useCallback(async () => {
     if (!ownerId) return
     setLoading(true)
     try {
-      const [plansResult, userPlansResult] = await Promise.all([
-        pb.collection('master_plans').getFullList({
-          filter: `owner = "${ownerId}"`,
-          sort: '-price',
-          requestKey: null,
-        }),
-        pb.collection('user_plans').getFullList({
-          filter: `owner = "${ownerId}"`,
-          sort: '-created',
-          expand: 'user',
-          requestKey: null,
-        }),
+      const [summary, assignments] = await Promise.all([
+        fetchMasterFinance(),
+        pb
+          .collection('user_plans')
+          .getFullList({
+            filter: `owner = "${ownerId}"`,
+            sort: '-created',
+            expand: 'user',
+            requestKey: null,
+          })
+          .then((items) =>
+            items.map((up) => ({
+              id: up.id,
+              plan: up.get('plan', ''),
+              name: up.expand?.user?.name || up.get('user', ''),
+              email: up.expand?.user?.email || '',
+            })),
+          ),
       ])
-      setPlans(
-        plansResult.map((p) => ({
-          id: p.id,
-          name: p.get('name', ''),
-          price: p.get('price', 0),
-          expand: p.expand,
-        })),
-      )
-      setUserPlans(
-        userPlansResult.map((up) => ({
-          id: up.id,
-          user: up.get('user', ''),
-          plan: up.get('plan', ''),
-          expand: up.expand,
-        })),
-      )
+      setFinance(summary)
+      setAssignedUsers(assignments)
     } catch {
       toast({
         title: 'Erro ao carregar dados financeiros',
@@ -102,28 +89,10 @@ export function MasterFinanceDialog({ open, onOpenChange, ownerId }: MasterFinan
     if (open) void load()
   }, [open, load])
 
-  const rows: PlanRow[] = useMemo(() => {
-    return plans.map((plan) => {
-      const assigned = userPlans.filter((up) => up.plan === plan.id)
-      const users = assigned.map((up) => ({
-        id: up.id,
-        name: up.expand?.user?.name || up.user,
-        email: up.expand?.user?.email || '',
-      }))
-      return {
-        planId: plan.id,
-        planName: plan.name,
-        price: plan.price,
-        count: assigned.length,
-        revenue: plan.price * assigned.length,
-        users,
-      }
-    })
-  }, [plans, userPlans])
-
-  const totalRevenue = rows.reduce((acc, r) => acc + r.revenue, 0)
-  const totalAssigned = rows.reduce((acc, r) => acc + r.count, 0)
-  const unassigned = userPlans.filter((up) => !plans.some((p) => p.id === up.plan))
+  const maxRevenue = useMemo(
+    () => Math.max(1, ...(finance?.plans.map((p) => p.revenue) ?? [1])),
+    [finance],
+  )
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -133,8 +102,7 @@ export function MasterFinanceDialog({ open, onOpenChange, ownerId }: MasterFinan
             <Coins className="w-4 h-4 text-primary" /> Financeiro por plano
           </DialogTitle>
           <DialogDescription>
-            Receita estimada (preço do plano × nº de usuários atribuídos), distribuição e lista de
-            atribuídos.
+            Receita estimada = preço do plano × nº de usuários atribuídos.
           </DialogDescription>
         </DialogHeader>
 
@@ -145,93 +113,122 @@ export function MasterFinanceDialog({ open, onOpenChange, ownerId }: MasterFinan
         ) : (
           <ScrollArea className="flex-1 min-h-0 -mx-1 px-1">
             <div className="space-y-4 pb-4">
-              {/* Totais */}
-              <div className="grid grid-cols-3 gap-2">
-                <Card>
+              {/* Cards de totais */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <Card className="border-emerald-500/30 bg-emerald-500/5">
                   <CardContent className="p-3 text-center">
-                    <p className="text-xl font-black text-emerald-600 dark:text-emerald-400">
-                      {currencyBRL(totalRevenue)}
+                    <p className="text-lg font-black text-emerald-600 dark:text-emerald-400">
+                      {currencyBRL(finance?.totalRevenue ?? 0)}
                     </p>
                     <p className="text-[11px] text-muted-foreground font-medium">Receita total</p>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="p-3 text-center">
-                    <p className="text-xl font-black text-foreground">{totalAssigned}</p>
+                    <p className="text-lg font-black text-foreground">
+                      {finance?.totalAssignments ?? 0}
+                    </p>
                     <p className="text-[11px] text-muted-foreground font-medium">Atribuições</p>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="p-3 text-center">
-                    <p className="text-xl font-black text-foreground">{plans.length}</p>
-                    <p className="text-[11px] text-muted-foreground font-medium">Planos</p>
+                    <p className="text-lg font-black text-foreground">
+                      {finance?.activePlans ?? 0}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground font-medium">Planos ativos</p>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-3 text-center">
+                    <p className="text-lg font-black text-foreground">
+                      {currencyBRL(finance?.avgTicket ?? 0)}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground font-medium">Ticket médio</p>
                   </CardContent>
                 </Card>
               </div>
 
-              {/* Por plano */}
-              {rows.length === 0 ? (
+              {/* Gráfico de barras por plano */}
+              {(finance?.plans.length ?? 0) > 0 && (
+                <Card>
+                  <CardContent className="p-3 space-y-2">
+                    <p className="text-xs font-semibold flex items-center gap-1.5">
+                      <BarChart3 className="w-3.5 h-3.5 text-muted-foreground" /> Receita por plano
+                    </p>
+                    {finance!.plans.map((p, i) => (
+                      <div key={p.id} className="space-y-0.5">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-medium truncate">{p.name}</span>
+                          <span className="text-muted-foreground shrink-0">
+                            {currencyBRL(p.revenue)}
+                          </span>
+                        </div>
+                        <div className="h-2 rounded-full bg-muted overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${PLAN_CARD_COLORS[i % PLAN_CARD_COLORS.length]}`}
+                            style={{ width: `${Math.max(3, (p.revenue / maxRevenue) * 100)}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Card por plano */}
+              {(finance?.plans.length ?? 0) === 0 ? (
                 <p className="text-center text-sm text-muted-foreground py-8">
                   Nenhum plano cadastrado. Crie planos em “Planos”.
                 </p>
               ) : (
-                <div className="space-y-2">
-                  {rows.map((row) => {
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {finance!.plans.map((p, i) => {
                     const share =
-                      totalRevenue > 0 ? Math.round((row.revenue / totalRevenue) * 100) : 0
+                      (finance!.totalRevenue ?? 0) > 0
+                        ? Math.round((p.revenue / finance!.totalRevenue) * 100)
+                        : 0
+                    const users = assignedUsers.filter((u) => u.plan === p.id)
                     return (
-                      <Card key={row.planId}>
+                      <Card key={p.id} className="overflow-hidden">
+                        <div
+                          className={`h-1 w-full ${PLAN_CARD_COLORS[i % PLAN_CARD_COLORS.length]}`}
+                        />
                         <CardContent className="p-3 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="text-sm font-bold truncate">{row.planName}</p>
+                              <p className="text-sm font-bold truncate">{p.name}</p>
                               <p className="text-[11px] text-muted-foreground">
-                                {currencyBRL(row.price)} / usuário
+                                {currencyBRL(p.price)} / usuário
                               </p>
                             </div>
-                            <div className="text-right shrink-0">
-                              <p className="text-sm font-black text-emerald-600 dark:text-emerald-400">
-                                {currencyBRL(row.revenue)}
-                              </p>
-                              <p className="text-[10px] text-muted-foreground">
-                                {share}% da receita
-                              </p>
-                            </div>
+                            <Badge
+                              variant="secondary"
+                              className="shrink-0 text-[10px] gap-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                            >
+                              <TrendingUp className="w-3 h-3" />
+                              {share}%
+                            </Badge>
                           </div>
 
-                          {/* Distribuição */}
-                          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                            <div
-                              className="h-full bg-emerald-500 rounded-full"
-                              style={{ width: `${share}%` }}
-                            />
-                          </div>
-
-                          <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="flex items-center gap-1 text-muted-foreground">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-lg font-black text-emerald-600 dark:text-emerald-400">
+                              {currencyBRL(p.revenue)}
+                            </p>
+                            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                               <Users className="w-3 h-3" />
-                              {row.count} usuário{row.count === 1 ? '' : 's'} atribuído
-                              {row.count === 1 ? '' : 's'}
+                              {p.assigned} atribuído{p.assigned === 1 ? '' : 's'}
                             </span>
-                            {row.count > 0 && (
-                              <Badge variant="secondary" className="text-[10px]">
-                                {row.users
-                                  .slice(0, 3)
-                                  .map((u) => u.name)
-                                  .join(', ')}
-                                {row.count > 3 ? ` +${row.count - 3}` : ''}
-                              </Badge>
-                            )}
                           </div>
 
-                          {row.users.length > 0 && (
-                            <ul className="space-y-0.5 pt-1 border-t border-border/60">
-                              {row.users.map((u) => (
+                          {users.length > 0 && (
+                            <ul className="space-y-0.5 pt-1.5 border-t border-border/60">
+                              {users.map((u) => (
                                 <li
                                   key={u.id}
                                   className="flex items-center justify-between gap-2 text-[11px]"
                                 >
-                                  <span className="truncate">{u.name}</span>
+                                  <span className="truncate font-medium">{u.name}</span>
                                   <span className="text-muted-foreground truncate max-w-[50%]">
                                     {u.email}
                                   </span>
@@ -244,13 +241,6 @@ export function MasterFinanceDialog({ open, onOpenChange, ownerId }: MasterFinan
                     )
                   })}
                 </div>
-              )}
-
-              {unassigned.length > 0 && (
-                <p className="text-[11px] text-muted-foreground text-center">
-                  {unassigned.length} atribuição(ões) apontam para planos não encontrados neste
-                  dono.
-                </p>
               )}
 
               <div className="flex justify-end">

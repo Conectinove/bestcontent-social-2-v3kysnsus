@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Bell, FileText, Globe, Loader2, Mail, Plus, Trash2, X } from 'lucide-react'
+import { Bell, Check, FileText, Globe, Loader2, Mail, Plus, Trash2, X } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { toast } from '@/hooks/use-toast'
+import { cn } from '@/lib/utils'
 import {
   REPORT_SCHEDULE_OPTIONS,
   EXTERNAL_ANALYTICS_TOOLS,
@@ -23,6 +24,14 @@ import {
   parseEmailList,
   type MasterModuleSettings,
 } from '@/services/master-module-usage'
+
+/** Tipos de relatório que podem entrar no email automático (cron 0143). */
+const REPORT_TYPES: Array<{ value: string; label: string }> = [
+  { value: 'uso', label: 'Uso' },
+  { value: 'clientes', label: 'Clientes' },
+  { value: 'planos', label: 'Planos' },
+  { value: 'permissoes', label: 'Permissões' },
+]
 
 interface MasterModuleNotifySettingsProps {
   /** Recarrega os toggles quando o painel reabre. */
@@ -243,6 +252,47 @@ export function MasterModuleNotifySettings({ open }: MasterModuleNotifySettingsP
             <p className="text-[10px] text-muted-foreground">
               Resumo automático do uso dos módulos (total de acessos, usuários e top módulos) no
               email dos destinatários abaixo.
+            </p>
+          </div>
+          {/* Tipos de relatório: cada um vira uma seção no email do cron (0143) */}
+          <div className="space-y-1">
+            <Label className="text-xs font-medium">Tipos incluídos no relatório</Label>
+            <div className="flex flex-wrap gap-1.5">
+              {REPORT_TYPES.map((rt) => {
+                const active = (settings?.report_types || []).includes(rt.value)
+                return (
+                  <button
+                    key={rt.value}
+                    type="button"
+                    role="switch"
+                    aria-checked={active}
+                    aria-label={rt.label}
+                    disabled={saving || !loaded}
+                    onClick={() => {
+                      const current = settings?.report_types || []
+                      const next = active
+                        ? current.filter((t) => t !== rt.value)
+                        : [...current, rt.value]
+                      persist({ report_types: next })
+                    }}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      active
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground',
+                      (saving || !loaded) && 'opacity-50 cursor-not-allowed',
+                    )}
+                  >
+                    {active && <Check className="w-3 h-3" />}
+                    {rt.label}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="text-[10px] text-muted-foreground">
+              Cada tipo vira uma seção própria no email: Uso (acessos por módulo), Clientes (uso por
+              pessoa), Planos (módulos por plano) e Permissões (quem pode usar o quê).
             </p>
           </div>
           <EmailListField

@@ -54,6 +54,7 @@ import { LessonTemplateGalleryModal } from './LessonTemplateGalleryModal'
 import type { LessonTemplate } from '@/services/lesson-templates'
 import { getConnectedStatus } from '@/services/google-connectors'
 import { useToast } from '@/hooks/use-toast'
+import { trackModuleAccess } from '@/services/master-module-usage'
 
 interface SecondBrainCanvasProps {
   onClose?: () => void
@@ -140,6 +141,9 @@ export const SecondBrainCanvas: React.FC<SecondBrainCanvasProps> = ({ onClose })
 
   useEffect(() => {
     loadDocs()
+    // Acesso ao Segundo Cérebro (painel/modal, não rota) — grava em
+    // master_module_usage e aparece no dashboard de performance do master.
+    void trackModuleAccess('second_brain', 'acesso').catch(() => undefined)
   }, [])
 
   // Clamp da página da sidebar: docs pode encolher (import/exclusão) e a página atual

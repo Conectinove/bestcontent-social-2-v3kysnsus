@@ -190,11 +190,13 @@ async function fetchUsersUnderOwner(ownerId: string): Promise<ManagedUser[]> {
     // dono sem registro visível — segue só com permissões
   }
   try {
-    const res: ListResult<{ user: string; expand?: { user?: { name?: string; email?: string } } }> =
-      await pb.collection('master_module_permissions').getList(1, 200, {
-        filter: `owner = '${ownerId}'`,
-        expand: 'user',
-      })
+    const res: ListResult<{
+      user: string
+      expand?: { user?: { id?: string; name?: string; email?: string } }
+    }> = await pb.collection('master_module_permissions').getList(1, 200, {
+      filter: `owner = '${ownerId}'`,
+      expand: 'user',
+    })
     for (const item of res.items) {
       const u = item.expand?.user
       if (u && !users.some((x) => x.id === u.id)) {
@@ -261,8 +263,12 @@ export async function fetchUsageComparison(
     fetchUsageForOwner(me, previous),
   ])
   const deltaPct =
-    prev.total === 0 ? (cur.total === 0 ? 0 : null) : ((cur.total - prev.total) / prev.total) * 100
-  return { current: cur.total, previous: prev.total, deltaPct }
+    prev.length === 0
+      ? cur.length === 0
+        ? 0
+        : null
+      : ((cur.length - prev.length) / prev.length) * 100
+  return { current: cur.length, previous: prev.length, deltaPct }
 }
 
 // ---------------------------------------------------------------------------
@@ -397,3 +403,18 @@ export async function fetchManagedUsers(): Promise<ManagedUser[]> {
   if (!me) throw new Error('Sessão expirada')
   return fetchUsersUnderOwner(me)
 }
+
+// Re-export dos símbolos que vivem em master-module-settings.ts — os
+// consumidores importam tudo de '@/services/master-module-usage'.
+export {
+  aggregateModuleUsage,
+  aggregateClientUsage,
+  exportClientUsageCsv,
+  getMasterModuleSettings,
+  loadExternalAnalytics,
+  saveMasterModuleSettings,
+  parseEmailList,
+  REPORT_SCHEDULE_OPTIONS,
+  EXTERNAL_ANALYTICS_TOOLS,
+} from './master-module-settings'
+export type { MasterModuleSettings, MasterModuleUsage } from './master-module-settings'

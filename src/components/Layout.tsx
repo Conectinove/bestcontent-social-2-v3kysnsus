@@ -30,9 +30,13 @@ import { useSocial } from '@/context/SocialContext'
 import { MobileNav } from '@/components/navigation/MobileNav'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { useGlobalAppTheme } from '@/hooks/use-global-app-theme'
+import { useModuleAccessTracker } from '@/hooks/use-module-access-tracker'
 import { cn } from '@/lib/utils'
 
 export default function Layout() {
+  // Tracker de acesso aos módulos master (CRM, Performance, Academy etc.) —
+  // gravado em master_module_usage e exibido no dashboard de performance.
+  useModuleAccessTracker()
   const { user, isAuthenticated, loading } = useAuth()
   const { menuLayout } = useCustomization()
   const location = useLocation()
