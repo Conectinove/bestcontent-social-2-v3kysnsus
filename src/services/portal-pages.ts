@@ -18,6 +18,7 @@ export type PortalBlockType =
   | 'html'
   | 'mapa'
   | 'audio'
+  | 'form'
 
 /** Um bloco arrastável de página de portal — campos extras por tipo. */
 export interface PortalBlock {
@@ -51,6 +52,10 @@ export interface PortalBlock {
   mapLabel?: string
   /** Estilo avançado do bloco — mesmo tipo das landings (fonte única: section-style.ts). */
   style?: SectionStyle
+  /** Bloco form: título/texto de apoio/e-mail de destino (informativo). */
+  formTitle?: string
+  formHelpText?: string
+  formEmail?: string
 }
 
 export interface PageSeo {

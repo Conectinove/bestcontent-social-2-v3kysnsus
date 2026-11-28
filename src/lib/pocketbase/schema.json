@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T17:41:26.820Z",
+  "generatedAt": "2026-11-28T18:08:18.261Z",
   "collections": [
     {
       "name": "users",
@@ -5934,6 +5934,12 @@
           "type": "json",
           "required": false,
           "system": false
+        },
+        {
+          "name": "global_theme",
+          "type": "json",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
@@ -6761,6 +6767,76 @@
       "indexes": [
         "CREATE INDEX idx_landing_leads_page ON landing_leads (portal_page, created DESC)",
         "CREATE INDEX idx_landing_leads_user ON landing_leads (user)"
+      ]
+    },
+    {
+      "name": "portal_contact_messages",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\" && user = @request.auth.id",
+        "view": "@request.auth.id != \"\" && user = @request.auth.id",
+        "create": null,
+        "update": null,
+        "delete": "@request.auth.id != \"\" && user = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "user",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "brand",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "brands"
+        },
+        {
+          "name": "portal",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "brand_portals"
+        },
+        {
+          "name": "page",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "portal_pages"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "email",
+          "type": "email",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_portal_contact_user ON portal_contact_messages (user, created DESC)",
+        "CREATE INDEX idx_portal_contact_page ON portal_contact_messages (page, created DESC)"
       ]
     }
   ]
