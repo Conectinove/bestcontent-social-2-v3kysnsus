@@ -696,7 +696,7 @@ export function BrandPortalPanel({ brandId, userId, brandName }: BrandPortalPane
       <Card>
         <CardContent className="p-5 space-y-3">
           <p className="text-sm font-bold">Páginas internas do portal</p>
-          <PortalPagesManager brandId={brandId} userId={userId} />
+          <PortalPagesManager brandId={brandId} userId={userId} portalId={portal.portalId} />
         </CardContent>
       </Card>
     </div>

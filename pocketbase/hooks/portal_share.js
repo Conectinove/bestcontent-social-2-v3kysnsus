@@ -142,6 +142,14 @@ routerAdd('GET', '/backend/v1/portals/share/{token}', (e) => {
   // contêiner GTM-XXXXXX injetado na página pública, no padrão do GA.
   const gtmId = portal.getString('gtm_container_id')
 
+  // SEO global do portal (migration 0133): padrão para páginas sem SEO próprio.
+  let globalSeo = {}
+  try {
+    globalSeo = JSON.parse(portal.getString('global_seo') || '{}') || {}
+  } catch (_) {
+    globalSeo = {}
+  }
+
   // Logo do portal: arquivo próprio (migration 0118) ou o logo da marca.
   // Sem arquivo próprio, monta a URL do logo da marca (filename -> caminho /api/files).
   const brandLogoFile = brand.getString('logo')
@@ -170,6 +178,7 @@ routerAdd('GET', '/backend/v1/portals/share/{token}', (e) => {
     button_color: buttonColor,
     ga_measurement_id: gaId,
     gtm_container_id: gtmId,
+    global_seo: globalSeo,
     theme,
     portal_id: portal.id,
   })

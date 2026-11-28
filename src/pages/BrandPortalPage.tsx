@@ -5,6 +5,7 @@ import { getPortalByToken } from '@/services/brand-portals'
 import {
   fetchPublicPortalPages,
   recordPortalVisit,
+  buildOsmEmbedUrl,
   type PortalBlock,
   type PortalPageContent,
 } from '@/services/portal-pages'
@@ -32,6 +33,7 @@ interface PortalData {
   gaMeasurementId: string
   gtmContainerId: string
   website: string
+  globalSeo: { title?: string; description?: string; robotsNoindex?: boolean }
   pages: Array<{ id: string; title: string; slug: string; content: PortalPageContent }>
 }
 
@@ -272,6 +274,39 @@ export function PortalBlockView({
       </StyledBlock>
     )
   }
+  if (block.type === 'mapa') {
+    if (typeof block.lat !== 'number' || typeof block.lng !== 'number') return null
+    return (
+      <StyledBlock block={block}>
+        <figure className="space-y-1">
+          <iframe
+            title={block.text || 'Mapa'}
+            src={buildOsmEmbedUrl(block.lat, block.lng)}
+            className="h-64 w-full rounded-xl border border-border"
+            loading="lazy"
+          />
+          {block.mapLabel && (
+            <figcaption className="text-[11px] text-muted-foreground">{block.mapLabel}</figcaption>
+          )}
+        </figure>
+      </StyledBlock>
+    )
+  }
+  if (block.type === 'audio') {
+    if (!block.url) return null
+    return (
+      <StyledBlock block={block}>
+        <figure className="space-y-1">
+          <audio controls preload="metadata" src={block.url} className="w-full">
+            Seu navegador não suporta reprodução de áudio.
+          </audio>
+          {block.text && (
+            <figcaption className="text-[11px] text-muted-foreground">{block.text}</figcaption>
+          )}
+        </figure>
+      </StyledBlock>
+    )
+  }
   if (block.type === 'divider') {
     return (
       <hr className="border-t border-dashed border-border" style={{ borderColor: `${accent}55` }} />
@@ -326,6 +361,7 @@ export default function BrandPortalPage() {
             gaMeasurementId: res.gaMeasurementId || '',
             gtmContainerId: res.gtmContainerId || '',
             website: res.website,
+            globalSeo: res.globalSeo || {},
             pages: (pages || []).map((p) => ({
               id: p.id,
               title: p.title,
@@ -392,13 +428,20 @@ export default function BrandPortalPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSlug])
 
-  // SEO da página (edição avançada): aplica título/descrição/robots do content.seo
-  // na aba do navegador; restaura o padrão ao sair da página com SEO.
+  // SEO (edição avançada + global): merge página > global (do portal) > nada.
+  // Global vem do campo global_seo do portal (migration 0133) e é usado quando
+  // a página atual não tem SEO próprio.
   useEffect(() => {
-    const seo = data?.pages.find((p) => p.slug === activeSlug)?.content?.seo
-    const seoTitle = seo?.title?.trim() || ''
-    const seoDescription = seo?.description?.trim() || ''
-    const seoNoindex = Boolean(seo?.robotsNoindex)
+    const pageSeo = data?.pages.find((p) => p.slug === activeSlug)?.content?.seo
+    const global = data?.globalSeo || {}
+    const seo = {
+      title: pageSeo?.title?.trim() || global.title?.trim() || '',
+      description: pageSeo?.description?.trim() || global.description?.trim() || '',
+      robotsNoindex: Boolean(pageSeo?.robotsNoindex || global.robotsNoindex),
+    }
+    const seoTitle = seo.title
+    const seoDescription = seo.description
+    const seoNoindex = seo.robotsNoindex
     const previousTitle = document.title
     if (seoTitle) document.title = seoTitle
 

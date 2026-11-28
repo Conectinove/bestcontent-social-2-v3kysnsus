@@ -16,6 +16,8 @@ export type PortalBlockType =
   | 'quote'
   | 'embed'
   | 'html'
+  | 'mapa'
+  | 'audio'
 
 /** Um bloco arrastável de página de portal — campos extras por tipo. */
 export interface PortalBlock {
@@ -40,6 +42,13 @@ export interface PortalBlock {
   url_embed?: string
   /** HTML: código colado pelo usuário (sanitizado no render público). */
   html?: string
+  /** Mapa: endereço em texto livre, resolvido em lat/lng no servidor
+   * (rota POST /backend/v1/portals/geocode — hook portal_geocode.js). */
+  address?: string
+  lat?: number
+  lng?: number
+  /** Mapa: rótulo devolvido pela geocodificação (exibição no editor). */
+  mapLabel?: string
   /** Estilo avançado do bloco — mesmo tipo das landings (fonte única: section-style.ts). */
   style?: SectionStyle
 }
@@ -148,4 +157,65 @@ export async function recordPortalVisit(token: string, pageSlug: string) {
   } catch {
     /* visita é best-effort — nunca bloqueia a renderização do portal */
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Bloco Mapa: geocodificação server-side + embed do OpenStreetMap     */
+/* ------------------------------------------------------------------ */
+
+export interface GeocodeResult {
+  lat: number
+  lng: number
+  label: string
+}
+
+/** Resolve um endereço em lat/lng via rota autenticada do hook portal_geocode
+ * (Nominatim no servidor — nunca fetch hand-rolled no cliente).
+ * Lança erro pt-BR quando o endereço não resolve. */
+export async function geocodeAddress(address: string): Promise<GeocodeResult> {
+  try {
+    const res = await client.send<Record<string, unknown>>('/backend/v1/portals/geocode', {
+      method: 'POST',
+      body: { address },
+    })
+    return { lat: Number(res?.lat), lng: Number(res?.lng), label: String(res?.label || '') }
+  } catch (err) {
+    const response = (err as { response?: { error?: string } } | null)?.response
+    throw new Error(
+      response?.error ||
+        'Não encontramos esse endereço. Tente incluir cidade/estado ou cole o link do OpenStreetMap.',
+    )
+  }
+}
+
+/** Monta o src do iframe do OpenStreetMap (embed + marcador) para o bloco de mapa. */
+export function buildOsmEmbedUrl(lat: number, lng: number): string {
+  const dLat = 0.007
+  const dLng = 0.01
+  const bbox = [
+    (lng - dLng).toFixed(5),
+    (lat - dLat).toFixed(5),
+    (lng + dLng).toFixed(5),
+    (lat + dLat).toFixed(5),
+  ].join(',')
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lng}`
+}
+
+/* ------------------------------------------------------------------ */
+/* Bloco Áudio: URL de arquivo mp3/wav/ogg com validação de extensão   */
+/* ------------------------------------------------------------------ */
+
+const AUDIO_EXTENSIONS = ['mp3', 'wav', 'ogg']
+
+/** null = URL ok; string = mensagem de erro pt-BR (validação inline do editor). */
+export function validateAudioUrl(url: string): string | null {
+  const raw = (url || '').trim()
+  if (!raw) return null // vazio = ainda não configurado
+  if (!/^https?:\/\//i.test(raw)) return 'A URL do áudio deve começar com http:// ou https://.'
+  const path = raw.split(/[?#]/)[0]
+  const ext = path.slice(path.lastIndexOf('.') + 1).toLowerCase()
+  if (!AUDIO_EXTENSIONS.includes(ext)) {
+    return 'Formato não suportado — use um arquivo .mp3, .wav ou .ogg.'
+  }
+  return null
 }

@@ -33,6 +33,7 @@ import {
   type PageSeo,
 } from '@/services/portal-pages'
 import { PortalBlocksEditor } from '@/components/settings/PortalBlocksEditor'
+import { PortalGlobalSeoPanel } from '@/components/settings/PortalGlobalSeoPanel'
 import { PortalSeoEditor } from '@/components/settings/PortalSeoEditor'
 import { PortalPageVersionsDialog } from '@/components/settings/PortalPageVersionsDialog'
 import { generateLabsWebSections } from '@/services/labs-ai'
@@ -45,6 +46,8 @@ import {
 interface PortalPagesManagerProps {
   brandId: string
   userId: string
+  /** Id do registro brand_portals — usado pelo painel de SEO global (fora do diálogo de página). */
+  portalId?: string
 }
 
 interface DraftState {
@@ -85,7 +88,7 @@ const fromBackendSchedule = (raw: string): string => {
 }
 
 /** Gestão de páginas internas do portal: criar/editar/excluir/ordenar/agendar/versões. */
-export function PortalPagesManager({ brandId, userId }: PortalPagesManagerProps) {
+export function PortalPagesManager({ brandId, userId, portalId }: PortalPagesManagerProps) {
   const [pages, setPages] = useState<PortalPage[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -268,6 +271,8 @@ export function PortalPagesManager({ brandId, userId }: PortalPagesManagerProps)
 
   return (
     <div className="space-y-3">
+      {/* SEO global do portal — aplica a todas as páginas sem SEO próprio (página > global > padrão). */}
+      {portalId && <PortalGlobalSeoPanel portalId={portalId} />}
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">
           Páginas internas aparecem como navegação no portal público (ex: Sobre, Contato, Serviços).
@@ -481,6 +486,7 @@ export function PortalPagesManager({ brandId, userId }: PortalPagesManagerProps)
               onChange={(blocks) => setDraft((d) => (d ? { ...d, blocks } : d))}
               userId={userId}
               brandId={brandId}
+              currentPageId={draft.id}
             />
           </div>
           <PortalSeoEditor

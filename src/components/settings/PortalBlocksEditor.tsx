@@ -18,12 +18,29 @@ import {
   FileVideo,
   Palette,
   ChevronDown,
+  MapPin,
+  AudioLines,
+  Copy,
+  Monitor,
+  Smartphone,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { toast } from '@/hooks/use-toast'
-import { type PortalBlock, type PortalBlockType, slugifyTitle } from '@/services/portal-pages'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  type PortalBlock,
+  type PortalBlockType,
+  type PortalPageContent,
+  slugifyTitle,
+  geocodeAddress,
+  validateAudioUrl,
+  buildOsmEmbedUrl,
+  listPortalPages,
+  updatePortalPage,
+  type PortalPage,
+} from '@/services/portal-pages'
 import { uploadPortalVideo, PORTAL_VIDEO_MAX_BYTES } from '@/services/portal-media'
 import { SectionStylePanel } from '@/components/pages/SectionStylePanel'
 import { AdvancedBlockEditors } from '@/components/settings/AdvancedBlockEditors'
@@ -41,6 +58,8 @@ interface PortalBlocksEditorProps {
   /** Necessário para vídeo próprio: dono do record em portal_media. */
   userId?: string
   brandId?: string
+  /** Página em edição — excluída da lista de destino do "duplicar bloco". */
+  currentPageId?: string | null
 }
 
 let seq = 0
@@ -78,19 +97,40 @@ const BLOCK_TYPES: {
   },
   { type: 'embed', label: 'Embed', icon: CodeXml, defaults: { url_embed: '' } },
   { type: 'html', label: 'HTML', icon: Code, defaults: { html: '' } },
+  {
+    type: 'mapa',
+    label: 'Mapa',
+    icon: MapPin,
+    defaults: { address: '', lat: undefined, lng: undefined, mapLabel: '' },
+  },
+  { type: 'audio', label: 'Áudio', icon: AudioLines, defaults: { url: '', text: '' } },
 ]
 
 export function blockTypeLabel(type: PortalBlockType): string {
   return BLOCK_TYPES.find((b) => b.type === type)?.label ?? type
 }
 
-export function PortalBlocksEditor({ blocks, onChange, userId, brandId }: PortalBlocksEditorProps) {
+export function PortalBlocksEditor({
+  blocks,
+  onChange,
+  userId,
+  brandId,
+  currentPageId,
+}: PortalBlocksEditorProps) {
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [overIndex, setOverIndex] = useState<number | null>(null)
   const [galleryInput, setGalleryInput] = useState<Record<string, string>>({})
   const [videoMode, setVideoMode] = useState<Record<string, 'link' | 'upload'>>({})
   const [uploadingBlock, setUploadingBlock] = useState<string | null>(null)
   const [styleOpen, setStyleOpen] = useState<Record<string, boolean>>({})
+  const [dupBlock, setDupBlock] = useState<PortalBlock | null>(null)
+  const [dupOpen, setDupOpen] = useState(false)
+  const [dupBusy, setDupBusy] = useState<string | null>(null)
+  const [dupError, setDupError] = useState<string | null>(null)
+  const [dupPages, setDupPages] = useState<PortalPage[]>([])
+  const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop')
+  const [mapError, setMapError] = useState<Record<string, string | null>>({})
+  const [mapLoadingId, setMapLoadingId] = useState<string | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
   /** Envia o arquivo de vídeo escolhido e liga o bloco ao record criado. */
@@ -174,6 +214,69 @@ export function PortalBlocksEditor({ blocks, onChange, userId, brandId }: Portal
     setOverIndex(null)
   }
 
+  /** Abre o diálogo de duplicação carregando as outras páginas da marca. */
+  const openDuplicate = async (block: PortalBlock) => {
+    setDupBlock(block)
+    setDupError(null)
+    setDupOpen(true)
+    if (!brandId) {
+      setDupError('Contexto da marca ausente — não foi possível listar as páginas.')
+      return
+    }
+    try {
+      const all = await listPortalPages(brandId)
+      setDupPages(all.filter((p) => p.id !== currentPageId))
+    } catch {
+      setDupError('Não foi possível carregar as outras páginas da marca.')
+    }
+  }
+
+  /** Anexa o bloco no fim do content.blocks da página destino. */
+  const duplicateToPage = async (page: PortalPage) => {
+    if (!dupBlock) return
+    setDupBusy(page.id)
+    setDupError(null)
+    try {
+      const content: PortalPageContent = page.content || {}
+      const targetBlocks = Array.isArray(content.blocks) ? content.blocks : []
+      await updatePortalPage(page.id, {
+        content: { ...content, blocks: [...targetBlocks, { ...dupBlock, id: newId() }] },
+      })
+      toast({
+        title: `Bloco duplicado para '${page.title}'`,
+        description: 'Abra a página destino para conferir ou reordenar.',
+      })
+      setDupOpen(false)
+      setDupBlock(null)
+    } catch (err) {
+      setDupError(err instanceof Error ? err.message : 'Não foi possível duplicar o bloco.')
+    } finally {
+      setDupBusy(null)
+    }
+  }
+
+  /** Resolve o endereço do bloco mapa em lat/lng (rota server-side Nominatim). */
+  const resolveAddress = async (block: PortalBlock) => {
+    const address = (block.address || '').trim()
+    if (!address) {
+      setMapError((m) => ({ ...m, [block.id]: 'Digite um endereço para resolver no mapa.' }))
+      return
+    }
+    setMapLoadingId(block.id)
+    setMapError((m) => ({ ...m, [block.id]: null }))
+    try {
+      const res = await geocodeAddress(address)
+      patchBlock(block.id, { lat: res.lat, lng: res.lng, mapLabel: res.label })
+    } catch (err) {
+      setMapError((m) => ({
+        ...m,
+        [block.id]: err instanceof Error ? err.message : 'Endereço não resolvido.',
+      }))
+    } finally {
+      setMapLoadingId(null)
+    }
+  }
+
   const addGalleryUrl = (block: PortalBlock) => {
     const raw = (galleryInput[block.id] || '').trim()
     if (!raw) return
@@ -245,6 +348,16 @@ export function PortalBlocksEditor({ blocks, onChange, userId, brandId }: Portal
                 {blockTypeLabel(block.type)}
               </Badge>
               <div className="flex-1" />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-6"
+                onClick={() => void openDuplicate(block)}
+                aria-label="Duplicar bloco para outra página"
+              >
+                <Copy className="size-3.5" />
+              </Button>
               <Button
                 type="button"
                 variant="ghost"
@@ -456,6 +569,87 @@ export function PortalBlocksEditor({ blocks, onChange, userId, brandId }: Portal
                 />
               )}
 
+              {block.type === 'mapa' && (
+                <div className="space-y-1.5">
+                  <Input
+                    value={block.address || ''}
+                    onChange={(e) => patchBlock(block.id, { address: e.target.value })}
+                    placeholder="Endereço (ex: Av. Paulista 1578, São Paulo)"
+                    autoComplete="off"
+                    className="h-8 text-sm"
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="h-7 gap-1 text-xs"
+                      onClick={() => void resolveAddress(block)}
+                      disabled={mapLoadingId === block.id}
+                    >
+                      {mapLoadingId === block.id ? (
+                        <Loader2 className="size-3 animate-spin" />
+                      ) : (
+                        <MapPin className="size-3" />
+                      )}
+                      {block.lat !== undefined && block.lng !== undefined
+                        ? 'Buscar novamente'
+                        : 'Localizar endereço'}
+                    </Button>
+                    {(block.lat !== undefined || block.lng !== undefined) && (
+                      <span className="text-[10px] text-muted-foreground font-mono">
+                        {block.lat?.toFixed(5)}, {block.lng?.toFixed(5)}
+                      </span>
+                    )}
+                  </div>
+                  {mapError[block.id] && (
+                    <p className="text-[10px] text-destructive">{mapError[block.id]}</p>
+                  )}
+                  {typeof block.lat === 'number' && typeof block.lng === 'number' && (
+                    <div className="overflow-hidden rounded-md border">
+                      <iframe
+                        title={`Prévia do mapa — ${block.mapLabel || block.address || 'endereço'}`}
+                        src={buildOsmEmbedUrl(block.lat, block.lng)}
+                        className="h-40 w-full"
+                        loading="lazy"
+                      />
+                    </div>
+                  )}
+                  {block.mapLabel && (
+                    <p className="text-[10px] text-muted-foreground">{block.mapLabel}</p>
+                  )}
+                </div>
+              )}
+
+              {block.type === 'audio' && (
+                <div className="space-y-1.5">
+                  <Input
+                    value={block.url || ''}
+                    onChange={(e) => patchBlock(block.id, { url: e.target.value })}
+                    placeholder="URL do áudio (https://…/arquivo.mp3)"
+                    type="url"
+                    inputMode="url"
+                    autoComplete="off"
+                    className="h-8 text-sm"
+                  />
+                  {(() => {
+                    const audioError = validateAudioUrl(block.url || '')
+                    return audioError ? (
+                      <p className="text-[10px] text-destructive">{audioError}</p>
+                    ) : null
+                  })()}
+                  {block.url && !validateAudioUrl(block.url || '') && (
+                    <audio controls preload="metadata" src={block.url} className="w-full h-8" />
+                  )}
+                  <Input
+                    value={block.text || ''}
+                    onChange={(e) => patchBlock(block.id, { text: e.target.value })}
+                    placeholder="Legenda (opcional)"
+                    className="h-8 text-xs"
+                  />
+                </div>
+              )}
+
               {block.type === 'quote' && (
                 <>
                   <textarea
@@ -503,14 +697,144 @@ export function PortalBlocksEditor({ blocks, onChange, userId, brandId }: Portal
         )
       })}
 
-      <div className="flex items-center gap-1 pt-1 text-muted-foreground">
-        <Plus className="size-3.5" />
-        <span className="text-xs">
-          {blocks.length} bloco{blocks.length === 1 ? '' : 's'} · arraste pelo ícone para reordenar
-        </span>
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <div className="flex items-center gap-1 text-muted-foreground">
+          <Plus className="size-3.5" />
+          <span className="text-xs">
+            {blocks.length} bloco{blocks.length === 1 ? '' : 's'} · arraste pelo ícone para
+            reordenar
+          </span>
+        </div>
+        {/* Prévia responsiva (pedido 5): toggle Desktop/Mobile */}
+        <div
+          className="flex items-center gap-0.5 rounded-md border bg-muted/40 p-0.5"
+          role="group"
+          aria-label="Prévia desktop ou mobile"
+        >
+          <Button
+            type="button"
+            variant={previewMode === 'desktop' ? 'secondary' : 'ghost'}
+            size="sm"
+            className="h-6 gap-1 px-2 text-[10px]"
+            aria-pressed={previewMode === 'desktop'}
+            onClick={() => setPreviewMode('desktop')}
+          >
+            <Monitor className="size-3" /> Desktop
+          </Button>
+          <Button
+            type="button"
+            variant={previewMode === 'mobile' ? 'secondary' : 'ghost'}
+            size="sm"
+            className="h-6 gap-1 px-2 text-[10px]"
+            aria-pressed={previewMode === 'mobile'}
+            onClick={() => setPreviewMode('mobile')}
+          >
+            <Smartphone className="size-3" /> Mobile
+          </Button>
+        </div>
       </div>
+
+      {/* Prévia de blocos empilhados: largura simulada no modo mobile */}
+      <div
+        className="rounded-lg border bg-background p-3"
+        style={
+          previewMode === 'mobile'
+            ? {
+                width: 390,
+                maxWidth: '100%',
+                marginInline: 'auto',
+                boxShadow: '0 0 0 6px rgba(0,0,0,0.04)',
+              }
+            : undefined
+        }
+        aria-label={`Prévia do layout ${previewMode === 'mobile' ? 'mobile (~390px)' : 'desktop'}`}
+      >
+        {blocks.length === 0 ? (
+          <p className="text-xs text-muted-foreground">Prévia aparece aqui com os blocos salvos.</p>
+        ) : (
+          <div className={previewMode === 'mobile' ? 'space-y-3' : 'space-y-4'}>
+            {blocks.map((b) => (
+              <PortalEditorBlockPreview key={b.id} block={b} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Diálogo de duplicação entre páginas da marca (pedido 3) */}
+      <Dialog open={dupOpen} onOpenChange={setDupOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base">Duplicar bloco para outra página</DialogTitle>
+          </DialogHeader>
+          {dupError && <p className="text-xs text-destructive">{dupError}</p>}
+          {!dupError && dupPages.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              Não há outras páginas nesta marca — crie uma segunda página para duplicar blocos.
+            </p>
+          ) : (
+            <div className="max-h-64 space-y-1.5 overflow-y-auto">
+              {dupPages.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="w-full flex items-center justify-between gap-2 rounded-md border bg-card px-3 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  disabled={dupBusy === p.id}
+                  onClick={() => void duplicateToPage(p)}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{p.title}</span>
+                    <span className="block text-[10px] text-muted-foreground font-mono">
+                      /{p.slug}
+                    </span>
+                  </span>
+                  {dupBusy === p.id ? (
+                    <Loader2 className="size-4 shrink-0 animate-spin text-primary" />
+                  ) : (
+                    <Copy className="size-3.5 shrink-0 text-muted-foreground" />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
+}
+
+/** Prévia individual de um bloco no editor (com estilo avançado aplicado). */
+function PortalEditorBlockPreview({ block }: { block: PortalBlock }) {
+  const typo = `${HEADING_SIZE[block.style?.fontSize || 'lg']} ${HEADING_WEIGHT[block.style?.fontWeight || 'bold']}`
+  if (block.type === 'mapa') {
+    return typeof block.lat === 'number' && typeof block.lng === 'number' ? (
+      <iframe
+        title={`Mapa — ${block.mapLabel || block.address || 'endereço'}`}
+        src={buildOsmEmbedUrl(block.lat, block.lng)}
+        className="h-48 w-full rounded-md border"
+        loading="lazy"
+      />
+    ) : (
+      <p className="text-[11px] italic text-muted-foreground">
+        Endereço ainda não resolvido — clique em "Localizar endereço".
+      </p>
+    )
+  }
+  if (block.type === 'audio') {
+    return block.url ? (
+      <audio controls preload="metadata" src={block.url} className="w-full" />
+    ) : (
+      <p className="text-[11px] italic text-muted-foreground">Sem URL de áudio configurada.</p>
+    )
+  }
+  if (block.type === 'divider') return <hr className="border-t border-dashed" />
+  if (block.type === 'title') {
+    return (
+      <p className={`font-black ${typo}`} style={{ color: block.style?.textColor || undefined }}>
+        {block.text}
+      </p>
+    )
+  }
+  return <p className="text-sm whitespace-pre-wrap">{block.text}</p>
 }
 
 /** Miniatura do bloco com o estilo avançado aplicado — prévia do que o público verá. */

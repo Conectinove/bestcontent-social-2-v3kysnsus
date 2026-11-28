@@ -127,6 +127,8 @@ export interface PublicPortalData {
   gaMeasurementId: string
   gtmContainerId: string
   website: string
+  /** SEO global do portal (migration 0133) — padrão para páginas sem SEO próprio. */
+  globalSeo: PortalGlobalSeo
 }
 
 /** GET público pelo token — devolve marca + cores + logo + GA do portal. */
@@ -148,6 +150,7 @@ export async function getPortalByToken(token: string): Promise<PublicPortalData>
     gaMeasurementId: String(res?.ga_measurement_id || ''),
     gtmContainerId: String(res?.gtm_container_id || ''),
     website: String(res?.website || ''),
+    globalSeo: parseGlobalSeo(res?.global_seo),
   }
 }
 
@@ -232,4 +235,58 @@ export function validateGtmContainerId(gtmId: string): string | null {
 /** Salva (ou remove, com '') o ID do Google Tag Manager do portal. */
 export async function savePortalGtmId(portalId: string, gtmId: string) {
   return client.collection('brand_portals').update(portalId, { gtm_container_id: gtmId.trim() })
+}
+
+/* ------------------------------------------------------------------ */
+/* SEO global do portal (migration 0133 — campo json global_seo)       */
+/* ------------------------------------------------------------------ */
+
+export interface PortalGlobalSeo {
+  title?: string
+  description?: string
+  robotsNoindex?: boolean
+}
+
+function parseGlobalSeo(raw: unknown): PortalGlobalSeo {
+  let obj: Record<string, unknown> = {}
+  if (raw && typeof raw === 'object') {
+    obj = raw as Record<string, unknown>
+  } else if (typeof raw === 'string' && raw.trim()) {
+    try {
+      obj = JSON.parse(raw) as Record<string, unknown>
+    } catch {
+      obj = {}
+    }
+  }
+  return {
+    title: String(obj.title || ''),
+    description: String(obj.description || ''),
+    robotsNoindex: Boolean(obj.robotsNoindex),
+  }
+}
+
+/** Lê o SEO global do portal (campo json global_seo em brand_portals). */
+export async function getPortalGlobalSeo(portalId: string): Promise<PortalGlobalSeo> {
+  try {
+    const rec = (await client.collection('brand_portals').getOne(portalId, {
+      fields: 'global_seo',
+    })) as Record<string, unknown>
+    return parseGlobalSeo(rec?.global_seo)
+  } catch {
+    return {}
+  }
+}
+
+/** Grava o SEO global do portal (título ≤80, descrição ≤200, robots). */
+export async function savePortalGlobalSeo(
+  portalId: string,
+  seo: PortalGlobalSeo,
+): Promise<PortalGlobalSeo> {
+  const payload = {
+    title: (seo.title || '').trim().slice(0, 80),
+    description: (seo.description || '').trim().slice(0, 200),
+    robotsNoindex: Boolean(seo.robotsNoindex),
+  }
+  await client.collection('brand_portals').update(portalId, { global_seo: payload })
+  return payload
 }
