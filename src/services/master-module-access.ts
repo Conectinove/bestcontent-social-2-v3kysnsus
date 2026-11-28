@@ -192,6 +192,8 @@ export interface MasterPlan {
   /** Chaves dos módulos incluídos no plano. */
   modules: string[]
   is_active: boolean
+  /** Preço mensal do plano (dashboard financeiro). 0 = gratuito/não definido. */
+  price: number
   created?: string
   updated?: string
 }
@@ -225,6 +227,7 @@ function mapPlan(rec: any): MasterPlan {
     description: rec.description || '',
     modules,
     is_active: Boolean(rec.is_active),
+    price: typeof rec.price === 'number' ? rec.price : Number(rec.price) || 0,
     created: rec.created,
     updated: rec.updated,
   }
@@ -245,6 +248,7 @@ export async function createMasterPlan(input: {
   description?: string
   modules: string[]
   is_active?: boolean
+  price?: number
 }): Promise<MasterPlan> {
   const userId = pb.authStore.record?.id
   if (!userId) throw new Error('Sessão expirada. Faça login novamente.')
@@ -255,19 +259,28 @@ export async function createMasterPlan(input: {
     description: input.description || '',
     modules: input.modules,
     is_active: input.is_active !== false,
+    price: typeof input.price === 'number' && !isNaN(input.price) ? input.price : 0,
   })
   return mapPlan(created)
 }
 
 export async function updateMasterPlan(
   id: string,
-  input: { name?: string; description?: string; modules?: string[]; is_active?: boolean },
+  input: {
+    name?: string
+    description?: string
+    modules?: string[]
+    is_active?: boolean
+    price?: number
+  },
 ): Promise<MasterPlan> {
   const payload: Record<string, any> = {}
   if (input.name !== undefined) payload.name = input.name.trim()
   if (input.description !== undefined) payload.description = input.description
   if (input.modules !== undefined) payload.modules = input.modules
   if (input.is_active !== undefined) payload.is_active = input.is_active
+  if (input.price !== undefined)
+    payload.price = typeof input.price === 'number' && !isNaN(input.price) ? input.price : 0
   const updated = await pb.collection(PLANS).update(id, payload)
   return mapPlan(updated)
 }
@@ -318,6 +331,66 @@ export async function applyPlanToUser(
     body: { planId, userId: targetUserId },
   })
   return res as ApplyPlanResult
+}
+
+// ---------------------------------------------------------------------------
+// Dashboard financeiro por plano (v0.0.339)
+// ---------------------------------------------------------------------------
+
+export interface PlanFinanceRow {
+  planId: string
+  name: string
+  price: number
+  users: number
+  monthlyRevenue: number
+  isActive: boolean
+}
+
+export interface MasterFinanceSummary {
+  rows: PlanFinanceRow[]
+  totalUsers: number
+  totalMonthlyRevenue: number
+}
+
+/**
+ * Agregação REAL a partir do banco: master_plans (preço) × user_plans
+ * (vínculos do dono). Nenhum dado mockado.
+ */
+export async function fetchMasterFinanceSummary(): Promise<MasterFinanceSummary> {
+  const [plans, links] = await Promise.all([listMasterPlans(), listUserPlanLinks()])
+
+  const byPlan = new Map<string, PlanFinanceRow>()
+  for (const plan of plans) {
+    byPlan.set(plan.id, {
+      planId: plan.id,
+      name: plan.name,
+      price: plan.price,
+      users: 0,
+      monthlyRevenue: 0,
+      isActive: plan.is_active,
+    })
+  }
+  let linked = 0
+  for (const link of links) {
+    const row = byPlan.get(link.plan)
+    if (!row) continue
+    row.users += 1
+    row.monthlyRevenue = round2(row.users * row.price)
+    linked += 1
+  }
+  // Planos sem vínculo nenhum também aparecem (usuários 0).
+  for (const plan of plans) {
+    const row = byPlan.get(plan.id)!
+    row.monthlyRevenue = round2(row.users * row.price)
+  }
+
+  const rows = [...byPlan.values()].sort((a, b) => b.monthlyRevenue - a.monthlyRevenue)
+  const totalMonthlyRevenue = round2(rows.reduce((acc, r) => acc + r.monthlyRevenue, 0))
+  return { rows, totalUsers: linked, totalMonthlyRevenue }
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100
 }
 
 // ---------------------------------------------------------------------------

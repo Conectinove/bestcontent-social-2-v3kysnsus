@@ -29,6 +29,9 @@
  */
 
 // --- 1) Alterações no catálogo de módulos ---------------------------------
+// v0.0.339: além do sino, envia EMAIL para master_module_settings
+// .change_alert_emails (respeitando module_change_notify e nunca notificando
+// o próprio autor). Email INLINE no callback (regra do JSVM).
 
 onRecordAfterCreateSuccess((e) => {
   try {
@@ -41,28 +44,57 @@ onRecordAfterCreateSuccess((e) => {
     if (!e.auth) return e.next()
     if (!ownerId || ownerId === actorId) return e.next()
     let notify = false
+    let alertEmails = []
     try {
       const s = $app.findFirstRecordByFilter('master_module_settings', 'user = {:u}', {
         u: ownerId,
       })
-      notify = s ? s.getBool('module_change_notify') : false
+      if (s) {
+        notify = s.getBool('module_change_notify')
+        const raw = s.get('change_alert_emails')
+        if (raw && raw.length) {
+          for (let j = 0; j < raw.length; j++) {
+            const v = String(raw[j] || '').trim()
+            if (v && v.indexOf('@') > 0) alertEmails.push(v)
+          }
+        }
+      }
     } catch (_) {}
-    if (!notify) return e.next()
     const actorName = e.auth && e.auth.get('name') ? e.auth.get('name') : 'Equipe'
-    const notif = new Record($app.findCollectionByNameOrId('notifications'))
-    notif.set('user', ownerId)
-    notif.set('type', 'module_change')
-    notif.set(
-      'message',
-      'Módulo criado: "' +
+    if (notify) {
+      const notif = new Record($app.findCollectionByNameOrId('notifications'))
+      notif.set('user', ownerId)
+      notif.set('type', 'module_change')
+      notif.set(
+        'message',
+        'Módulo criado: "' +
+          rec.getString('title') +
+          '" foi adicionado ao catálogo por ' +
+          actorName +
+          '.',
+      )
+      notif.set('actor_name', actorName)
+      notif.set('is_read', false)
+      $app.save(notif)
+    }
+    if (alertEmails.length > 0) {
+      const html =
+        '<p style="font-family:Arial,sans-serif;font-size:14px;">O módulo <b>' +
         rec.getString('title') +
-        '" foi adicionado ao catálogo por ' +
+        '</b> foi <b>criado</b> no catálogo por ' +
         actorName +
-        '.',
-    )
-    notif.set('actor_name', actorName)
-    notif.set('is_read', false)
-    $app.save(notif)
+        '.</p><p style="font-family:Arial,sans-serif;font-size:12px;color:#777;">MidiaViva · Controle Global</p>'
+      const message = new MailerMessage({
+        fromMail: $app.settings().meta.senderAddress,
+        fromName: $app.settings().meta.senderName,
+        to: alertEmails.map(function (m) {
+          return { address: m }
+        }),
+        subject: 'MidiaViva · Módulo criado: ' + rec.getString('title'),
+        html: html,
+      })
+      $app.newMailClient().send(message)
+    }
   } catch (err) {
     console.log('master_module_changes: create notify: ' + err)
   } finally {
@@ -90,11 +122,21 @@ onRecordAfterUpdateSuccess((e) => {
     }
     if (!changed) return e.next()
     let notify = false
+    let alertEmails = []
     try {
       const s = $app.findFirstRecordByFilter('master_module_settings', 'user = {:u}', {
         u: ownerId,
       })
-      notify = s ? s.getBool('module_change_notify') : false
+      if (s) {
+        notify = s.getBool('module_change_notify')
+        const raw = s.get('change_alert_emails')
+        if (raw && raw.length) {
+          for (let j = 0; j < raw.length; j++) {
+            const v = String(raw[j] || '').trim()
+            if (v && v.indexOf('@') > 0) alertEmails.push(v)
+          }
+        }
+      }
     } catch (_) {}
     if (!notify) return e.next()
     const origEnabled = rec.original().getBool('enabled')
@@ -120,6 +162,26 @@ onRecordAfterUpdateSuccess((e) => {
     notif.set('actor_name', actorName)
     notif.set('is_read', false)
     $app.save(notif)
+    if (alertEmails.length > 0) {
+      const htmlUpd =
+        '<p style="font-family:Arial,sans-serif;font-size:14px;">O módulo <b>' +
+        rec.getString('title') +
+        '</b> foi <b>' +
+        what +
+        '</b> por ' +
+        actorName +
+        '.</p><p style="font-family:Arial,sans-serif;font-size:12px;color:#777;">MidiaViva · Controle Global</p>'
+      const messageUpd = new MailerMessage({
+        fromMail: $app.settings().meta.senderAddress,
+        fromName: $app.settings().meta.senderName,
+        to: alertEmails.map(function (m) {
+          return { address: m }
+        }),
+        subject: 'MidiaViva · Módulo ' + what + ': ' + rec.getString('title'),
+        html: htmlUpd,
+      })
+      $app.newMailClient().send(messageUpd)
+    }
   } catch (err) {
     console.log('master_module_changes: update notify: ' + err)
   } finally {
@@ -135,11 +197,21 @@ onRecordAfterDeleteSuccess((e) => {
     if (!e.auth) return e.next()
     if (!ownerId || ownerId === actorId) return e.next()
     let notify = false
+    let alertEmails = []
     try {
       const s = $app.findFirstRecordByFilter('master_module_settings', 'user = {:u}', {
         u: ownerId,
       })
-      notify = s ? s.getBool('module_change_notify') : false
+      if (s) {
+        notify = s.getBool('module_change_notify')
+        const raw = s.get('change_alert_emails')
+        if (raw && raw.length) {
+          for (let j = 0; j < raw.length; j++) {
+            const v = String(raw[j] || '').trim()
+            if (v && v.indexOf('@') > 0) alertEmails.push(v)
+          }
+        }
+      }
     } catch (_) {}
     if (!notify) return e.next()
     const actorName = e.auth && e.auth.get('name') ? e.auth.get('name') : 'Equipe'
@@ -157,6 +229,24 @@ onRecordAfterDeleteSuccess((e) => {
     notif.set('actor_name', actorName)
     notif.set('is_read', false)
     $app.save(notif)
+    if (alertEmails.length > 0) {
+      const htmlDel =
+        '<p style="font-family:Arial,sans-serif;font-size:14px;">O módulo <b>' +
+        rec.getString('title') +
+        '</b> foi <b>excluído</b> do catálogo por ' +
+        actorName +
+        '.</p><p style="font-family:Arial,sans-serif;font-size:12px;color:#777;">MidiaViva · Controle Global</p>'
+      const messageDel = new MailerMessage({
+        fromMail: $app.settings().meta.senderAddress,
+        fromName: $app.settings().meta.senderName,
+        to: alertEmails.map(function (m) {
+          return { address: m }
+        }),
+        subject: 'MidiaViva · Módulo excluído: ' + rec.getString('title'),
+        html: htmlDel,
+      })
+      $app.newMailClient().send(messageDel)
+    }
   } catch (err) {
     console.log('master_module_changes: delete notify: ' + err)
   } finally {
@@ -179,11 +269,21 @@ onRecordAfterCreateSuccess((e) => {
     const actorId = e.auth && e.auth.id ? e.auth.id : ''
     if (!ownerId || ownerId === actorId) return e.next()
     let notify = false
+    let alertEmails = []
     try {
       const s = $app.findFirstRecordByFilter('master_module_settings', 'user = {:u}', {
         u: ownerId,
       })
-      notify = s ? s.getBool('module_change_notify') : false
+      if (s) {
+        notify = s.getBool('module_change_notify')
+        const raw = s.get('change_alert_emails')
+        if (raw && raw.length) {
+          for (let j = 0; j < raw.length; j++) {
+            const v = String(raw[j] || '').trim()
+            if (v && v.indexOf('@') > 0) alertEmails.push(v)
+          }
+        }
+      }
     } catch (_) {}
     if (!notify) return e.next()
     let targetName = ''
@@ -212,6 +312,28 @@ onRecordAfterCreateSuccess((e) => {
     notif.set('actor_name', actorName)
     notif.set('is_read', false)
     $app.save(notif)
+    if (alertEmails.length > 0) {
+      const htmlPerm =
+        '<p style="font-family:Arial,sans-serif;font-size:14px;">Acesso <b>' +
+        what +
+        '</b> para ' +
+        (targetName || 'um usuário') +
+        ' no módulo <b>' +
+        perm.getString('module_key') +
+        '</b>, por ' +
+        actorName +
+        '.</p><p style="font-family:Arial,sans-serif;font-size:12px;color:#777;">MidiaViva · Controle Global</p>'
+      const messagePerm = new MailerMessage({
+        fromMail: $app.settings().meta.senderAddress,
+        fromName: $app.settings().meta.senderName,
+        to: alertEmails.map(function (m) {
+          return { address: m }
+        }),
+        subject: 'MidiaViva · Permissão de módulo alterada',
+        html: htmlPerm,
+      })
+      $app.newMailClient().send(messagePerm)
+    }
   } catch (err) {
     console.log('master_module_changes: perm create notify: ' + err)
   } finally {
@@ -226,11 +348,21 @@ onRecordAfterDeleteSuccess((e) => {
     const actorId = e.auth && e.auth.id ? e.auth.id : ''
     if (!ownerId || ownerId === actorId) return e.next()
     let notify = false
+    let alertEmails = []
     try {
       const s = $app.findFirstRecordByFilter('master_module_settings', 'user = {:u}', {
         u: ownerId,
       })
-      notify = s ? s.getBool('module_change_notify') : false
+      if (s) {
+        notify = s.getBool('module_change_notify')
+        const raw = s.get('change_alert_emails')
+        if (raw && raw.length) {
+          for (let j = 0; j < raw.length; j++) {
+            const v = String(raw[j] || '').trim()
+            if (v && v.indexOf('@') > 0) alertEmails.push(v)
+          }
+        }
+      }
     } catch (_) {}
     if (!notify) return e.next()
     let targetName = ''
@@ -255,6 +387,26 @@ onRecordAfterDeleteSuccess((e) => {
     notif.set('actor_name', actorName)
     notif.set('is_read', false)
     $app.save(notif)
+    if (alertEmails.length > 0) {
+      const htmlPermDel =
+        '<p style="font-family:Arial,sans-serif;font-size:14px;">Permissão individual de ' +
+        (targetName || 'um usuário') +
+        ' <b>removida</b> no módulo <b>' +
+        perm.getString('module_key') +
+        '</b> (volta ao estado global), por ' +
+        actorName +
+        '.</p><p style="font-family:Arial,sans-serif;font-size:12px;color:#777;">MidiaViva · Controle Global</p>'
+      const messagePermDel = new MailerMessage({
+        fromMail: $app.settings().meta.senderAddress,
+        fromName: $app.settings().meta.senderName,
+        to: alertEmails.map(function (m) {
+          return { address: m }
+        }),
+        subject: 'MidiaViva · Permissão de módulo removida',
+        html: htmlPermDel,
+      })
+      $app.newMailClient().send(messagePermDel)
+    }
   } catch (err) {
     console.log('master_module_changes: perm delete notify: ' + err)
   } finally {

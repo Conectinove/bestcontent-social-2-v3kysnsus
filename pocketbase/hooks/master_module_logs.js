@@ -258,15 +258,26 @@ routerAdd('POST', '/backend/v1/master/plan/apply', (e) => {
   $app.save(applyLog)
 
   // Notificação de mudança de plano (sino do dono/master). INLINE no callback
-  // (regra do JSVM); não notifica o próprio autor da ação.
+  // (regra do JSVM); não notifica o próprio autor da ação. v0.0.339: também
+  // envia EMAIL (change_alert_emails + plan_change_notify).
   try {
     if (targetUserId !== userId) {
       let planNotify = false
+      let planAlertEmails = []
       try {
         const s = $app.findFirstRecordByFilter('master_module_settings', 'user = {:u}', {
           u: userId,
         })
-        planNotify = s ? s.getBool('plan_change_notify') : false
+        if (s) {
+          planNotify = s.getBool('plan_change_notify')
+          const raw = s.get('change_alert_emails')
+          if (raw && raw.length) {
+            for (let j = 0; j < raw.length; j++) {
+              const v = String(raw[j] || '').trim()
+              if (v && v.indexOf('@') > 0) planAlertEmails.push(v)
+            }
+          }
+        }
       } catch (_) {}
       if (planNotify) {
         const targetName = target.getString('name') || target.getString('email')
@@ -288,6 +299,32 @@ routerAdd('POST', '/backend/v1/master/plan/apply', (e) => {
         notif.set('actor_name', e.auth && e.auth.get('name') ? e.auth.get('name') : 'Equipe')
         notif.set('is_read', false)
         $app.save(notif)
+      }
+      if (planAlertEmails.length > 0) {
+        const targetNameMail = target.getString('name') || target.getString('email')
+        const actorName = e.auth && e.auth.get('name') ? e.auth.get('name') : 'Equipe'
+        const htmlPlan =
+          '<p style="font-family:Arial,sans-serif;font-size:14px;">O plano <b>' +
+          plan.getString('name') +
+          '</b> foi <b>aplicado</b> a ' +
+          (targetNameMail || 'um usuário') +
+          ' por ' +
+          actorName +
+          ' (' +
+          created +
+          ' módulo(s) criado(s), ' +
+          removed +
+          ' removido(s)).</p><p style="font-family:Arial,sans-serif;font-size:12px;color:#777;">MidiaViva · Controle Global</p>'
+        const messagePlan = new MailerMessage({
+          fromMail: $app.settings().meta.senderAddress,
+          fromName: $app.settings().meta.senderName,
+          to: planAlertEmails.map(function (m) {
+            return { address: m }
+          }),
+          subject: 'MidiaViva · Plano aplicado: ' + plan.getString('name'),
+          html: htmlPlan,
+        })
+        $app.newMailClient().send(messagePlan)
       }
     }
   } catch (err) {
