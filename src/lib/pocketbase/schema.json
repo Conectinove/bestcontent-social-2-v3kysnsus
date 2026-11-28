@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T19:20:06.551Z",
+  "generatedAt": "2026-11-28T19:42:33.608Z",
   "collections": [
     {
       "name": "users",
@@ -7270,6 +7270,36 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "module_change_notify",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "plan_change_notify",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "meta_pixel_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "gtm_container_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "hotjar_site_id",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": ["CREATE UNIQUE INDEX idx_mms_user ON master_module_settings (user)"]

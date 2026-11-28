@@ -1,6 +1,7 @@
-// Serviço de rastreamento/integrações do Controle Global (0.0.334).
+// Serviço de rastreamento/integrações do Controle Global (0.0.336).
 // Eventos de uso de módulos (master_module_usage), configurações do master
-// (master_module_settings) e integração com analytics externa.
+// (master_module_settings: toggles de notificação + analytics externas) e
+// relatórios agregados (por módulo e por cliente/usuário, com CSV com BOM).
 import { pb } from '@/lib/pocketbase/client'
 
 export interface MasterModuleUsage {
@@ -17,10 +18,43 @@ export interface MasterModuleSettings {
   id?: string
   user?: string
   module_access_notify?: boolean
+  module_change_notify?: boolean
+  plan_change_notify?: boolean
   ga_measurement_id?: string
+  meta_pixel_id?: string
+  gtm_container_id?: string
+  hotjar_site_id?: string
   created?: string
   updated?: string
 }
+
+/** Ferramentas de analytics externas por ID (sem OAuth, padrão aceito). */
+export const EXTERNAL_ANALYTICS_TOOLS = [
+  {
+    key: 'ga_measurement_id',
+    label: 'Google Analytics 4',
+    placeholder: 'G-XXXXXXXXXX',
+    hint: 'Measurement ID do GA4 (gtag.js).',
+  },
+  {
+    key: 'meta_pixel_id',
+    label: 'Meta Pixel (Facebook/Instagram)',
+    placeholder: '1234567890123456',
+    hint: 'ID do Pixel da Meta (fbevents.js).',
+  },
+  {
+    key: 'gtm_container_id',
+    label: 'Google Tag Manager',
+    placeholder: 'GTM-XXXXXXX',
+    hint: 'ID do contêiner do GTM (gtm.js).',
+  },
+  {
+    key: 'hotjar_site_id',
+    label: 'Hotjar',
+    placeholder: '1234567',
+    hint: 'Site ID do Hotjar (hj tracking).',
+  },
+] as const
 
 const SETTINGS_COLLECTION = 'master_module_settings'
 const USAGE_COLLECTION = 'master_module_usage'
@@ -64,7 +98,7 @@ export async function trackModuleAccessBatch(moduleKeys: string[], action = 'ope
 /** Lê (ou auto-semeia) as configurações do master: notify + analytics externa. */
 export async function getMasterModuleSettings(): Promise<MasterModuleSettings> {
   const userId = pb.authStore.record?.id
-  if (!userId) return { module_access_notify: false, ga_measurement_id: '' }
+  if (!userId) return { module_access_notify: false }
   try {
     const existing = await pb
       .collection(SETTINGS_COLLECTION)
@@ -74,11 +108,16 @@ export async function getMasterModuleSettings(): Promise<MasterModuleSettings> {
     return await pb.collection(SETTINGS_COLLECTION).create({
       user: userId,
       module_access_notify: false,
+      module_change_notify: true,
+      plan_change_notify: true,
       ga_measurement_id: '',
+      meta_pixel_id: '',
+      gtm_container_id: '',
+      hotjar_site_id: '',
     })
   } catch (err) {
     console.warn('[MasterModuleSettings] Erro ao ler/semear:', err)
-    return { module_access_notify: false, ga_measurement_id: '' }
+    return { module_access_notify: false }
   }
 }
 
@@ -90,7 +129,12 @@ export async function saveMasterModuleSettings(
   const payload = {
     user: userId,
     module_access_notify: data.module_access_notify ?? current.module_access_notify ?? false,
+    module_change_notify: data.module_change_notify ?? current.module_change_notify ?? true,
+    plan_change_notify: data.plan_change_notify ?? current.plan_change_notify ?? true,
     ga_measurement_id: data.ga_measurement_id ?? current.ga_measurement_id ?? '',
+    meta_pixel_id: data.meta_pixel_id ?? current.meta_pixel_id ?? '',
+    gtm_container_id: data.gtm_container_id ?? current.gtm_container_id ?? '',
+    hotjar_site_id: data.hotjar_site_id ?? current.hotjar_site_id ?? '',
   }
   if (current.id) {
     return pb.collection(SETTINGS_COLLECTION).update(current.id, payload)
@@ -99,26 +143,85 @@ export async function saveMasterModuleSettings(
 }
 
 /**
- * Integração com analytics externa: carrega o gtag.js do Google na página
- * quando existe um Measurement ID configurado (configuração do master).
+ * Integrações com analytics externas por ID (sem OAuth). Carrega o snippet
+ * de cada ferramenta configurada (configuração do master em
+ * master_module_settings): GA4 (gtag.js), Meta Pixel (fbevents.js), GTM
+ * (gtm.js) e Hotjar (hj tracking).
  */
-export function loadExternalAnalytics(measurementId?: string | null): void {
-  if (!measurementId) return
-  const w = window as unknown as { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void }
-  if (w.gtag) return // já carregado
+export function loadExternalAnalytics(settings?: Partial<MasterModuleSettings> | null): void {
+  if (!settings) return
   try {
-    const script = document.createElement('script')
-    script.async = true
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`
-    document.head.appendChild(script)
-    w.dataLayer = w.dataLayer || []
-    w.gtag = function gtag(...args: unknown[]) {
-      w.dataLayer!.push(args)
+    const ga = (settings.ga_measurement_id || '').trim()
+    if (ga) {
+      const w = window as unknown as { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void }
+      if (!w.gtag) {
+        const script = document.createElement('script')
+        script.async = true
+        script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga)}`
+        document.head.appendChild(script)
+        w.dataLayer = w.dataLayer || []
+        w.gtag = function gtag(...args: unknown[]) {
+          w.dataLayer!.push(args)
+        }
+        w.gtag('js', new Date())
+      }
+      w.gtag!('config', ga)
     }
-    w.gtag('js', new Date())
-    w.gtag('config', measurementId)
+
+    const pixel = (settings.meta_pixel_id || '').trim()
+    if (pixel) {
+      const w = window as unknown as {
+        fbq?: ((...args: unknown[]) => void) & { queue?: unknown[] }
+      }
+      if (!w.fbq) {
+        const script = document.createElement('script')
+        script.async = true
+        script.src = 'https://connect.facebook.net/en_US/fbevents.js'
+        document.head.appendChild(script)
+        const queue: unknown[][] = []
+        const fbq = function fbq(...args: unknown[]) {
+          queue.push(args)
+        } as ((...args: unknown[]) => void) & { queue?: unknown[][] }
+        fbq.queue = queue
+        w.fbq = fbq as typeof w.fbq
+        w.fbq!('init', pixel)
+        w.fbq!('track', 'PageView')
+      }
+    }
+
+    const gtm = (settings.gtm_container_id || '').trim()
+    if (gtm) {
+      const w = window as unknown as { dataLayer?: unknown[] }
+      if (!(w.dataLayer && w.dataLayer.some((e) => e === 'gtm.start'))) {
+        w.dataLayer = w.dataLayer || []
+        w.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' })
+        const script = document.createElement('script')
+        script.async = true
+        script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtm)}`
+        document.head.appendChild(script)
+      }
+    }
+
+    const hotjar = (settings.hotjar_site_id || '').trim()
+    if (hotjar) {
+      const w = window as unknown as {
+        hj?: ((...args: unknown[]) => void) & { q?: unknown[][] }
+        _hjSettings?: { hjid: string; hjsv: number }
+      }
+      if (!w.hj) {
+        const hj = function hj(...args: unknown[]) {
+          ;(hj.q = hj.q || []).push(args)
+        } as ((...args: unknown[]) => void) & { q?: unknown[][] }
+        w.hj = hj
+        w._hjSettings = { hjid: hotjar, hjsv: 6 }
+        const script = document.createElement('script')
+        script.async = true
+        script.src = 'https://static.hotjar.com/c/hotjar-' + hotjar + '.js?sv=6'
+        document.head.appendChild(script)
+      }
+    }
   } catch (err) {
-    console.warn('[ExternalAnalytics] Falha ao carregar gtag:', err)
+    console.warn('[ExternalAnalytics] Falha ao carregar snippets:', err)
   }
 }
 
@@ -145,18 +248,46 @@ export function aggregateModuleUsage(events: MasterModuleUsage[]) {
   return Array.from(byModule.values()).sort((a, b) => b.total - a.total)
 }
 
-/** Exporta uma lista de acessos em CSV (precedente: members-csv). */
-export function exportUsageCsv(
-  rows: Array<{ usuario: string; email?: string; modulo: string; acao: string; data: string }>,
-  filename = 'relatorio-uso-modulos.csv',
-): void {
-  const header = 'Usuario,Email,Modulo,Acao,Data\n'
+/** Agrupa eventos de uso por CLIENTE/USUÁRIO: quais módulos e quantos acessos. */
+export function aggregateClientUsage(events: MasterModuleUsage[]) {
+  const byUser = new Map<
+    string,
+    {
+      user: string
+      name: string
+      email: string
+      total: number
+      modules: Map<string, number>
+      last: string
+    }
+  >()
+  for (const ev of events) {
+    const uid = ev.expand?.user?.id || ev.user || '(sem usuário)'
+    const entry = byUser.get(uid) || {
+      user: uid,
+      name: ev.expand?.user?.name || ev.actor_name || '',
+      email: ev.expand?.user?.email || '',
+      total: 0,
+      modules: new Map<string, number>(),
+      last: '',
+    }
+    if (!entry.name && (ev.expand?.user?.name || ev.actor_name)) {
+      entry.name = ev.expand?.user?.name || ev.actor_name || ''
+    }
+    if (!entry.email && ev.expand?.user?.email) entry.email = ev.expand.user.email
+    entry.total += 1
+    const key = ev.module_key || '(sem módulo)'
+    entry.modules.set(key, (entry.modules.get(key) || 0) + 1)
+    if (ev.created && ev.created > entry.last) entry.last = ev.created
+    byUser.set(uid, entry)
+  }
+  return Array.from(byUser.values()).sort((a, b) => b.total - a.total)
+}
+
+/** Exporta uma lista de acessos em CSV com BOM (precedente: members-csv). */
+function downloadCsv(header: string, rows: string[][], filename: string): void {
   const body = rows
-    .map((r) =>
-      [r.usuario, r.email || '', r.modulo, r.acao, r.data]
-        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
-        .join(','),
-    )
+    .map((row) => row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
     .join('\n')
   const blob = new Blob(['\ufeff' + header + body], { type: 'text/csv;charset=utf-8;' })
   const link = document.createElement('a')
@@ -164,4 +295,16 @@ export function exportUsageCsv(
   link.download = filename
   link.click()
   URL.revokeObjectURL(link.href)
+}
+
+/** CSV do relatório por cliente/usuário (um módulo por linha, com total). */
+export function exportClientUsageCsv(
+  rows: Array<{ usuario: string; email?: string; modulo: string; acessos: number; ultimo: string }>,
+  filename = 'relatorio-uso-por-cliente.csv',
+): void {
+  downloadCsv(
+    'Usuario,Email,Modulo,Acessos,Ultimo acesso\n',
+    rows.map((r) => [r.usuario, r.email || '', r.modulo, String(r.acessos), r.ultimo]),
+    filename,
+  )
 }

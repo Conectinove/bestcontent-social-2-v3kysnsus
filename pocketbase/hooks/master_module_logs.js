@@ -9,7 +9,8 @@
 // - POST /backend/v1/master/plan/apply: vincula um usuário a um plano e
 //   copia o conjunto de módulos do plano para o catálogo do usuário
 //   (cria/remove records em master_modules do ALVO). Escrita pelo dono do
-//   plano (usuário master) autenticado.
+//   plano (usuário master) autenticado. Também cria a notificação de plano
+//   (type 'plan_change') para o dono — v0.0.336.
 // =========================================================================
 
 onRecordAfterCreateSuccess((e) => {
@@ -159,30 +160,13 @@ routerAdd('POST', '/backend/v1/master/plan/apply', (e) => {
   let removed = 0
   const errors = []
 
-  // 1. Remove módulos que o plano não inclui.
+  // 1. Remove módulos que o plano não inclui. O log individual fica por conta
+  // do hook onRecordAfterDeleteSuccess em master_modules (dispara também em
+  // $app.delete feito aqui, com e.auth = o master da rota).
   for (let i = 0; i < existing.length; i++) {
     const rec = existing[i]
     if (planKeys.indexOf(rec.getString('key')) === -1) {
       try {
-        // Log antes de excluir (o record some do hook, mas owner precisa ser
-        // capturado: grava um log manual com action 'desativar').
-        const remLog = new Record($app.findCollectionByNameOrId('master_module_logs'))
-        remLog.set('owner', targetUserId)
-        remLog.set('module', rec.id)
-        remLog.set('module_title', rec.getString('title'))
-        remLog.set('module_key', rec.getString('key'))
-        remLog.set('action', 'excluir')
-        remLog.set(
-          'details',
-          'Módulo "' +
-            rec.getString('title') +
-            '" removido pela aplicação do plano "' +
-            plan.getString('name') +
-            '".',
-        )
-        if (e.auth && e.auth.id) remLog.set('by', e.auth.id)
-        remLog.set('by_name', e.auth && e.auth.get('name') ? e.auth.get('name') : '')
-        $app.save(remLog)
         $app.delete(rec)
         removed += 1
       } catch (err) {
@@ -204,12 +188,13 @@ routerAdd('POST', '/backend/v1/master/plan/apply', (e) => {
     record.set('category', 'sistema')
     // Copia os campos do módulo do CATÁLOGO DO DONO (título, descrição, etc.),
     // para o módulo aplicar-se com o mesmo conteúdo que o master configurou.
+    let srcSortOrder = 0
     try {
       const srcRec = $app.findFirstRecordByFilter('master_modules', 'user = {:o} && key = {:k}', {
         o: userId,
         k: key,
       })
-      var srcSortOrder = srcRec.getInt('sort_order')
+      srcSortOrder = srcRec.getInt('sort_order')
       record.set('title', srcRec.getString('title'))
       record.set('description', srcRec.getString('description'))
       record.set('badge', srcRec.getString('badge'))
@@ -271,6 +256,43 @@ routerAdd('POST', '/backend/v1/master/plan/apply', (e) => {
   if (e.auth && e.auth.id) applyLog.set('by', e.auth.id)
   applyLog.set('by_name', e.auth && e.auth.get('name') ? e.auth.get('name') : '')
   $app.save(applyLog)
+
+  // Notificação de mudança de plano (sino do dono/master). INLINE no callback
+  // (regra do JSVM); não notifica o próprio autor da ação.
+  try {
+    if (targetUserId !== userId) {
+      let planNotify = false
+      try {
+        const s = $app.findFirstRecordByFilter('master_module_settings', 'user = {:u}', {
+          u: userId,
+        })
+        planNotify = s ? s.getBool('plan_change_notify') : false
+      } catch (_) {}
+      if (planNotify) {
+        const targetName = target.getString('name') || target.getString('email')
+        const notif = new Record($app.findCollectionByNameOrId('notifications'))
+        notif.set('user', userId)
+        notif.set('type', 'plan_change')
+        notif.set(
+          'message',
+          'Plano aplicado: "' +
+            plan.getString('name') +
+            '" atribuído a ' +
+            (targetName || 'um usuário') +
+            ' (' +
+            created +
+            ' módulo(s) criado(s), ' +
+            removed +
+            ' removido(s)).',
+        )
+        notif.set('actor_name', e.auth && e.auth.get('name') ? e.auth.get('name') : 'Equipe')
+        notif.set('is_read', false)
+        $app.save(notif)
+      }
+    }
+  } catch (err) {
+    console.log('master_module_logs: plan notify: ' + err)
+  }
 
   return e.json(200, {
     success: true,
