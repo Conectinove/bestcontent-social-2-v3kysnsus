@@ -28,9 +28,7 @@ export function useCoursesCatalogAdmin() {
   const mounted = useRef(true)
   useEffect(() => () => void (mounted.current = false), [])
 
-  const isAdmin = Boolean(
-    user && (user.role === 'admin' || (user as Record<string, unknown>).isAdmin === true),
-  )
+  const isAdmin = Boolean(user && user.role === 'admin')
 
   const load = useCallback(async () => {
     if (!user?.id) {
