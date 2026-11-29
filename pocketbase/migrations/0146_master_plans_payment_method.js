@@ -2,21 +2,22 @@
 /**
  * Migration 0146 — completa os valores do select master_plans.payment_method.
  *
- * A 0145 criou o campo mas, no apply, só o valor do construtor persistiu
- * (push em field obtido por iteração/getByName não alcança o field real).
- * Aqui usamos o único padrão que comprovadamente persiste select values:
- * removeByName + fields.add(new Field({...values completos})) — igual a
- * 0109 (users.role) e ao construtor da própria 0145 (persistiu ['pix']).
+ * A 0145 criou o campo select mas o construtor genérico new Field({type:
+ * 'select', values:[...]}) persistiu só o PRIMEIRO valor (['pix']) — varrido
+ * em db_describe_object após o apply. O padrão COMPROVADO no projeto é o
+ * construtor TIPADO SelectField com values inline (0115: users.org_role
+ * persistiu os 4 valores no vivo). Usamos removeByName + fields.add(new
+ * SelectField({...})) para reconstruir o campo com a lista completa.
  *
- * Não há dados a preservar: o campo acabou de ser criado e ninguém preencheu
- * payment_method ainda (select com 1 valor não permite os demais).
+ * Sem dados a preservar: com só 'pix' no select, nenhum registro pôde gravar
+ * as demais formas de pagamento.
  *
- * Idempotente: só reconstrói quando falta algum valor.
+ * Idempotente: se todos os valores já existem, não altera nada (replay safe).
  */
 migrate(
   (app) => {
-    const plans = app.findCollectionByNameOrId('master_plans')
     const wanted = ['pix', 'cartao', 'boleto', 'transferencia', 'dinheiro', 'outro']
+    const plans = app.findCollectionByNameOrId('master_plans')
     let field = null
     for (const f of plans.fields) {
       if (f.name === 'payment_method' && f.type === 'select') field = f
@@ -29,12 +30,11 @@ migrate(
     if (!missing) return
     plans.fields.removeByName('payment_method')
     plans.fields.add(
-      new Field({
+      new SelectField({
         name: 'payment_method',
-        type: 'select',
         required: false,
         maxSelect: 1,
-        values: wanted.slice(),
+        values: ['pix', 'cartao', 'boleto', 'transferencia', 'dinheiro', 'outro'],
       }),
     )
     app.save(plans)
