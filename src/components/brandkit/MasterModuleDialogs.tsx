@@ -336,7 +336,8 @@ export function ModuleDeleteDialog({
   onDeleted,
   onOpenChange,
 }: {
-  module: MasterModule | null
+  /** MasterModule OU MasterModuleWithContent — só id/title são usados aqui. */
+  module: { id: string; title: string } | null
   onDeleted: () => void
   onOpenChange: (open: boolean) => void
 }) {

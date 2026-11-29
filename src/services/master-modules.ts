@@ -8,6 +8,8 @@ import { pb } from '@/lib/pocketbase/client'
 
 export type MasterModuleCategory = 'criacao' | 'negocio' | 'engajamento' | 'sistema'
 
+export type MasterModuleContentType = '' | 'embed' | 'html' | 'json'
+
 export interface MasterModule {
   id: string
   user: string
@@ -19,6 +21,9 @@ export interface MasterModule {
   category: MasterModuleCategory
   enabled: boolean
   sort_order: number
+  /** Conteúdo importado (0152): tipo + payload bruto. Vazio = módulo clássico. */
+  content_type?: MasterModuleContentType
+  content?: string
   created?: string
   updated?: string
 }
@@ -32,6 +37,8 @@ export interface MasterModuleInput {
   category: MasterModuleCategory
   enabled?: boolean
   sort_order?: number
+  content_type?: MasterModuleContentType
+  content?: string
 }
 
 const COLLECTION = 'master_modules'
@@ -218,6 +225,8 @@ function mapRecord(rec: any): MasterModule {
     category: (rec.category || 'sistema') as MasterModuleCategory,
     enabled: Boolean(rec.enabled),
     sort_order: typeof rec.sort_order === 'number' ? rec.sort_order : 999,
+    content_type: rec.content_type || undefined,
+    content: rec.content || '',
     created: rec.created,
     updated: rec.updated,
   }
@@ -285,6 +294,7 @@ export async function createMasterModule(input: MasterModuleInput): Promise<Mast
     category: input.category,
     enabled: input.enabled !== false,
     sort_order: typeof input.sort_order === 'number' ? input.sort_order : 999,
+    ...(input as { content_type?: string; content?: string }),
   })
   return mapRecord(created)
 }
@@ -302,6 +312,8 @@ export async function updateMasterModule(
   if (input.category !== undefined) payload.category = input.category
   if (input.enabled !== undefined) payload.enabled = input.enabled
   if (input.sort_order !== undefined) payload.sort_order = input.sort_order
+  if (input.content_type !== undefined) payload.content_type = input.content_type
+  if (input.content !== undefined) payload.content = input.content
 
   const updated = await pb.collection(COLLECTION).update(id, payload)
   return mapRecord(updated)

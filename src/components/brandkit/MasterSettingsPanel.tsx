@@ -48,6 +48,8 @@ import { MasterPlansManager } from '@/components/brandkit/MasterPlanDialogs'
 import { MasterModuleUsageDashboard } from '@/components/brandkit/MasterModuleUsageDashboard'
 import { MasterModuleNotifySettings } from '@/components/brandkit/MasterModuleNotifySettings'
 import { MasterFinanceDialog } from '@/components/brandkit/MasterFinanceDialog'
+import { CreatedPagesSection } from '@/components/master/CreatedPagesSection'
+import type { MasterModuleWithContent } from '@/services/master-module-content'
 import {
   trackModuleAccess,
   loadExternalAnalytics,
@@ -94,7 +96,7 @@ const FEATURE_ICONS: Record<string, typeof Sparkles> = {
 }
 
 export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
-  const [modules, setModules] = useState<MasterModule[]>([])
+  const [modules, setModules] = useState<MasterModuleWithContent[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [togglingId, setTogglingId] = useState<string | null>(null)
@@ -342,6 +344,9 @@ export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
           </Button>
         </div>
       )}
+
+      {/* Páginas criadas com conteúdo importado (embed/html/json) — 0152 */}
+      <CreatedPagesSection modules={modules} onChanged={load} />
 
       {/* Lista de módulos agrupados por categoria */}
       <div className="space-y-6">

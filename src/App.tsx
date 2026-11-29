@@ -61,6 +61,7 @@ import BrandPortalPage from './pages/BrandPortalPage'
 import OrgInviteAcceptPage from './pages/OrgInviteAcceptPage'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage'
 import AdminRoute from './components/navigation/AdminRoute'
+import MasterModulePage from './components/master/MasterModulePage'
 
 // QueryClient único na raiz: painéis que usam react-query (ex. painel de
 // membros/permissões da organização) são montados em rotas distintas
@@ -158,6 +159,8 @@ const App = () => (
                   <Route path="/app/discover" element={<Discover />} />
                   <Route path="/app/explorar" element={<Discover />} />
                   <Route path="/app/inspiracao" element={<Discover />} />
+                  {/* Página NATIVA de um módulo criado com conteúdo (embed/html/json) */}
+                  <Route path="/app/module/:key" element={<MasterModulePage />} />
                   <Route path="/app/settings" element={<Settings />} />
                   <Route path="/app/indicar" element={<ReferralPage />} />
                   <Route path="/app/subscription" element={<Subscription />} />
