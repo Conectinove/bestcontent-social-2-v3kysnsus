@@ -1,0 +1,495 @@
+import { useMemo, useState } from 'react'
+import {
+  Copy,
+  Eye,
+  EyeOff,
+  GripVertical,
+  Loader2,
+  Pencil,
+  Plus,
+  Search,
+  Star,
+  Trash2,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Badge } from '@/components/ui/badge'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { Card } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { useToast } from '@/hooks/use-toast'
+import { cn } from '@/lib/utils'
+import { useCoursesCatalogAdmin } from '@/hooks/useCoursesCatalogAdmin'
+import {
+  COURSE_CATEGORIES,
+  slugify,
+  type CtLabsCourse,
+  type CtLabsCourseCategory,
+} from '@/services/ctlabs-courses'
+
+interface CourseForm {
+  id: string | null
+  title: string
+  slug: string
+  description: string
+  category: CtLabsCourseCategory | ''
+  thumb_url: string
+  featured: boolean
+  is_published: boolean
+}
+
+const emptyForm = (): CourseForm => ({
+  id: null,
+  title: '',
+  slug: '',
+  description: '',
+  category: 'geral',
+  thumb_url: '',
+  featured: false,
+  is_published: false,
+})
+
+/**
+ * CatalogCursosPanel — aba "Catálogo" do editor avançado do Ctlabs.
+ * Lista os cursos do hub com CRUD completo, toggles inline, duplicar, excluir
+ * com confirmação e reordenar (↑/↓ persistindo sort_order).
+ */
+export function CatalogCursosPanel() {
+  const { courses, loading, isAdmin, busyId, create, update, duplicate, remove, reorder } =
+    useCoursesCatalogAdmin()
+  const { toast } = useToast()
+  const [search, setSearch] = useState('')
+  const [catFilter, setCatFilter] = useState<string>('all')
+  const [editing, setEditing] = useState<CourseForm | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState<CtLabsCourse | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [reordering, setReordering] = useState(false)
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return courses.filter((c) => {
+      if (catFilter !== 'all' && c.category !== catFilter) return false
+      if (!q) return true
+      return (
+        c.title.toLowerCase().includes(q) ||
+        c.slug.toLowerCase().includes(q) ||
+        c.description.toLowerCase().includes(q)
+      )
+    })
+  }, [courses, search, catFilter])
+
+  const openNew = () => setEditing({ ...emptyForm() })
+  const openEdit = (course: CtLabsCourse) =>
+    setEditing({
+      id: course.id,
+      title: course.title,
+      slug: course.slug,
+      description: course.description,
+      category: course.category,
+      thumb_url: course.thumb_url,
+      featured: course.featured,
+      is_published: course.is_published,
+    })
+
+  const handleSave = async () => {
+    if (!editing) return
+    if (!editing.title.trim()) {
+      toast({ variant: 'destructive', title: 'Informe o título do curso.' })
+      return
+    }
+    setSaving(true)
+    const payload = {
+      title: editing.title,
+      slug: (editing.slug || slugify(editing.title)).trim(),
+      description: editing.description,
+      category: editing.category,
+      thumb_url: editing.thumb_url,
+      featured: editing.featured,
+      is_published: editing.is_published,
+    }
+    if (editing.id) {
+      await update(editing.id, payload)
+    } else {
+      await create(payload)
+    }
+    setSaving(false)
+    setEditing(null)
+  }
+
+  const handleTogglePublished = async (course: CtLabsCourse) => {
+    await update(course.id, { is_published: !course.is_published })
+  }
+  const handleToggleFeatured = async (course: CtLabsCourse) => {
+    await update(course.id, { featured: !course.featured })
+  }
+
+  const handleDuplicate = async (course: CtLabsCourse) => {
+    await duplicate(course)
+  }
+
+  const handleDelete = async () => {
+    if (!confirmDelete) return
+    setDeleting(true)
+    await remove(confirmDelete)
+    setDeleting(false)
+    setConfirmDelete(null)
+  }
+
+  /** Reordenar: move o curso em filtered e persiste a ordem resultante. */
+  const move = async (course: CtLabsCourse, dir: -1 | 1) => {
+    if (reordering) return
+    const list = filtered
+    const idx = list.findIndex((c) => c.id === course.id)
+    const target = idx + dir
+    if (idx < 0 || target < 0 || target >= list.length) return
+    const next = [...list]
+    const [moved] = next.splice(idx, 1)
+    next.splice(target, 0, moved)
+    setReordering(true)
+    await reorder(next.map((c) => c.id))
+    setReordering(false)
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="py-10 text-center text-sm text-muted-foreground">
+        Apenas administradores podem gerenciar o catálogo de cursos.
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Barra de ações: busca + filtro de categoria + inserir */}
+      <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar por título, slug ou descrição…"
+            className="pl-8"
+            aria-label="Buscar cursos no catálogo"
+          />
+        </div>
+        <Select value={catFilter} onValueChange={setCatFilter}>
+          <SelectTrigger className="w-full sm:w-44" aria-label="Filtrar por categoria">
+            <SelectValue placeholder="Categoria" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas as categorias</SelectItem>
+            {COURSE_CATEGORIES.map((c) => (
+              <SelectItem key={c.value} value={c.value}>
+                {c.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button onClick={openNew} size="sm" className="shrink-0">
+          <Plus className="w-4 h-4 mr-1" /> Inserir
+        </Button>
+      </div>
+
+      {/* Lista de cursos */}
+      {loading ? (
+        <div className="flex items-center justify-center py-10 text-muted-foreground text-sm">
+          <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Carregando catálogo…
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="py-10 text-center text-sm text-muted-foreground">
+          {courses.length === 0
+            ? 'Nenhum curso no catálogo ainda — clique em "Inserir" para criar o primeiro.'
+            : 'Nenhum curso corresponde aos filtros atuais.'}
+        </div>
+      ) : (
+        <ul className="space-y-2" aria-label="Cursos do catálogo">
+          {filtered.map((course, idx) => (
+            <li key={course.id}>
+              <Card
+                className={cn(
+                  'p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3',
+                  !course.is_published && 'opacity-70',
+                )}
+              >
+                <div className="flex items-center gap-1 text-muted-foreground shrink-0">
+                  <GripVertical className="w-4 h-4 opacity-40" aria-hidden />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    disabled={reordering || idx === 0}
+                    onClick={() => void move(course, -1)}
+                    aria-label={`Mover ${course.title} para cima`}
+                  >
+                    ↑
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    disabled={reordering || idx === filtered.length - 1}
+                    onClick={() => void move(course, 1)}
+                    aria-label={`Mover ${course.title} para baixo`}
+                  >
+                    ↓
+                  </Button>
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-semibold text-sm truncate">{course.title}</span>
+                    {course.featured && (
+                      <Badge variant="default" className="text-[10px] gap-1">
+                        <Star className="w-3 h-3" /> Destaque
+                      </Badge>
+                    )}
+                    <Badge
+                      variant={course.is_published ? 'secondary' : 'outline'}
+                      className="text-[10px]"
+                    >
+                      {course.is_published ? 'Publicado' : 'Rascunho'}
+                    </Badge>
+                    {course.category && (
+                      <Badge variant="outline" className="text-[10px]">
+                        {COURSE_CATEGORIES.find((c) => c.value === course.category)?.label ||
+                          course.category}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground truncate mt-0.5">
+                    /{course.slug}
+                    {course.description ? ` — ${course.description}` : ''}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className="hidden md:inline">Publicado</span>
+                    <Switch
+                      checked={course.is_published}
+                      onCheckedChange={() => void handleTogglePublished(course)}
+                      disabled={busyId === course.id}
+                      aria-label={`Alternar publicação de ${course.title}`}
+                    />
+                  </div>
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className="hidden md:inline">Destaque</span>
+                    <Switch
+                      checked={course.featured}
+                      onCheckedChange={() => void handleToggleFeatured(course)}
+                      disabled={busyId === course.id}
+                      aria-label={`Alternar destaque de ${course.title}`}
+                    />
+                  </div>
+                  <div className="flex items-center gap-0.5">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => openEdit(course)}
+                      aria-label={`Editar ${course.title}`}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      disabled={busyId === course.id}
+                      onClick={() => void handleDuplicate(course)}
+                      aria-label={`Duplicar ${course.title}`}
+                    >
+                      {busyId === course.id ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-destructive hover:text-destructive"
+                      onClick={() => setConfirmDelete(course)}
+                      aria-label={`Excluir ${course.title}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Modal de criação/edição */}
+      <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editing?.id ? 'Editar curso' : 'Novo curso'}</DialogTitle>
+            <DialogDescription>
+              {editing?.id
+                ? 'Ajuste os campos do curso do catálogo.'
+                : 'Preencha os campos para inserir um curso novo no catálogo.'}
+            </DialogDescription>
+          </DialogHeader>
+          {editing && (
+            <div className="grid gap-3 py-1">
+              <div className="grid gap-1.5">
+                <Label htmlFor="ctlabs-course-title">Título</Label>
+                <Input
+                  id="ctlabs-course-title"
+                  value={editing.title}
+                  onChange={(e) =>
+                    setEditing((f) =>
+                      f
+                        ? {
+                            ...f,
+                            title: e.target.value,
+                            slug: f.id ? f.slug : slugify(e.target.value),
+                          }
+                        : f,
+                    )
+                  }
+                  placeholder="Ex.: Fundamentos de Edição"
+                  autoComplete="off"
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="ctlabs-course-slug">Slug (URL)</Label>
+                <Input
+                  id="ctlabs-course-slug"
+                  value={editing.slug}
+                  onChange={(e) => setEditing((f) => (f ? { ...f, slug: e.target.value } : f))}
+                  placeholder="fundamentos-de-edicao"
+                  autoComplete="off"
+                  inputMode="text"
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="ctlabs-course-desc">Descrição</Label>
+                <Textarea
+                  id="ctlabs-course-desc"
+                  value={editing.description}
+                  onChange={(e) =>
+                    setEditing((f) => (f ? { ...f, description: e.target.value } : f))
+                  }
+                  rows={3}
+                  placeholder="Resumo curto exibido no card do curso…"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="ctlabs-course-cat">Categoria</Label>
+                  <Select
+                    value={editing.category || 'geral'}
+                    onValueChange={(v) =>
+                      setEditing((f) => (f ? { ...f, category: v as CtLabsCourseCategory } : f))
+                    }
+                  >
+                    <SelectTrigger id="ctlabs-course-cat">
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {COURSE_CATEGORIES.map((c) => (
+                        <SelectItem key={c.value} value={c.value}>
+                          {c.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="ctlabs-course-thumb">Thumb (URL)</Label>
+                  <Input
+                    id="ctlabs-course-thumb"
+                    value={editing.thumb_url}
+                    onChange={(e) =>
+                      setEditing((f) => (f ? { ...f, thumb_url: e.target.value } : f))
+                    }
+                    placeholder="https://…"
+                    type="url"
+                    autoComplete="off"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-4 pt-1">
+                <div className="flex items-center gap-2">
+                  <Switch
+                    id="ctlabs-course-published"
+                    checked={editing.is_published}
+                    onCheckedChange={(v) => setEditing((f) => (f ? { ...f, is_published: v } : f))}
+                  />
+                  <Label htmlFor="ctlabs-course-published" className="flex items-center gap-1">
+                    <Eye className="w-3.5 h-3.5" /> Publicado
+                  </Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Switch
+                    id="ctlabs-course-featured"
+                    checked={editing.featured}
+                    onCheckedChange={(v) => setEditing((f) => (f ? { ...f, featured: v } : f))}
+                  />
+                  <Label htmlFor="ctlabs-course-featured" className="flex items-center gap-1">
+                    <Star className="w-3.5 h-3.5" /> Destaque
+                  </Label>
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditing(null)} disabled={saving}>
+              Cancelar
+            </Button>
+            <Button onClick={() => void handleSave()} disabled={saving}>
+              {saving ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : null}
+              {editing?.id ? 'Salvar' : 'Criar curso'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirmação de exclusão */}
+      <Dialog
+        open={confirmDelete !== null}
+        onOpenChange={(open) => !open && setConfirmDelete(null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Excluir curso?</DialogTitle>
+            <DialogDescription>
+              "{confirmDelete?.title}" será removido permanentemente do catálogo. Esta ação não pode
+              ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmDelete(null)} disabled={deleting}>
+              Cancelar
+            </Button>
+            <Button variant="destructive" onClick={() => void handleDelete()} disabled={deleting}>
+              {deleting ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : null}
+              Excluir definitivamente
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
