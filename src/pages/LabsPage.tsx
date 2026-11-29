@@ -2,6 +2,8 @@ import { useState, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   FlaskConical,
+  GraduationCap,
+  LayoutTemplate,
   Sparkles,
   Sliders,
   CheckCircle2,
@@ -38,8 +40,11 @@ import { LabsBlogTab } from '@/components/labs/LabsBlogTab'
 import { LabsWebTab } from '@/components/labs/LabsWebTab'
 import { LabsEmailTab } from '@/components/labs/LabsEmailTab'
 import { LabsPostTab } from '@/components/labs/LabsPostTab'
+import { CatalogCursosPanel } from '@/components/ctlabs/CatalogCursosPanel'
+import { SharedTemplatesDrawer } from '@/components/portal-templates/SharedTemplatesDrawer'
+import { useAuth } from '@/context/AuthContext'
 
-type LabsTab = 'geral' | 'blog' | 'web' | 'email' | 'post'
+type LabsTab = 'geral' | 'blog' | 'web' | 'email' | 'post' | 'cursos'
 
 const LABS_TABS: { id: LabsTab; label: string; icon: LucideIcon }[] = [
   { id: 'geral', label: 'Visão geral', icon: FlaskConical },
@@ -47,6 +52,7 @@ const LABS_TABS: { id: LabsTab; label: string; icon: LucideIcon }[] = [
   { id: 'web', label: 'Web', icon: Globe },
   { id: 'email', label: 'Email', icon: Mail },
   { id: 'post', label: 'Post', icon: FileText },
+  { id: 'cursos', label: 'Cursos', icon: GraduationCap },
 ]
 
 interface ArticleEntry {
@@ -140,9 +146,19 @@ const EDITORIAL_ARTICLES: ArticleEntry[] = [
   },
 ]
 
+/** Mesma checagem admin das demais áreas admin do projeto (ex.: LabsBlogTab). */
+const isAdminUser = (u: unknown): boolean => {
+  const uu = u as { role?: string; isAdmin?: boolean } | null
+  return Boolean(uu && (uu.role === 'admin' || uu.isAdmin === true))
+}
+
 export function LabsPage() {
   const navigate = useNavigate()
   const { toast } = useToast()
+  const { user } = useAuth()
+  // Área admin do Labs: só administradores veem a aba "Cursos" (catálogo
+  // ctlabs_courses) e o botão "Modelos avançados" (templates compartilhados).
+  const isAdmin = isAdminUser(user)
   const { features, featureStates, toggleFeature, enableAll, disableAll, activeCount, totalCount } =
     useLabsFeatures()
 
@@ -362,25 +378,41 @@ export function LabsPage() {
           </div>
         )}
 
-        {/* Navegação por abas do Labs */}
-        <nav className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-          {LABS_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={cn(
-                'flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 border',
-                tab === t.id
-                  ? 'bg-primary text-primary-foreground border-primary shadow-md'
-                  : 'bg-card text-muted-foreground border-border/80 hover:text-foreground hover:border-primary/40',
-              )}
-            >
-              <t.icon className="w-3.5 h-3.5" />
-              {t.label}
-            </button>
-          ))}
-        </nav>
+        {/* Navegação por abas do Labs + botão admin de Modelos avançados */}
+        <div className="flex items-center gap-2">
+          <nav className="flex flex-1 items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+            {LABS_TABS.filter((t) => t.id !== 'cursos' || isAdmin).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={cn(
+                  'flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 border',
+                  tab === t.id
+                    ? 'bg-primary text-primary-foreground border-primary shadow-md'
+                    : 'bg-card text-muted-foreground border-border/80 hover:text-foreground hover:border-primary/40',
+                )}
+              >
+                <t.icon className="w-3.5 h-3.5" />
+                {t.label}
+              </button>
+            ))}
+          </nav>
+
+          {isAdmin && (
+            <SharedTemplatesDrawer scope="ctlabs" label="Labs" className="shrink-0 hidden sm:block">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-xl text-xs font-bold gap-1.5 shrink-0"
+              >
+                <LayoutTemplate className="w-3.5 h-3.5" />
+                Modelos avançados
+              </Button>
+            </SharedTemplatesDrawer>
+          )}
+        </div>
       </header>
 
       {/* Abas de ferramentas: Blog | Web | Email | Post */}
@@ -388,6 +420,7 @@ export function LabsPage() {
       {tab === 'web' && <LabsWebTab />}
       {tab === 'email' && <LabsEmailTab />}
       {tab === 'post' && <LabsPostTab />}
+      {tab === 'cursos' && isAdmin && <CatalogCursosPanel />}
 
       {/* =========================================================================
           2. VISÃO GERAL — NÚCLEO FUNCIONAL: O LABORATÓRIO DE EDIÇÃO AVANÇADA
