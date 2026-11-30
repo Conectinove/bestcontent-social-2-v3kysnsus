@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { GraduationCap, Search, SlidersHorizontal, Star, Loader2, BookOpen } from 'lucide-react'
+import {
+  ArrowRight,
+  GraduationCap,
+  Search,
+  SlidersHorizontal,
+  Star,
+  Loader2,
+  BookOpen,
+} from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -294,6 +302,11 @@ export default function CoursesCatalogPage() {
                 {course.description && (
                   <p className="text-xs text-muted-foreground line-clamp-2">{course.description}</p>
                 )}
+                {/* CTA claro para a página de venda (inscrição gratuita) */}
+                <span className="pt-1 inline-flex items-center gap-1.5 text-xs font-bold text-primary group-hover:gap-2.5 transition-all">
+                  Ver curso e se inscrever
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden />
+                </span>
               </div>
             </Link>
           ))}

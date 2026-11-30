@@ -64,6 +64,7 @@ import AdminRoute from './components/navigation/AdminRoute'
 import MasterModulePage from './components/master/MasterModulePage'
 import CoursesCatalogPage from './pages/CoursesCatalogPage'
 import CourseDetailPage from './pages/CourseDetailPage'
+import CourseSalesPage from './pages/CourseSalesPage'
 import StudentProfilePage from './pages/StudentProfilePage'
 
 // QueryClient único na raiz: painéis que usam react-query (ex. painel de
@@ -164,6 +165,8 @@ const App = () => (
                   <Route path="/app/inspiracao" element={<Discover />} />
                   {/* Catálogo público de cursos + detalhe (busca avançada) */}
                   <Route path="/app/cursos" element={<CoursesCatalogPage />} />
+                  {/* Página de VENDA do curso (inscrição gratuita, sem pagamento) */}
+                  <Route path="/app/cursos/:slug/venda" element={<CourseSalesPage />} />
                   <Route path="/app/cursos/:slug" element={<CourseDetailPage />} />
                   {/* Perfil do aluno: cursos, % de progresso e certificados */}
                   <Route path="/app/meu-perfil" element={<StudentProfilePage />} />

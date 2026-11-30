@@ -178,8 +178,14 @@ export default function CourseDetailPage() {
           </p>
         )}
 
-        <div className="pt-2">
-          <Button asChild className="rounded-xl font-bold">
+        <div className="flex flex-wrap gap-2 pt-2">
+          <Button asChild className="rounded-xl font-black">
+            <Link to={`/app/cursos/${course.slug}/venda`}>
+              <GraduationCap className="w-4 h-4" />
+              Ver página de venda e se inscrever
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="rounded-xl font-bold">
             <a
               href={actionUrl}
               {...(isExternal(actionUrl) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}

@@ -3,6 +3,7 @@ import {
   Copy,
   Eye,
   EyeOff,
+  FileUp,
   GripVertical,
   Loader2,
   Pencil,
@@ -52,6 +53,9 @@ import {
 import { listRatingStatsByCourse } from '@/services/ctlabs-courses'
 import { listProgressByCourse } from '@/services/course-progress'
 import { CourseStudentProgressDialog } from '@/components/courses/CourseStudentProgressDialog'
+import { CatalogImportDialog } from '@/components/ctlabs/CatalogImportDialog'
+import { importCatalogCourses } from '@/services/catalog-import'
+import type { CatalogImportItem } from '@/services/catalog-import'
 
 interface CourseForm {
   id: string | null
@@ -116,6 +120,8 @@ export function CatalogCursosPanel() {
   const [ratings, setRatings] = useState<Map<string, CourseRatingStats>>(new Map())
   const [progressCourse, setProgressCourse] = useState<CtLabsCourse | null>(null)
   const [agentOpen, setAgentOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
+  const [importing, setImporting] = useState(false)
 
   // Média de avaliações por curso (recarrega junto com a lista).
   useEffect(() => {
@@ -306,6 +312,15 @@ export function CatalogCursosPanel() {
           <Plus className="w-4 h-4 mr-1" /> Inserir
         </Button>
         <Button
+          onClick={() => setImportOpen(true)}
+          size="sm"
+          variant="outline"
+          className="shrink-0"
+          title="Importar cursos do catálogo (JSON do usuário)"
+        >
+          <FileUp className="w-4 h-4 mr-1" /> Importar Catálogo
+        </Button>
+        <Button
           onClick={() => setAgentOpen(true)}
           size="sm"
           variant="outline"
@@ -322,6 +337,9 @@ export function CatalogCursosPanel() {
       {/* Painel do Agente de Cursos (IA) — propostas [AÇÃO] com confirmação,
           contexto do curso aberto/selecionado do catálogo */}
       <CourseAgentPanel open={agentOpen} onOpenChange={setAgentOpen} context={agentContext} />
+
+      {/* Importação do catálogo (JSON de 188 cursos) — idempotente por slug */}
+      <CatalogImportDialog open={importOpen} onOpenChange={setImportOpen} />
 
       {/* Lista de cursos */}
       {loading ? (
