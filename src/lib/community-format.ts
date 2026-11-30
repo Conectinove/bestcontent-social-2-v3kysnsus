@@ -33,4 +33,18 @@ export function getTopicRoleBadge(authorName?: string, tags: string[] = []): str
   return badges
 }
 
+/**
+ * Badge de agendamento: 'Agendada para dd/MM HH:mm' (padrão do pedido).
+ */
+export function formatScheduledBadge(dateStr?: string): string {
+  if (!dateStr) return ''
+  try {
+    const d = new Date(dateStr.includes('T') ? dateStr : dateStr.replace(' ', 'T'))
+    if (Number.isNaN(d.getTime())) return ''
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  } catch {
+    return ''
+  }
+}
+
 export { FALLBACK_AVATAR_M, FALLBACK_AVATAR_F }

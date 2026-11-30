@@ -26,6 +26,8 @@ export interface CommunityTopic {
   is_pinned: boolean
   is_active?: boolean
   image_url?: string
+  scheduled_at?: string
+  news_notified?: boolean
   created: string
   updated: string
   expand?: {

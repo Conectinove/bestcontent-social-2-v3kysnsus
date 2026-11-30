@@ -11,13 +11,21 @@ export async function getCommunityCategories(): Promise<CommunityCategory[]> {
   }
 }
 
+/**
+ * Filtro público padrão: só notícias JÁ publicadas — sem agendamento ou com
+ * scheduled_at <= agora. Admin bypassa via getCommunityTopicsAdmin.
+ */
+export const PUBLIC_NEWS_FILTER = "(scheduled_at = '' || scheduled_at <= @now)"
+
 export async function getCommunityTopics(
   filter?: string,
   sort = '-created',
 ): Promise<CommunityTopic[]> {
   try {
     const records = await pb.collection('community_topics').getFullList<CommunityTopic>({
-      filter,
+      filter: filter
+        ? `(${PUBLIC_NEWS_FILTER}) && (${filter})`
+        : `${PUBLIC_NEWS_FILTER} && is_active != false`,
       sort,
       expand: 'user,category',
     })
@@ -162,6 +170,7 @@ export async function createCommunityTopic(data: {
   tags?: string[]
   is_pinned?: boolean
   image_url?: string
+  scheduled_at?: string
 }): Promise<CommunityTopic> {
   const currentUserId = pb.authStore.record?.id
   if (!currentUserId) throw new Error('Usuário não autenticado')
@@ -180,6 +189,9 @@ export async function createCommunityTopic(data: {
   if (data.image_url) {
     payload.image_url = data.image_url
   }
+  if (data.scheduled_at) {
+    payload.scheduled_at = data.scheduled_at
+  }
 
   return await pb.collection('community_topics').create<CommunityTopic>(payload)
 }
@@ -197,6 +209,7 @@ export async function updateCommunityTopic(
     tags?: string[]
     is_pinned?: boolean
     image_url?: string
+    scheduled_at?: string
   },
 ): Promise<CommunityTopic> {
   const payload: Record<string, any> = {
@@ -207,6 +220,7 @@ export async function updateCommunityTopic(
   }
   if (data.tags) payload.tags = data.tags
   if (data.image_url !== undefined) payload.image_url = data.image_url
+  if (data.scheduled_at !== undefined) payload.scheduled_at = data.scheduled_at
 
   return await pb.collection('community_topics').update<CommunityTopic>(topicId, payload, {
     expand: 'user,category',
@@ -279,6 +293,24 @@ export async function getTopicReplies(topicId: string): Promise<CommunityReply[]
   } catch {
     return []
   }
+}
+
+/** Edita a própria resposta (conteúdo e, opcionalmente, a mídia). */
+export async function updateReply(
+  replyId: string,
+  content: string,
+  imageUrl?: string | null,
+): Promise<CommunityReply> {
+  const payload: Record<string, any> = { content }
+  if (imageUrl !== undefined) payload.image_url = imageUrl
+
+  return await pb.collection('community_replies').update<CommunityReply>(replyId, payload, {
+    expand: 'user',
+  })
+}
+
+export async function deleteReply(replyId: string): Promise<void> {
+  await pb.collection('community_replies').delete(replyId)
 }
 
 export async function toggleTopicPin(topicId: string, currentPinned: boolean): Promise<boolean> {

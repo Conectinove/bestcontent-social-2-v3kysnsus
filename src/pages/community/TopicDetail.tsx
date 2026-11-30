@@ -22,9 +22,12 @@ import {
   getCommunityTopic,
   getTopicReplies,
   createReply,
-  likeTopic,
   incrementTopicViews,
   updateTopicImage,
+  updateReply,
+  deleteReply,
+  toggleTopicLike,
+  getUserLikedTopicIds,
 } from '@/services/community'
 import { CommunityTopic, CommunityReply } from '@/types/community'
 import { useAuth } from '@/context/AuthContext'
@@ -49,8 +52,6 @@ export default function TopicDetail() {
   const [loading, setLoading] = useState(true)
   const [replyText, setReplyText] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [liked, setLiked] = useState(false)
-  const [likeError, setLikeError] = useState<string | null>(null)
   const [editedImageUrl, setEditedImageUrl] = useState<string | null>(null)
   const [replyAdvOpen, setReplyAdvOpen] = useState(false)
   const [replyAdvInitial, setReplyAdvInitial] = useState<string | null>(null)
@@ -58,6 +59,17 @@ export default function TopicDetail() {
   const [isSavingReply, setIsSavingReply] = useState(false)
   const replyFileInputRef = useRef<HTMLInputElement | null>(null)
   const [topicImageBusy, setTopicImageBusy] = useState(false)
+
+  // Curtida real (community_likes): usuário só descurte a própria curtida
+  const [liked, setLiked] = useState(false)
+  const [likePending, setLikePending] = useState(false)
+  const [likeError, setLikeError] = useState<string | null>(null)
+
+  // Edição/exclusão do próprio comentário
+  const [editingReplyId, setEditingReplyId] = useState<string | null>(null)
+  const [editReplyText, setEditReplyText] = useState('')
+  const [editReplyBusy, setEditReplyBusy] = useState(false)
+  const [deletingReplyId, setDeletingReplyId] = useState<string | null>(null)
 
   /** Salva no banco a imagem (rasterizada) editada no tópico. */
   const persistTopicImage = async (topicId: string, url: string) => {
@@ -169,6 +181,17 @@ export default function TopicDetail() {
     loadTopicData()
   }, [id])
 
+  // Carrega a curtida do usuário logado (toggle real em community_likes)
+  useEffect(() => {
+    let active = true
+    getUserLikedTopicIds().then((ids) => {
+      if (active && id) setLiked(ids.includes(id))
+    })
+    return () => {
+      active = false
+    }
+  }, [id])
+
   useRealtime('community_replies', () => {
     if (id) {
       getTopicReplies(id).then(setReplies)
@@ -180,16 +203,63 @@ export default function TopicDetail() {
     toast({ title: 'Link copiado para a área de transferência!' })
   }
 
+  /**
+   * Curtida real: toggleTopicLike grava/apaga em community_likes e devolve
+   * { liked, newLikes }. O usuário só descurte a própria curtida.
+   */
   const handleLike = async () => {
-    if (!topic || liked) return
-    setLiked(true)
+    if (!topic || likePending) return
+    const wasLiked = liked
+    const prevCount = topic.likes_count || 0
+    setLikePending(true)
     setLikeError(null)
+    // Otimista
+    setLiked(!wasLiked)
+    setTopic({ ...topic, likes_count: wasLiked ? Math.max(0, prevCount - 1) : prevCount + 1 })
     try {
-      const newLikes = await likeTopic(topic.id, topic.likes_count)
-      setTopic({ ...topic, likes_count: newLikes })
+      const res = await toggleTopicLike(topic.id, prevCount)
+      setLiked(res.liked)
+      setTopic((prev) => (prev ? { ...prev, likes_count: res.newLikes } : prev))
     } catch {
-      setLiked(false)
+      setLiked(wasLiked)
+      setTopic((prev) => (prev ? { ...prev, likes_count: prevCount } : prev))
       setLikeError('Não foi possível registrar sua curtida. Tente novamente.')
+    } finally {
+      setLikePending(false)
+    }
+  }
+
+  /** Salva a edição do próprio comentário. */
+  const handleSaveReplyEdit = async () => {
+    if (!editingReplyId || !editReplyText.trim() || editReplyBusy) return
+    setEditReplyBusy(true)
+    try {
+      const updated = await updateReply(editingReplyId, editReplyText.trim())
+      setReplies((prev) =>
+        prev.map((r) => (r.id === updated.id ? { ...r, content: updated.content } : r)),
+      )
+      setEditingReplyId(null)
+      setEditReplyText('')
+      toast({ title: 'Comentário atualizado!' })
+    } catch {
+      toast({ title: 'Não foi possível salvar a edição', variant: 'destructive' })
+    } finally {
+      setEditReplyBusy(false)
+    }
+  }
+
+  /** Exclui o próprio comentário (com confirmação inline). */
+  const handleDeleteReply = async (replyId: string) => {
+    if (deletingReplyId) return
+    setDeletingReplyId(replyId)
+    try {
+      await deleteReply(replyId)
+      setReplies((prev) => prev.filter((r) => r.id !== replyId))
+      toast({ title: 'Comentário excluído.' })
+    } catch {
+      toast({ title: 'Não foi possível excluir o comentário', variant: 'destructive' })
+    } finally {
+      setDeletingReplyId(null)
     }
   }
 
@@ -448,10 +518,18 @@ export default function TopicDetail() {
             <div className="flex items-center gap-6 pt-4 border-t border-border text-xs text-muted-foreground font-medium">
               <button
                 type="button"
+                data-testid="topic-detail-like"
+                aria-label={liked ? 'Remover sua curtida' : 'Curtir esta notícia'}
+                aria-pressed={liked}
                 onClick={handleLike}
+                disabled={likePending}
                 title={likeError || undefined}
-                className={`flex items-center gap-1.5 hover:text-rose-500 transition-colors ${
-                  likeError ? 'text-destructive' : liked ? 'text-rose-500 font-bold' : ''
+                className={`flex items-center gap-1.5 rounded-full px-1.5 py-0.5 -mx-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60 ${
+                  likeError
+                    ? 'text-destructive'
+                    : liked
+                      ? 'text-rose-600 font-bold'
+                      : 'hover:text-rose-500'
                 }`}
               >
                 <Heart
@@ -459,7 +537,7 @@ export default function TopicDetail() {
                     likeError ? 'text-destructive' : liked ? 'fill-rose-500 text-rose-500' : ''
                   }`}
                 />
-                {topic.likes_count}
+                {topic.likes_count || 0}
               </button>
 
               <span className="flex items-center gap-1.5">

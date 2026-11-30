@@ -12,6 +12,7 @@ import {
   BookOpen,
   Image as ImageIcon,
   Wand2,
+  Clock,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -44,8 +45,15 @@ import {
   getCommunityTopics,
   createCommunityTopic,
   searchCommunityTopics,
+  getUserLikedTopicIds,
+  toggleTopicLike,
 } from '@/services/community'
-import { getTopicRoleBadge, formatRelative, FALLBACK_AVATAR_M } from '@/lib/community-format'
+import {
+  getTopicRoleBadge,
+  formatRelative,
+  formatScheduledBadge,
+  FALLBACK_AVATAR_M,
+} from '@/lib/community-format'
 import { CommunityCategory, CommunityTopic, TopContributor } from '@/types/community'
 
 const TOP_CONTRIBUTORS: TopContributor[] = [
@@ -158,21 +166,77 @@ export default function CommunityDashboard() {
   const [newTitle, setNewTitle] = useState('')
   const [newContent, setNewContent] = useState('')
   const [newCategory, setNewCategory] = useState('')
+  const [newScheduledAt, setNewScheduledAt] = useState('')
   const [newImagePreview, setNewImagePreview] = useState<string | null>(null)
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [advOpen, setAdvOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
+  // Curtidas: ids curtidos pelo usuário logado + tópico em transição
+  const [likedTopicIds, setLikedTopicIds] = useState<Set<string>>(new Set())
+  const [likePendingId, setLikePendingId] = useState<string | null>(null)
+
   const loadData = async () => {
     try {
-      const [cats, topList] = await Promise.all([getCommunityCategories(), getCommunityTopics()])
+      const [cats, topList, likedIds] = await Promise.all([
+        getCommunityCategories(),
+        getCommunityTopics(),
+        getUserLikedTopicIds(),
+      ])
       setCategories(cats)
       setTopics(topList)
+      setLikedTopicIds(new Set(likedIds))
     } catch {
       toast({ title: 'Erro ao carregar a comunidade', variant: 'destructive' })
     } finally {
       setLoading(false)
+    }
+  }
+
+  /** Curtir/descurtir com persistência (community_likes) e contador otimista. */
+  const handleToggleLike = async (topic: CommunityTopic) => {
+    if (likePendingId) return
+    const wasLiked = likedTopicIds.has(topic.id)
+    const prevCount = topic.likes_count || 0
+    setLikePendingId(topic.id)
+    // Otimista
+    setTopics((prev) =>
+      prev.map((t) =>
+        t.id === topic.id ? { ...t, likes_count: wasLiked ? prevCount - 1 : prevCount + 1 } : t,
+      ),
+    )
+    setLikedTopicIds((prev) => {
+      const next = new Set(prev)
+      if (wasLiked) next.delete(topic.id)
+      else next.add(topic.id)
+      return next
+    })
+    try {
+      const res = await toggleTopicLike(topic.id, prevCount)
+      setTopics((prev) =>
+        prev.map((t) => (t.id === topic.id ? { ...t, likes_count: res.newLikes } : t)),
+      )
+      setLikedTopicIds((prev) => {
+        const next = new Set(prev)
+        if (res.liked) next.add(topic.id)
+        else next.delete(topic.id)
+        return next
+      })
+    } catch {
+      // Reverte em caso de erro
+      setTopics((prev) =>
+        prev.map((t) => (t.id === topic.id ? { ...t, likes_count: prevCount } : t)),
+      )
+      setLikedTopicIds((prev) => {
+        const next = new Set(prev)
+        if (wasLiked) next.delete(topic.id)
+        else next.add(topic.id)
+        return next
+      })
+      toast({ title: 'Não foi possível registrar sua curtida', variant: 'destructive' })
+    } finally {
+      setLikePendingId(null)
     }
   }
 
@@ -218,12 +282,15 @@ export default function CommunityDashboard() {
         content: newContent,
         category: newCategory,
         tags: ['Novidades'],
+        image_url: newImagePreview || undefined,
+        scheduled_at: newScheduledAt || undefined,
       })
       toast({ title: 'Tópico criado com sucesso!' })
       setDialogOpen(false)
       setNewTitle('')
       setNewContent('')
       setNewCategory('')
+      setNewScheduledAt('')
       setNewImagePreview(null)
       setAdvOpen(false)
       loadData()
@@ -461,6 +528,28 @@ export default function CommunityDashboard() {
                       />
                     </div>
 
+                    {/* Agendamento (admin): publica na data/hora escolhida */}
+                    {isAdmin && (
+                      <div className="space-y-1.5">
+                        <Label htmlFor="topic-schedule" className="text-xs font-semibold">
+                          Agendar publicação (opcional)
+                        </Label>
+                        <Input
+                          id="topic-schedule"
+                          type="datetime-local"
+                          value={newScheduledAt}
+                          onChange={(e) => setNewScheduledAt(e.target.value)}
+                          className="rounded-xl"
+                        />
+                        {newScheduledAt && (
+                          <p className="text-[11px] text-muted-foreground">
+                            Será publicada em {formatScheduledBadge(newScheduledAt)} e os alunos
+                            receberão a notificação nesse momento.
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                     {/* Imagem do tópico + Edição Avançada (motor do Studio) */}
                     <div className="space-y-2">
                       <Label className="text-xs font-semibold">Imagem (opcional)</Label>
@@ -592,6 +681,17 @@ export default function CommunityDashboard() {
                           isPinned={topic.is_pinned}
                         />
 
+                        {/* Badge de agendamento (visível para quem pode vê-la agendada) */}
+                        {topic.scheduled_at && (
+                          <span
+                            data-testid={`topic-scheduled-${topic.id}`}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400"
+                          >
+                            <Clock className="w-3 h-3" />
+                            Agendada para {formatScheduledBadge(topic.scheduled_at)}
+                          </span>
+                        )}
+
                         {/* Title Link */}
                         <Link
                           to={`/app/community/topic/${topic.id}`}
@@ -623,10 +723,36 @@ export default function CommunityDashboard() {
                               <Eye className="w-3.5 h-3.5" />
                               {topic.views_count || 0}
                             </span>
-                            <span className="flex items-center gap-1">
-                              <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500/20" />
+                            <button
+                              type="button"
+                              data-testid={`topic-like-${topic.id}`}
+                              aria-label={
+                                likedTopicIds.has(topic.id)
+                                  ? 'Remover curtida desta notícia'
+                                  : 'Curtir esta notícia'
+                              }
+                              aria-pressed={likedTopicIds.has(topic.id)}
+                              disabled={likePendingId === topic.id}
+                              onClick={(ev) => {
+                                ev.preventDefault()
+                                ev.stopPropagation()
+                                handleToggleLike(topic)
+                              }}
+                              className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 -mx-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                                likedTopicIds.has(topic.id)
+                                  ? 'text-rose-600 font-semibold'
+                                  : 'hover:text-rose-500'
+                              }`}
+                            >
+                              <Heart
+                                className={`w-3.5 h-3.5 ${
+                                  likedTopicIds.has(topic.id)
+                                    ? 'fill-rose-500 text-rose-500'
+                                    : 'text-rose-500/60'
+                                }`}
+                              />
                               {topic.likes_count || 0}
-                            </span>
+                            </button>
                             <span className="text-[11px] text-muted-foreground">
                               {formatRelative(topic.created)}
                             </span>

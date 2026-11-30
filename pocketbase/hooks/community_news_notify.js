@@ -1,18 +1,20 @@
 // =========================================================================
-// Notificação de nova notícia da comunidade aos alunos (sino).
+// Notificação de nova notícia da comunidade aos ALUNOS (sino).
 //
 // Dois caminhos, ambos idempotentes por notícia (news_notified):
 //   1. onRecordCreate de community_topics: publicação IMEDIATA (sem
-//      scheduled_at no futuro) notifica todos os usuários no ato;
+//      scheduled_at no futuro) notifica no ato;
 //   2. cron a cada 10 min: pega notícias cujo scheduled_at JÁ PASSOU e que
 //      ainda não foram notificadas (news_notified != true) e notifica —
 //      é o momento em que a notícia "entra no ar".
 //
+// Alvo: usuários verificados com role = 'member' (alunos). Admin/gestor
+// não recebe (quem publica é a equipe).
+//
 // Padrão da casa (course_lesson_notify.js): handler async com await e.next()
 // antes da lógica; lógica INLINE no callback (o JSVM não vê funções de
-// top-level dentro de hooks); collection passada como 2º argumento.
-// findRecordsByFilter NÃO lança erro quando não acha — devolve lista vazia;
-// a checagem de duplicata é por length, nunca por try/catch.
+// top-level dentro de hooks); findRecordsByFilter NÃO lança erro quando não
+// acha — devolve lista vazia; a checagem de duplicata é por length.
 // =========================================================================
 
 onRecordCreate(async (e) => {
@@ -28,7 +30,13 @@ onRecordCreate(async (e) => {
       return
     }
 
-    const users = $app.findRecordsByFilter('users', 'verified = true', '-created', 500, 0)
+    const users = $app.findRecordsByFilter(
+      'users',
+      "verified = true && role = 'member'",
+      '-created',
+      500,
+      0,
+    )
     const authorId = String(record.get('user') || '')
     const newsTitle = String(record.get('title') || 'notícia')
     const message = ('Nova notícia publicada: ' + newsTitle).slice(0, 600)
@@ -82,7 +90,13 @@ cronAdd('news_scheduled_notify', '*/10 * * * *', () => {
     for (let r = 0; r < rows.length; r++) {
       const row = rows[r]
       try {
-        const users = $app.findRecordsByFilter('users', 'verified = true', '-created', 500, 0)
+        const users = $app.findRecordsByFilter(
+          'users',
+          "verified = true && role = 'member'",
+          '-created',
+          500,
+          0,
+        )
         const authorId = String(row.get('user') || '')
         const newsTitle = String(row.get('title') || 'notícia')
         const message = ('Nova notícia publicada: ' + newsTitle).slice(0, 600)
