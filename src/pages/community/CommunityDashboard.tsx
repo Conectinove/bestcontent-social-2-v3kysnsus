@@ -34,6 +34,8 @@ import {
 } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
 import useRealtime from '@/hooks/use-realtime'
+import { useAuth } from '@/context/AuthContext'
+import CommunityAdminTools from '@/components/community/CommunityAdminTools'
 import { CommunityRoleBadge, CommunityStatusBadges } from '@/components/community/CommunityBadges'
 import { getImageUrlErrorMessage, uploadCommunityImage } from '@/lib/image-upload'
 import { EditorAdvancedMediaDialog } from '@/components/editor/EditorAdvancedMediaDialog'
@@ -141,6 +143,9 @@ const TOP_CONTRIBUTORS: TopContributor[] = [
 
 export default function CommunityDashboard() {
   const { toast } = useToast()
+  const { user } = useAuth()
+  // Mesma checagem admin das demais áreas admin do projeto (ex.: LabsPage).
+  const isAdmin = Boolean(user && (user.role === 'admin' || (user as any).isAdmin === true))
   const [categories, setCategories] = useState<CommunityCategory[]>([])
   const [topics, setTopics] = useState<CommunityTopic[]>([])
   const [loading, setLoading] = useState(true)
@@ -355,6 +360,11 @@ export default function CommunityDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Edição avançada · Admin — só administradores veem este painel */}
+      {isAdmin && (
+        <CommunityAdminTools topics={topics} categories={categories} onChanged={loadData} />
+      )}
 
       {/* Main Grid: Feed + Right Widgets */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">

@@ -185,6 +185,50 @@ export async function createCommunityTopic(data: {
 }
 
 /**
+ * Edição avançada (admin): atualiza título, conteúdo, categoria, tags e fixação
+ * de uma notícia/tópico existente.
+ */
+export async function updateCommunityTopic(
+  topicId: string,
+  data: {
+    title: string
+    content: string
+    category: string
+    tags?: string[]
+    is_pinned?: boolean
+    image_url?: string
+  },
+): Promise<CommunityTopic> {
+  const payload: Record<string, any> = {
+    title: data.title,
+    content: data.content,
+    category: data.category,
+    is_pinned: !!data.is_pinned,
+  }
+  if (data.tags) payload.tags = data.tags
+  if (data.image_url !== undefined) payload.image_url = data.image_url
+
+  return await pb.collection('community_topics').update<CommunityTopic>(topicId, payload, {
+    expand: 'user,category',
+  })
+}
+
+/**
+ * Importação server-side de notícia por link (rota pb_hooks com extração de
+ * título/conteúdo — o navegador não consegue baixar a página por CORS).
+ */
+export async function importNewsFromLink(url: string): Promise<{ title: string; content: string }> {
+  const res = await pb.send('/backend/v1/community/import-news', {
+    method: 'POST',
+    body: JSON.stringify({ url }),
+  })
+  return {
+    title: String(res?.title || ''),
+    content: String(res?.content || ''),
+  }
+}
+
+/**
  * Atualiza a imagem de um tópico (inclusive a saída rasterizada
  * da Edição Avançada — data URL grande demais para URL curta).
  */
