@@ -10,11 +10,23 @@ import {
   BookOpen,
   Wand2,
   Image as ImageIcon,
+  Share2,
 } from 'lucide-react'
 import { useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Pencil, Trash2, ShieldCheck } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import { EditorAdvancedMediaDialog } from '@/components/editor/EditorAdvancedMediaDialog'
 import useRealtime from '@/hooks/use-realtime'
@@ -69,7 +81,10 @@ export default function TopicDetail() {
   const [editingReplyId, setEditingReplyId] = useState<string | null>(null)
   const [editReplyText, setEditReplyText] = useState('')
   const [editReplyBusy, setEditReplyBusy] = useState(false)
+  // Moderação: confirmação da exclusão via AlertDialog + flag admin
   const [deletingReplyId, setDeletingReplyId] = useState<string | null>(null)
+  const [replyPendingDelete, setReplyPendingDelete] = useState<CommunityReply | null>(null)
+  const isAdminUser = Boolean(user && (user.role === 'admin' || (user as any).isAdmin === true))
 
   /** Salva no banco a imagem (rasterizada) editada no tópico. */
   const persistTopicImage = async (topicId: string, url: string) => {
@@ -204,6 +219,34 @@ export default function TopicDetail() {
   }
 
   /**
+   * Compartilhar por link: copia o link ABSOLUTO da página de detalhe desta
+   * notícia (mesmo fora dela), com fallback para execCommand sem Clipboard API.
+   */
+  const handleShareTopic = async () => {
+    const url = topic
+      ? `${window.location.origin}/app/community/topic/${topic.id}`
+      : window.location.href
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url)
+      } else {
+        const ta = document.createElement('textarea')
+        ta.value = url
+        ta.setAttribute('readonly', '')
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand('copy')
+        document.body.removeChild(ta)
+      }
+      toast({ title: 'Link copiado para a área de transferência!' })
+    } catch {
+      toast({ title: 'Não foi possível copiar o link', variant: 'destructive' })
+    }
+  }
+
+  /**
    * Curtida real: toggleTopicLike grava/apaga em community_likes e devolve
    * { liked, newLikes }. O usuário só descurte a própria curtida.
    */
@@ -229,7 +272,16 @@ export default function TopicDetail() {
     }
   }
 
-  /** Salva a edição do próprio comentário. */
+  /** Pode moderar este comentário: autor, ou admin sobre o de QUALQUER usuário. */
+  const canModerateReply = (reply: CommunityReply) => isAdminUser || reply.user === user?.id
+
+  /** Entra no modo de edição inline do comentário. */
+  const startReplyEdit = (reply: CommunityReply) => {
+    setEditingReplyId(reply.id)
+    setEditReplyText(reply.content)
+  }
+
+  /** Salva a edição do comentário (próprio ou de outro usuário, se admin). */
   const handleSaveReplyEdit = async () => {
     if (!editingReplyId || !editReplyText.trim() || editReplyBusy) return
     setEditReplyBusy(true)
@@ -248,18 +300,21 @@ export default function TopicDetail() {
     }
   }
 
-  /** Exclui o próprio comentário (com confirmação inline). */
-  const handleDeleteReply = async (replyId: string) => {
+  /** Exclui o comentário — próprio, ou de qualquer usuário quando admin (moderação). */
+  const handleDeleteReply = async (replyId: string, isModeration: boolean) => {
     if (deletingReplyId) return
     setDeletingReplyId(replyId)
     try {
       await deleteReply(replyId)
       setReplies((prev) => prev.filter((r) => r.id !== replyId))
-      toast({ title: 'Comentário excluído.' })
+      toast({
+        title: isModeration ? 'Comentário removido pela moderação.' : 'Comentário excluído.',
+      })
     } catch {
       toast({ title: 'Não foi possível excluir o comentário', variant: 'destructive' })
     } finally {
       setDeletingReplyId(null)
+      setReplyPendingDelete(null)
     }
   }
 
@@ -449,13 +504,23 @@ export default function TopicDetail() {
           </Button>
         </Link>
 
-        <Button
-          variant="outline"
-          onClick={handleCopyLink}
-          className="rounded-xl text-xs gap-1.5 border-border"
-        >
-          <Copy className="w-3.5 h-3.5" /> Copiar link
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={handleCopyLink}
+            className="rounded-xl text-xs gap-1.5 border-border"
+          >
+            <Copy className="w-3.5 h-3.5" /> Copiar link
+          </Button>
+          <Button
+            variant="outline"
+            data-testid="topic-share"
+            onClick={handleShareTopic}
+            className="rounded-xl text-xs gap-1.5 border-border"
+          >
+            <Share2 className="w-3.5 h-3.5" /> Compartilhar
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
@@ -589,6 +654,45 @@ export default function TopicDetail() {
 
                   <p className="text-xs text-foreground leading-relaxed pl-11">{reply.content}</p>
 
+                  {/* Moderação: edição inline do comentário (próprio ou admin) */}
+                  {editingReplyId === reply.id ? (
+                    <div className="pl-11 space-y-2">
+                      <Textarea
+                        value={editReplyText}
+                        onChange={(e) => setEditReplyText(e.target.value)}
+                        rows={3}
+                        className="rounded-xl text-xs resize-none bg-background"
+                        aria-label="Editar comentário"
+                      />
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={editReplyBusy || !editReplyText.trim()}
+                          className="rounded-xl text-xs h-8"
+                          onClick={handleSaveReplyEdit}
+                        >
+                          {editReplyBusy ? 'Salvando...' : 'Salvar'}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={editReplyBusy}
+                          className="rounded-xl text-xs h-8"
+                          onClick={() => {
+                            setEditingReplyId(null)
+                            setEditReplyText('')
+                          }}
+                        >
+                          Cancelar
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-foreground leading-relaxed pl-11">{reply.content}</p>
+                  )}
+
                   {reply.image_url && (
                     <div className="pl-11">
                       <img
@@ -607,10 +711,82 @@ export default function TopicDetail() {
                       Responder
                     </button>
                   </div>
+
+                  {/* Moderação de comentários: autor edita/exclui o próprio;
+                     admin edita/exclui de QUALQUER usuário, com confirmação */}
+                  {canModerateReply(reply) && (
+                    <div className="pl-11 pt-1 flex items-center gap-3">
+                      {reply.user === user?.id && (
+                        <span className="text-[10px] font-semibold text-muted-foreground">
+                          seu comentário
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        aria-label={`Editar comentário de ${rAuthor}`}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                        onClick={() => startReplyEdit(reply)}
+                      >
+                        <Pencil className="w-3 h-3" /> Editar
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Excluir comentário de ${rAuthor}`}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-destructive hover:underline"
+                        onClick={() => setReplyPendingDelete(reply)}
+                      >
+                        <Trash2 className="w-3 h-3" /> Excluir
+                      </button>
+                    </div>
+                  )}
+                  {isAdminUser && reply.user !== user?.id && (
+                    <span className="sr-only">
+                      Comentário de outro usuário — moderação liberada
+                    </span>
+                  )}
                 </div>
               )
             })}
           </div>
+
+          {/* Confirmação da exclusão (sempre, inclusive moderação admin) */}
+          <AlertDialog
+            open={!!replyPendingDelete}
+            onOpenChange={(open) => {
+              if (!open) setReplyPendingDelete(null)
+            }}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-primary" />
+                  Excluir comentário
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {replyPendingDelete &&
+                  replyPendingDelete.user !== user?.id &&
+                  replyPendingDelete.expand?.user?.name
+                    ? `Comentário de ${replyPendingDelete.expand.user.name} — exclusão por moderação. `
+                    : ''}
+                  Esta ação não pode ser desfeita.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="rounded-xl">Cancelar</AlertDialogCancel>
+                <AlertDialogAction
+                  disabled={!!deletingReplyId}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-xl"
+                  onClick={() => {
+                    if (replyPendingDelete) {
+                      handleDeleteReply(replyPendingDelete.id, replyPendingDelete.user !== user?.id)
+                    }
+                  }}
+                >
+                  {deletingReplyId ? 'Excluindo...' : 'Excluir definitivamente'}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
 
           {/* New Reply Box */}
           <form

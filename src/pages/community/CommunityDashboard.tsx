@@ -13,6 +13,7 @@ import {
   Image as ImageIcon,
   Wand2,
   Clock,
+  Share2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -55,6 +56,23 @@ import {
   FALLBACK_AVATAR_M,
 } from '@/lib/community-format'
 import { CommunityCategory, CommunityTopic, TopContributor } from '@/types/community'
+
+/** Copia um texto para a área de transferência com fallback (navegadores antigos). */
+async function copyToClipboard(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text)
+    return
+  }
+  const ta = document.createElement('textarea')
+  ta.value = text
+  ta.setAttribute('readonly', '')
+  ta.style.position = 'fixed'
+  ta.style.opacity = '0'
+  document.body.appendChild(ta)
+  ta.select()
+  document.execCommand('copy')
+  document.body.removeChild(ta)
+}
 
 const TOP_CONTRIBUTORS: TopContributor[] = [
   {
@@ -176,6 +194,16 @@ export default function CommunityDashboard() {
   // Curtidas: ids curtidos pelo usuário logado + tópico em transição
   const [likedTopicIds, setLikedTopicIds] = useState<Set<string>>(new Set())
   const [likePendingId, setLikePendingId] = useState<string | null>(null)
+
+  /** Compartilhar notícia por link: copia o link absoluto da página de detalhe. */
+  const handleShareTopic = async (topic: CommunityTopic) => {
+    try {
+      await copyToClipboard(`${window.location.origin}/app/community/topic/${topic.id}`)
+      toast({ title: 'Link copiado para a área de transferência!' })
+    } catch {
+      toast({ title: 'Não foi possível copiar o link', variant: 'destructive' })
+    }
+  }
 
   const loadData = async () => {
     try {
@@ -752,6 +780,20 @@ export default function CommunityDashboard() {
                                 }`}
                               />
                               {topic.likes_count || 0}
+                            </button>
+                            <button
+                              type="button"
+                              data-testid={`topic-share-${topic.id}`}
+                              aria-label={`Compartilhar a notícia ${topic.title} por link`}
+                              onClick={(ev) => {
+                                ev.preventDefault()
+                                ev.stopPropagation()
+                                handleShareTopic(topic)
+                              }}
+                              className="flex items-center gap-1 rounded-full px-1.5 py-0.5 -mx-1.5 transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                            >
+                              <Share2 className="w-3.5 h-3.5" />
+                              Compartilhar
                             </button>
                             <span className="text-[11px] text-muted-foreground">
                               {formatRelative(topic.created)}
