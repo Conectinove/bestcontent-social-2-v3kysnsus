@@ -1,0 +1,1 @@
+wrote src/components/studio/CourseAgentPanel.tsx (309 lines) — read the file to see its current content
