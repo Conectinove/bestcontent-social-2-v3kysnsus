@@ -20,7 +20,6 @@ import type { CourseCertificate } from '@/services/course-certificates'
  */
 export default function StudentProfilePage() {
   const { user, isAuthenticated } = useAuth()
-  const { toast } = useToast()
   const [loading, setLoading] = useState(true)
   const [enrollments, setEnrollments] = useState<StudentCourseEnrollment[]>([])
   const [reviewsAverage, setReviewsAverage] = useState(0)
@@ -223,9 +222,6 @@ export default function StudentProfilePage() {
       </section>
 
       <CertificateDialog cert={activeCert} open={certOpen} onOpenChange={setCertOpen} />
-      {toast ? null : null}
-      {/* CourseStudentProgressDialog importado para uso futuro do painel admin */}
-      {typeof CourseStudentProgressDialog === 'undefined' ? null : null}
     </div>
   )
 }
