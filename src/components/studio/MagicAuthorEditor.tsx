@@ -35,6 +35,7 @@ import {
   PanelLeftOpen,
   LayoutGrid,
   Users,
+  Bot,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -57,6 +58,8 @@ import {
   type SecondBrainBlock,
   type BlockType,
 } from '@/services/second-brain'
+import { useAuth } from '@/context/AuthContext'
+import { CourseAgentPanel } from './CourseAgentPanel'
 import { PedagogicalAssistantPanel, type ActiveContextItem } from './PedagogicalAssistantPanel'
 import { AulaHtmlWorkspace } from './AulaHtmlWorkspace'
 import { ConnectorsContextModal, type ConnectorsTab } from './ConnectorsContextModal'
@@ -102,6 +105,18 @@ export const MagicAuthorEditor: React.FC<MagicAuthorEditorProps> = ({
   const [advancedModalOpen, setAdvancedModalOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [aiGeneratingBlockId, setAiGeneratingBlockId] = useState<string | null>(null)
+  const [courseAgentOpen, setCourseAgentOpen] = useState(false)
+  const { user } = useAuth()
+  // "Edição avançada com IA" (Agente de Cursos): botão visível só para admin —
+  // mesma checagem de role usada nas demais áreas admin do projeto.
+  const isAdminUser = user?.role === 'admin'
+  const courseAgentContext = [
+    `Documento aberto no editor MagicAuthor: "${currentDoc.title || 'Nova Nota'}"`,
+    `Tipo: ${currentDoc.doc_type || 'aula'}`,
+    currentDoc.modules?.length
+      ? `Módulos: ${currentDoc.modules.map((m, i) => `${i + 1}. ${m.title}`).join('; ')}`
+      : 'Módulos: nenhum ainda.',
+  ].join('\n')
 
   const activeModule =
     currentDoc.modules.find((m) => m.id === selectedModuleId) || currentDoc.modules[0]
@@ -491,6 +506,22 @@ export const MagicAuthorEditor: React.FC<MagicAuthorEditorProps> = ({
               <span className="hidden lg:inline">Download</span>
             </Button>
 
+            {isAdminUser && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCourseAgentOpen(true)}
+                title="Edição avançada com IA — Agente de Cursos"
+                className="h-8 border-purple-500/40 bg-purple-950/40 text-purple-200 hover:bg-purple-900/50 hover:text-white text-xs font-semibold gap-1.5 px-2 sm:px-3"
+              >
+                <Bot className="w-3.5 h-3.5 text-purple-300" />
+                <span className="hidden lg:inline">Agente de Cursos (IA)</span>
+                <span className="hidden sm:inline lg:hidden" aria-hidden="true">
+                  IA
+                </span>
+              </Button>
+            )}
+
             <Button
               onClick={handleSave}
               disabled={saving}
@@ -503,6 +534,15 @@ export const MagicAuthorEditor: React.FC<MagicAuthorEditorProps> = ({
           </div>
         </div>
       </header>
+
+      {/* Painel do Agente de Cursos (IA) — admin only, propostas [AÇÃO] com confirmação */}
+      {isAdminUser && (
+        <CourseAgentPanel
+          open={courseAgentOpen}
+          onOpenChange={setCourseAgentOpen}
+          context={courseAgentContext}
+        />
+      )}
 
       {/* Banner de edição remota (colaboração em tempo real do Segundo Cérebro):
           nunca sobrescreve silenciosamente — o usuário escolhe atualizar ou manter. */}

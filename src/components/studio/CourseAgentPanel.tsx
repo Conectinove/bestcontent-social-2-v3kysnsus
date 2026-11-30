@@ -71,10 +71,10 @@ export const CourseAgentPanel: React.FC<CourseAgentPanelProps> = ({
     setLoading(true)
     try {
       const res = await sendCourseAgentChat(text, conversationId, context || undefined)
-      if (res.conversationId) setConversationId(res.conversationId)
+      if (res.conversation_id) setConversationId(res.conversation_id)
       setMessages((prev) => [
         ...prev,
-        { id: `a-${Date.now()}`, role: 'agent', text: res.reply || '' },
+        { id: `a-${Date.now()}`, role: 'agent', text: res.content || '' },
       ])
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Falha ao falar com o agente de cursos.'

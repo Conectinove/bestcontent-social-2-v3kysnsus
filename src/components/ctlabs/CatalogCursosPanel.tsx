@@ -38,7 +38,9 @@ import {
 } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
+import { Bot } from 'lucide-react'
 import { useCoursesCatalogAdmin } from '@/hooks/useCoursesCatalogAdmin'
+import { CourseAgentPanel } from '@/components/studio/CourseAgentPanel'
 import {
   COURSE_CATEGORIES,
   slugify,
@@ -113,6 +115,7 @@ export function CatalogCursosPanel() {
   const [reordering, setReordering] = useState(false)
   const [ratings, setRatings] = useState<Map<string, CourseRatingStats>>(new Map())
   const [progressCourse, setProgressCourse] = useState<CtLabsCourse | null>(null)
+  const [agentOpen, setAgentOpen] = useState(false)
 
   // Média de avaliações por curso (recarrega junto com a lista).
   useEffect(() => {
@@ -144,6 +147,28 @@ export function CatalogCursosPanel() {
       )
     })
   }, [courses, search, catFilter, pubFilter, featuredOnly])
+
+  // Contexto do curso aberto/selecionado para o Agente de Cursos (IA): o curso
+  // em edição no momento, senão o primeiro da lista filtrada.
+  const agentCourse = editing?.id
+    ? courses.find((c) => c.id === editing.id)
+    : progressCourse || filtered[0]
+  const agentContext = agentCourse
+    ? [
+        `Curso aberto no catálogo de cursos (ctlabs_courses):`,
+        `titulo: ${agentCourse.title}`,
+        `id: ${agentCourse.id}`,
+        `slug: /${agentCourse.slug}`,
+        `categoria: ${agentCourse.category || 'sem categoria'}`,
+        `publicado: ${agentCourse.is_published ? 'sim' : 'não'} | destaque: ${agentCourse.featured ? 'sim' : 'não'}`,
+        agentCourse.description ? `descrição: ${agentCourse.description}` : '',
+        agentCourse.thumb_url ? `thumb_url: ${agentCourse.thumb_url}` : 'thumb_url: vazia',
+        agentCourse.link_url ? `link_url: ${agentCourse.link_url}` : 'link_url: vazia',
+        `aulas: ${(agentCourse.items || []).length}`,
+      ]
+        .filter(Boolean)
+        .join('\n')
+    : 'Catálogo de cursos (ctlabs_courses) aberto, nenhum curso selecionado.'
 
   const openNew = () => setEditing({ ...emptyForm() })
   const openEdit = (course: CtLabsCourse) =>
@@ -280,10 +305,23 @@ export function CatalogCursosPanel() {
         <Button onClick={openNew} size="sm" className="shrink-0">
           <Plus className="w-4 h-4 mr-1" /> Inserir
         </Button>
+        <Button
+          onClick={() => setAgentOpen(true)}
+          size="sm"
+          variant="outline"
+          className="shrink-0 border-purple-500/40 text-purple-700 hover:bg-purple-50 dark:text-purple-300 dark:hover:bg-purple-950/40"
+          title="Edição avançada com IA — Agente de Cursos"
+        >
+          <Bot className="w-4 h-4 mr-1" /> Agente de Cursos (IA)
+        </Button>
       </div>
       <p className="text-xs text-muted-foreground">
         {filtered.length} de {courses.length} curso(s) no catálogo
       </p>
+
+      {/* Painel do Agente de Cursos (IA) — propostas [AÇÃO] com confirmação,
+          contexto do curso aberto/selecionado do catálogo */}
+      <CourseAgentPanel open={agentOpen} onOpenChange={setAgentOpen} context={agentContext} />
 
       {/* Lista de cursos */}
       {loading ? (
