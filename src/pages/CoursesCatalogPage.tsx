@@ -1,0 +1,212 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { GraduationCap, Search, SlidersHorizontal, Star, Loader2, BookOpen } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
+import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { listPublishedCourses, type CtLabsCourse } from '@/services/ctlabs-courses'
+
+/**
+ * Listagem pública de cursos (/app/cursos): somente PUBLICADOS, com busca
+ * avançada (título/descrição/categoria) e filtros de categoria, publicado e
+ * destaque. Destaques primeiro (ordem do banco).
+ */
+export default function CoursesCatalogPage() {
+  const [courses, setCourses] = useState<CtLabsCourse[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState('all')
+  const [featuredOnly, setFeaturedOnly] = useState(false)
+
+  useEffect(() => {
+    let mounted = true
+    listPublishedCourses()
+      .then((rows) => {
+        if (mounted) setCourses(rows)
+      })
+      .catch(() => {
+        if (mounted) setError('Não foi possível carregar o catálogo agora. Tente novamente.')
+      })
+      .finally(() => {
+        if (mounted) setLoading(false)
+      })
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  const categories = useMemo(
+    () => Array.from(new Set(courses.map((c) => c.category).filter(Boolean))).sort(),
+    [courses],
+  )
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return courses.filter((c) => {
+      if (featuredOnly && !c.featured) return false
+      if (category !== 'all' && c.category !== category) return false
+      if (q) {
+        const hay = `${c.title} ${c.description} ${c.category}`.toLowerCase()
+        if (!hay.includes(q)) return false
+      }
+      return true
+    })
+  }, [courses, query, category, featuredOnly])
+
+  return (
+    <div className="space-y-6 pb-12 animate-fade-in text-foreground">
+      <header className="space-y-1">
+        <div className="flex items-center gap-2">
+          <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+            <GraduationCap className="w-5 h-5" />
+          </span>
+          <h1 className="text-xl font-black tracking-tight">Catálogo de Cursos</h1>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Busque e filtre os cursos publicados — destaque em primeiro lugar.
+        </p>
+      </header>
+
+      {/* Busca avançada: texto + categoria + destaque (publicado já vem filtrado do banco) */}
+      <Card className="p-4 rounded-2xl border border-border/80 bg-card">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative lg:col-span-2">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar por título, descrição ou categoria…"
+              className="pl-9"
+              type="search"
+              aria-label="Buscar cursos"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger aria-label="Filtrar por categoria">
+                <SelectValue placeholder="Todas as categorias" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as categorias</SelectItem>
+                {categories.map((cat) => (
+                  <SelectItem key={cat} value={cat}>
+                    {cat}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant={featuredOnly ? 'default' : 'outline'}
+              size="sm"
+              className="rounded-xl text-xs font-bold gap-1.5 w-full"
+              onClick={() => setFeaturedOnly((v) => !v)}
+              aria-pressed={featuredOnly}
+            >
+              <Star className="w-3.5 h-3.5" />
+              {featuredOnly ? 'Somente destaques' : 'Todos'}
+            </Button>
+          </div>
+        </div>
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <SlidersHorizontal className="w-3.5 h-3.5" />
+          {filtered.length} de {courses.length} curso(s) publicado(s)
+        </p>
+      </Card>
+
+      {loading && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[0, 1, 2].map((i) => (
+            <Card key={i} className="p-4 rounded-2xl space-y-3">
+              <Skeleton className="h-32 w-full rounded-xl" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-3 w-1/2" />
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {error && (
+        <div
+          className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
+          role="alert"
+        >
+          {error}
+        </div>
+      )}
+
+      {!loading && !error && filtered.length === 0 && (
+        <Card className="p-8 rounded-2xl text-center">
+          <BookOpen className="w-8 h-8 mx-auto text-muted-foreground" />
+          <p className="mt-3 text-sm font-semibold">Nenhum curso encontrado</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {courses.length === 0
+              ? 'Ainda não há cursos publicados no catálogo.'
+              : 'Tente outro termo de busca ou remova os filtros.'}
+          </p>
+        </Card>
+      )}
+
+      {!loading && filtered.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filtered.map((course) => (
+            <Link
+              key={course.id}
+              to={`/app/cursos/${course.slug}`}
+              className="group rounded-2xl border border-border/80 bg-card overflow-hidden hover:border-primary/50 transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <div className="relative aspect-video w-full bg-muted">
+                {course.thumb_url ? (
+                  <img
+                    src={course.thumb_url}
+                    alt={`Capa do curso ${course.title}`}
+                    width={640}
+                    height={360}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                    <GraduationCap className="w-10 h-10" />
+                  </div>
+                )}
+                {course.featured && (
+                  <Badge className="absolute top-2 left-2 gap-1 bg-primary text-primary-foreground">
+                    <Star className="w-3 h-3" />
+                    Destaque
+                  </Badge>
+                )}
+              </div>
+              <div className="p-4 space-y-1.5">
+                {course.category && (
+                  <Badge variant="outline" className="text-[10px] font-bold">
+                    {course.category}
+                  </Badge>
+                )}
+                <h2 className="text-sm font-black leading-snug group-hover:text-primary transition-colors">
+                  {course.title}
+                </h2>
+                {course.description && (
+                  <p className="text-xs text-muted-foreground line-clamp-2">{course.description}</p>
+                )}
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

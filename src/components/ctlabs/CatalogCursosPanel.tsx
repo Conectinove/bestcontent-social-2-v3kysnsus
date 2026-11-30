@@ -50,6 +50,7 @@ interface CourseForm {
   description: string
   category: CtLabsCourseCategory | ''
   thumb_url: string
+  link_url: string
   featured: boolean
   is_published: boolean
 }
@@ -61,6 +62,7 @@ const emptyForm = (): CourseForm => ({
   description: '',
   category: 'geral',
   thumb_url: '',
+  link_url: '',
   featured: false,
   is_published: false,
 })
@@ -76,6 +78,8 @@ export function CatalogCursosPanel() {
   const { toast } = useToast()
   const [search, setSearch] = useState('')
   const [catFilter, setCatFilter] = useState<string>('all')
+  const [pubFilter, setPubFilter] = useState<'all' | 'published' | 'draft'>('all')
+  const [featuredOnly, setFeaturedOnly] = useState(false)
   const [editing, setEditing] = useState<CourseForm | null>(null)
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState<CtLabsCourse | null>(null)
@@ -86,14 +90,19 @@ export function CatalogCursosPanel() {
     const q = search.trim().toLowerCase()
     return courses.filter((c) => {
       if (catFilter !== 'all' && c.category !== catFilter) return false
+      if (pubFilter === 'published' && !c.is_published) return false
+      if (pubFilter === 'draft' && c.is_published) return false
+      if (featuredOnly && !c.featured) return false
       if (!q) return true
+      const catLabel = COURSE_CATEGORIES.find((x) => x.value === c.category)?.label || c.category
       return (
         c.title.toLowerCase().includes(q) ||
         c.slug.toLowerCase().includes(q) ||
-        c.description.toLowerCase().includes(q)
+        c.description.toLowerCase().includes(q) ||
+        catLabel.toLowerCase().includes(q)
       )
     })
-  }, [courses, search, catFilter])
+  }, [courses, search, catFilter, pubFilter, featuredOnly])
 
   const openNew = () => setEditing({ ...emptyForm() })
   const openEdit = (course: CtLabsCourse) =>
@@ -104,6 +113,7 @@ export function CatalogCursosPanel() {
       description: course.description,
       category: course.category,
       thumb_url: course.thumb_url,
+      link_url: course.link_url,
       featured: course.featured,
       is_published: course.is_published,
     })
@@ -121,6 +131,7 @@ export function CatalogCursosPanel() {
       description: editing.description,
       category: editing.category,
       thumb_url: editing.thumb_url,
+      link_url: editing.link_url,
       featured: editing.featured,
       is_published: editing.is_published,
     }
@@ -184,7 +195,7 @@ export function CatalogCursosPanel() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por título, slug ou descrição…"
+            placeholder="Buscar por título, descrição ou categoria…"
             className="pl-8"
             aria-label="Buscar cursos no catálogo"
           />
@@ -202,10 +213,34 @@ export function CatalogCursosPanel() {
             ))}
           </SelectContent>
         </Select>
+        <Select value={pubFilter} onValueChange={(v) => setPubFilter(v as typeof pubFilter)}>
+          <SelectTrigger className="w-full sm:w-40" aria-label="Filtrar por publicação">
+            <SelectValue placeholder="Publicação" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Publicados e rascunhos</SelectItem>
+            <SelectItem value="published">Somente publicados</SelectItem>
+            <SelectItem value="draft">Somente rascunhos</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button
+          type="button"
+          variant={featuredOnly ? 'default' : 'outline'}
+          size="sm"
+          className="shrink-0"
+          onClick={() => setFeaturedOnly((v) => !v)}
+          aria-pressed={featuredOnly}
+        >
+          <Star className="w-4 h-4 mr-1" />
+          Destaque
+        </Button>
         <Button onClick={openNew} size="sm" className="shrink-0">
           <Plus className="w-4 h-4 mr-1" /> Inserir
         </Button>
       </div>
+      <p className="text-xs text-muted-foreground">
+        {filtered.length} de {courses.length} curso(s) no catálogo
+      </p>
 
       {/* Lista de cursos */}
       {loading ? (
@@ -393,6 +428,17 @@ export function CatalogCursosPanel() {
                   }
                   rows={3}
                   placeholder="Resumo curto exibido no card do curso…"
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="ctlabs-course-link">Link do curso (opcional)</Label>
+                <Input
+                  id="ctlabs-course-link"
+                  value={editing.link_url}
+                  onChange={(e) => setEditing((f) => (f ? { ...f, link_url: e.target.value } : f))}
+                  placeholder="https://… ou /app/… (destino do botão Acessar)"
+                  type="url"
+                  autoComplete="off"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

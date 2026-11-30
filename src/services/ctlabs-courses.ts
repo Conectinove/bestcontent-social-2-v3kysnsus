@@ -16,6 +16,7 @@ export interface CtLabsCourse {
   description: string
   category: CtLabsCourseCategory | ''
   thumb_url: string
+  link_url: string
   featured: boolean
   is_published: boolean
   sort_order: number
@@ -57,6 +58,7 @@ function mapCourse(rec: Record<string, unknown>): CtLabsCourse {
       | CtLabsCourseCategory
       | '',
     thumb_url: String(rec.thumb_url || ''),
+    link_url: String(rec.link_url || ''),
     featured: rec.featured === true,
     is_published: rec.is_published === true,
     sort_order: Number(rec.sort_order || 0),
@@ -80,6 +82,7 @@ export interface CoursePayload {
   description: string
   category: CtLabsCourseCategory | ''
   thumb_url: string
+  link_url: string
   featured: boolean
   is_published: boolean
 }
@@ -97,6 +100,7 @@ export async function createCourse(
     description: (data.description || '').slice(0, 2000),
     category: data.category || 'geral',
     thumb_url: (data.thumb_url || '').slice(0, 1000),
+    link_url: (data.link_url || '').slice(0, 1000),
     featured: data.featured === true,
     is_published: data.is_published === true,
     sort_order: sortOrder,
@@ -114,6 +118,7 @@ export async function updateCourse(
   if (data.description !== undefined) payload.description = (data.description || '').slice(0, 2000)
   if (data.category !== undefined) payload.category = data.category || 'geral'
   if (data.thumb_url !== undefined) payload.thumb_url = (data.thumb_url || '').slice(0, 1000)
+  if (data.link_url !== undefined) payload.link_url = (data.link_url || '').slice(0, 1000)
   if (data.featured !== undefined) payload.featured = data.featured === true
   if (data.is_published !== undefined) payload.is_published = data.is_published === true
   if (data.sort_order !== undefined) payload.sort_order = Math.round(data.sort_order)
@@ -144,6 +149,7 @@ export async function duplicateCourse(userId: string, course: CtLabsCourse): Pro
       description: course.description,
       category: course.category,
       thumb_url: course.thumb_url,
+      link_url: course.link_url,
       featured: false,
       is_published: false,
     },
@@ -165,4 +171,29 @@ export async function reorderCourses(orderedIds: string[]): Promise<void> {
   await Promise.all(
     orderedIds.map((id, index) => pb.collection(COLLECTION).update(id, { sort_order: index + 1 })),
   )
+}
+
+// ---------------------------------------------------------------------------
+// Listagem pública (/app/cursos) — qualquer usuário autenticado pode ler
+// (listRule da 0151); aqui só cursos PUBLICADOS, destaque primeiro.
+// ---------------------------------------------------------------------------
+
+export async function listPublishedCourses(): Promise<CtLabsCourse[]> {
+  const recs = await pb.collection(COLLECTION).getFullList({
+    filter: 'is_published = true',
+    sort: '-featured, sort_order, title',
+  })
+  return recs.map(mapCourse)
+}
+
+export async function getPublishedCourseBySlug(slug: string): Promise<CtLabsCourse | null> {
+  const safe = String(slug || '').replace(/"/g, '\\"')
+  try {
+    const rec = await pb
+      .collection(COLLECTION)
+      .getFirstListItem(`slug = "${safe}" && is_published = true`)
+    return mapCourse(rec)
+  } catch {
+    return null
+  }
 }

@@ -82,6 +82,67 @@ export function extractEmbedSrc(raw: string): string | null {
 }
 
 /**
+ * Converte URLs PÚBLICAS comuns em URL de embed — opção rápida do importador:
+ *  - YouTube (watch, youtu.be, shorts, embed) → https://www.youtube.com/embed/ID
+ *  - Vimeo (vimeo.com/ID) → https://player.vimeo.com/video/ID
+ *  - Google Drive arquivo público → /preview ; Docs/Sheets/Slides → /preview
+ * Qualquer outra URL http(s) volta como está (embed genérico).
+ */
+export function resolveEmbedUrl(raw: string): string | null {
+  const t = String(raw || '').trim()
+  if (!/^https?:\/\//i.test(t)) return null
+  let url: URL
+  try {
+    url = new URL(t)
+  } catch {
+    return null
+  }
+
+  const host = url.hostname.replace(/^www\./i, '').toLowerCase()
+
+  // YouTube: watch?v=ID, youtu.be/ID, /shorts/ID, /embed/ID, /live/ID
+  if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be') {
+    let id = ''
+    if (host === 'youtu.be') id = url.pathname.slice(1)
+    else if (url.searchParams.get('v')) id = url.searchParams.get('v') || ''
+    else id = (url.pathname.match(/\/(?:embed|shorts|live)\/([^/?#]+)/) || [])[1] || ''
+    id = id.split('/')[0]
+    if (id) return `https://www.youtube.com/embed/${id}`
+  }
+
+  // Vimeo: vimeo.com/ID ou player.vimeo.com/video/ID
+  if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+    const id = (url.pathname.match(/(\d{6,})/) || [])[1]
+    if (id) return `https://player.vimeo.com/video/${id}`
+  }
+
+  // Google Drive: arquivo público → modo preview
+  if (host === 'drive.google.com') {
+    const id = (url.pathname.match(/\/d\/([^/]+)/) || url.pathname.match(/\/id=([^/&]+)/) || [])[1]
+    if (id) return `https://drive.google.com/file/d/${id}/preview`
+    return t
+  }
+
+  // Google Docs/Sheets/Slides públicos → /preview embutível
+  if (/^(docs|sheets|slides)\.google\.com$/.test(host)) {
+    if (url.pathname.includes('/preview')) return t
+    return `${t.replace(/\/(edit|view)(\/.*)?$/i, '')}/preview`
+  }
+
+  return t
+}
+
+/**
+ * Extrai a URL de embed FINAL a partir do que foi colado (URL http(s), código
+ * <iframe> completo ou link de YouTube/Vimeo/Drive/Docs): passa por
+ * extractEmbedSrc e depois normaliza com resolveEmbedUrl.
+ */
+export function resolveEmbedSrc(raw: string): string | null {
+  const base = extractEmbedSrc(raw)
+  return base ? resolveEmbedUrl(base) : null
+}
+
+/**
  * Faz o parse do JSON de definição de página. Formatos aceitos:
  *  - { title?, description?, blocks: [...] }
  *  - array direto de blocos

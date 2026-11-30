@@ -25,6 +25,7 @@ import {
   saveContentModule,
   parsePageDefinition,
   extractEmbedSrc,
+  resolveEmbedSrc,
   type MasterModuleContentType,
   type MasterModuleWithContent,
 } from '@/services/master-module-content'
@@ -39,6 +40,26 @@ const CATEGORY_OPTIONS: { value: MasterModuleCategory; label: string }[] = [
 
 const CONTENT_TYPE_OPTIONS = ['embed', 'html', 'json'] as const
 type ContentTypeChoice = (typeof CONTENT_TYPE_OPTIONS)[number]
+
+/** Presets rápidos de embed: colou link cru → converte para embed automaticamente. */
+const EMBED_PRESETS: { label: string; hint: string; test: (t: string) => boolean }[] = [
+  {
+    label: 'YouTube/Vimeo',
+    hint: 'link de vídeo → player embed',
+    test: (t) => /youtu\.?be|vimeo\.com/i.test(t),
+  },
+  {
+    label: 'Documento Google',
+    hint: 'Docs/Sheets/Slides/Drive públicos → /preview',
+    test: (t) =>
+      /docs\.google\.com|sheets\.google\.com|slides\.google\.com|drive\.google\.com/i.test(t),
+  },
+  {
+    label: 'Iframe colado',
+    hint: 'extrai o src do <iframe>',
+    test: (t) => /<iframe[\s>]/i.test(t),
+  },
+]
 
 const EXAMPLE_JSON = `[
   {
@@ -105,6 +126,16 @@ export function ContentModuleDialog({
     }
   }, [open, module])
 
+  /**
+   * Em embed, normaliza o que foi colado ANTES de gravar: link cru de
+   * YouTube/Vimeo/Drive/Docs vira URL de embed; <iframe> colado vira só o src.
+   * HTML/JSON são gravados como estão (sanitização na renderização).
+   */
+  const normalizedContent = (): string => {
+    if (contentType !== 'embed') return content.trim()
+    return resolveEmbedSrc(content) || content.trim()
+  }
+
   const validateContent = (): string | null => {
     const text = content.trim()
     if (!text) return 'Cole o conteúdo do módulo (URL de embed, HTML ou JSON).'
@@ -113,7 +144,7 @@ export function ContentModuleDialog({
       if (!parsed.page) return parsed.error || 'JSON inválido.'
     }
     if (contentType === 'embed' && !extractEmbedSrc(text)) {
-      return 'Cole uma URL http(s) ou um código <iframe src="...">.'
+      return 'Cole uma URL http(s) (YouTube, Vimeo, Drive, Docs…) ou um código <iframe src="...">.'
     }
     return null
   }
@@ -139,7 +170,7 @@ export function ContentModuleDialog({
           badge: badge.trim(),
           category,
           content_type: contentType,
-          content: content.trim(),
+          content: normalizedContent(),
         },
         module?.id,
       )
@@ -281,9 +312,32 @@ export function ContentModuleDialog({
               }
               aria-label="Conteúdo a importar na página"
             />
+            {contentType === 'embed' && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-muted-foreground">Detectado:</span>
+                {(() => {
+                  const active = EMBED_PRESETS.filter((p) => p.test(content))
+                  return active.length > 0 ? (
+                    active.map((preset) => (
+                      <Badge
+                        key={preset.label}
+                        className="gap-1 bg-primary/10 text-primary border-primary/30 text-[10px] font-bold"
+                        title={preset.hint}
+                      >
+                        {preset.label}
+                      </Badge>
+                    ))
+                  ) : (
+                    <Badge variant="outline" className="text-[10px] font-semibold">
+                      Cole um link ou iframe acima
+                    </Badge>
+                  )
+                })()}
+              </div>
+            )}
             <p className="text-xs text-muted-foreground">
               {contentType === 'embed' &&
-                'Aceita URL http(s) de embed (YouTube, Forms, Looker…) ou tag <iframe>. Renderizado em sandbox dentro do app.'}
+                'Aceita URL de vídeo (YouTube/Vimeo), link de Docs/Sheets/Slides/Drive, URL de embed ou tag <iframe> colada. Convertido automaticamente e renderizado em sandbox.'}
               {contentType === 'html' &&
                 'HTML/CSS colado é sanitizado: scripts e event handlers são removidos antes de renderizar.'}
               {contentType === 'json' &&
