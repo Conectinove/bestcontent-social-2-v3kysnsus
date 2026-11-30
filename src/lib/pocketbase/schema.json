@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T14:59:33.889Z",
+  "generatedAt": "2026-11-30T15:29:40.681Z",
   "collections": [
     {
       "name": "users",
@@ -1288,6 +1288,18 @@
           "type": "bool",
           "required": false,
           "system": false
+        },
+        {
+          "name": "scheduled_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "news_notified",
+          "type": "bool",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
@@ -1302,9 +1314,9 @@
       "apiRules": {
         "list": "",
         "view": "",
-        "create": "@request.auth.id != ''",
-        "update": "@request.auth.id != ''",
-        "delete": "@request.auth.id != ''"
+        "create": "@request.auth.id != '' && @request.body.user = @request.auth.id",
+        "update": "user = @request.auth.id",
+        "delete": "user = @request.auth.id"
       },
       "fields": [
         {
@@ -3213,9 +3225,9 @@
       "apiRules": {
         "list": "",
         "view": "",
-        "create": "@request.auth.id != ''",
-        "update": "@request.auth.id != ''",
-        "delete": "@request.auth.id != '' && user = @request.auth.id"
+        "create": "@request.auth.id != '' && @request.body.user = @request.auth.id",
+        "update": null,
+        "delete": "user = @request.auth.id"
       },
       "fields": [
         {
@@ -4338,7 +4350,8 @@
             "course_certificate",
             "module_access",
             "module_change",
-            "plan_change"
+            "plan_change",
+            "new_news"
           ]
         },
         {
