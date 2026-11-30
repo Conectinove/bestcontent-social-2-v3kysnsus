@@ -207,6 +207,15 @@ export default function CommunityDashboard() {
     }
   }
 
+  /** Recarrega só as categorias (painel admin criou/renomeou/excluiu uma). */
+  const reloadCategories = async () => {
+    try {
+      setCategories(await getCommunityCategories())
+    } catch {
+      toast({ title: 'Erro ao recarregar as categorias', variant: 'destructive' })
+    }
+  }
+
   const loadData = async () => {
     try {
       const [cats, topList, likedIds] = await Promise.all([
@@ -471,7 +480,12 @@ export default function CommunityDashboard() {
 
       {/* Edição avançada · Admin — só administradores veem este painel */}
       {isAdmin && (
-        <CommunityAdminTools topics={topics} categories={categories} onChanged={loadData} />
+        <CommunityAdminTools
+          topics={topics}
+          categories={categories}
+          onChanged={loadData}
+          onCategoriesChanged={reloadCategories}
+        />
       )}
 
       {/* Main Grid: Feed + Right Widgets */}

@@ -424,73 +424,372 @@ export default function CommunityAdminTools({
         </div>
       </div>
 
-      {/* Lista administrativa de notícias */}
-      {topics.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Nenhuma notícia publicada ainda.</p>
-      ) : (
-        <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-          {topics.map((topic) => (
-            <div
-              key={topic.id}
-              className="flex items-center gap-2 rounded-xl border border-border bg-secondary/30 px-3 py-2"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-foreground truncate">
-                  {topic.title}
-                  {topic.is_active === false && (
-                    <span className="ml-2 text-[10px] font-bold uppercase text-amber-600">
-                      inativa
-                    </span>
-                  )}
-                </p>
-                <p className="text-[10px] text-muted-foreground truncate">
-                  {(topic.tags || []).join(' · ') || 'sem tags'}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-7 w-7 p-0"
-                aria-label={`Editar notícia ${topic.title}`}
-                onClick={() => openEdit(topic)}
-              >
-                <Pencil className="w-3.5 h-3.5 text-primary" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-7 w-7 p-0"
-                aria-label={
-                  topic.is_active === false
-                    ? `Reativar notícia ${topic.title}`
-                    : `Desativar notícia ${topic.title}`
-                }
-                disabled={togglingId === topic.id}
-                onClick={() => handleToggleActive(topic)}
-              >
-                {togglingId === topic.id ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : topic.is_active === false ? (
-                  <Eye className="w-3.5 h-3.5" />
-                ) : (
-                  <EyeOff className="w-3.5 h-3.5" />
-                )}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-7 w-7 p-0 hover:bg-destructive/10"
-                aria-label={`Excluir notícia ${topic.title}`}
-                onClick={() => setDeleteTarget(topic)}
-                data-testid={`admin-delete-${topic.id}`}
-              >
-                <Trash2 className="w-3.5 h-3.5 text-destructive" />
-              </Button>
+      {/* Abas do painel admin: Notícias · Categorias · Métricas */}
+      <div
+        className="inline-flex rounded-xl bg-secondary/60 p-1"
+        role="tablist"
+        aria-label="Seções do painel admin"
+      >
+        <Button
+          type="button"
+          size="sm"
+          role="tab"
+          aria-selected={adminTab === 'news'}
+          variant={adminTab === 'news' ? 'default' : 'ghost'}
+          className="rounded-lg text-xs gap-1.5"
+          onClick={() => setAdminTab('news')}
+          data-testid="admin-tab-news"
+        >
+          <Newspaper className="w-3.5 h-3.5" /> Notícias
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          role="tab"
+          aria-selected={adminTab === 'categories'}
+          variant={adminTab === 'categories' ? 'default' : 'ghost'}
+          className="rounded-lg text-xs gap-1.5"
+          onClick={() => setAdminTab('categories')}
+          data-testid="admin-tab-categories"
+        >
+          <Tags className="w-3.5 h-3.5" /> Categorias
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          role="tab"
+          aria-selected={adminTab === 'metrics'}
+          variant={adminTab === 'metrics' ? 'default' : 'ghost'}
+          className="rounded-lg text-xs gap-1.5"
+          onClick={() => {
+            setAdminTab('metrics')
+            if (!metrics && !metricsLoading) loadMetrics()
+          }}
+          data-testid="admin-tab-metrics"
+        >
+          <BarChart3 className="w-3.5 h-3.5" /> Métricas
+        </Button>
+      </div>
+
+      {/* Aba NOTÍCIAS: busca por autor + lista administrativa */}
+      {adminTab === 'news' && (
+        <div className="space-y-3">
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              aria-label="Buscar notícia por autor"
+              placeholder="Buscar por autor..."
+              autoComplete="off"
+              value={authorFilter}
+              onChange={(e) => setAuthorFilter(e.target.value)}
+              className="pl-9 bg-background border-border rounded-xl text-xs h-9"
+              data-testid="admin-author-filter"
+            />
+          </div>
+          {filteredAdminTopics.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              {topics.length === 0
+                ? 'Nenhuma notícia publicada ainda.'
+                : 'Nenhuma notícia desse autor.'}
+            </p>
+          ) : (
+            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+              {filteredAdminTopics.map((topic) => (
+                <div
+                  key={topic.id}
+                  className="flex items-center gap-2 rounded-xl border border-border bg-secondary/30 px-3 py-2"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-foreground truncate">
+                      {topic.title}
+                      {topic.is_active === false && (
+                        <span className="ml-2 text-[10px] font-bold uppercase text-amber-600">
+                          inativa
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground truncate">
+                      {(topic.tags || []).join(' · ') || 'sem tags'}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 w-7 p-0"
+                    aria-label={`Editar notícia ${topic.title}`}
+                    onClick={() => openEdit(topic)}
+                  >
+                    <Pencil className="w-3.5 h-3.5 text-primary" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 w-7 p-0"
+                    aria-label={
+                      topic.is_active === false
+                        ? `Reativar notícia ${topic.title}`
+                        : `Desativar notícia ${topic.title}`
+                    }
+                    disabled={togglingId === topic.id}
+                    onClick={() => handleToggleActive(topic)}
+                  >
+                    {togglingId === topic.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : topic.is_active === false ? (
+                      <Eye className="w-3.5 h-3.5" />
+                    ) : (
+                      <EyeOff className="w-3.5 h-3.5" />
+                    )}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 w-7 p-0 hover:bg-destructive/10"
+                    aria-label={`Excluir notícia ${topic.title}`}
+                    onClick={() => setDeleteTarget(topic)}
+                    data-testid={`admin-delete-${topic.id}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                  </Button>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
+        </div>
+      )}
+
+      {/* Aba CATEGORIAS: criar + renomear inline + excluir com confirmação */}
+      {adminTab === 'categories' && (
+        <div className="space-y-3" data-testid="admin-categories-panel">
+          <form
+            onSubmit={handleCreateCategory}
+            className="flex flex-col sm:flex-row gap-2"
+            data-testid="admin-category-create"
+          >
+            <Label htmlFor="new-category-name" className="sr-only">
+              Nome da nova categoria
+            </Label>
+            <Input
+              id="new-category-name"
+              autoComplete="off"
+              placeholder="Nome da nova categoria"
+              value={newCategoryName}
+              onChange={(e) => setNewCategoryName(e.target.value)}
+              className="rounded-xl text-xs h-9 flex-1"
+            />
+            <Button
+              type="submit"
+              size="sm"
+              className="rounded-xl text-xs gap-1.5"
+              disabled={isSavingCategory}
+            >
+              {isSavingCategory ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Plus className="w-3.5 h-3.5" />
+              )}
+              Criar categoria
+            </Button>
+          </form>
+
+          {categories.length === 0 ? (
+            <p className="text-xs text-muted-foreground">Nenhuma categoria criada ainda.</p>
+          ) : (
+            <ul className="space-y-2 max-h-64 overflow-y-auto pr-1">
+              {categories.map((cat) => (
+                <li
+                  key={cat.id}
+                  className="flex items-center gap-2 rounded-xl border border-border bg-secondary/30 px-3 py-2"
+                  data-testid={`admin-category-${cat.id}`}
+                >
+                  {renamingId === cat.id ? (
+                    <>
+                      <Label htmlFor={`rename-category-${cat.id}`} className="sr-only">
+                        Novo nome da categoria
+                      </Label>
+                      <Input
+                        id={`rename-category-${cat.id}`}
+                        autoComplete="off"
+                        value={renameValue}
+                        onChange={(e) => setRenameValue(e.target.value)}
+                        className="rounded-lg text-xs h-8 flex-1"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            handleRenameCategory()
+                          }
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-7 rounded-lg text-xs"
+                        disabled={isSavingCategory}
+                        onClick={handleRenameCategory}
+                      >
+                        Salvar
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 rounded-lg text-xs"
+                        onClick={() => setRenamingId(null)}
+                      >
+                        Cancelar
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                        <Tag className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                        <span className="text-xs font-semibold text-foreground truncate">
+                          {cat.name}
+                        </span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0"
+                        aria-label={`Renomear categoria ${cat.name}`}
+                        onClick={() => {
+                          setRenamingId(cat.id)
+                          setRenameValue(cat.name)
+                        }}
+                      >
+                        <Pencil className="w-3.5 h-3.5 text-primary" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0 hover:bg-destructive/10"
+                        aria-label={`Excluir categoria ${cat.name}`}
+                        onClick={() => setCategoryDeleteTarget(cat)}
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                      </Button>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {/* Aba MÉTRICAS: totais reais do banco (rota server-side, só admin) */}
+      {adminTab === 'metrics' && (
+        <div className="space-y-3" data-testid="admin-metrics-panel">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">
+              Dados reais do banco — curtidas, comentários e publicações.
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="rounded-xl text-xs gap-1.5"
+              disabled={metricsLoading}
+              onClick={loadMetrics}
+              data-testid="admin-metrics-reload"
+            >
+              {metricsLoading ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <BarChart3 className="w-3.5 h-3.5" />
+              )}
+              Recarregar
+            </Button>
+          </div>
+
+          {!metrics ? (
+            <p className="text-xs text-muted-foreground">
+              {metricsLoading
+                ? 'Carregando métricas...'
+                : 'Clique em Recarregar para ver os totais.'}
+            </p>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div
+                  className="rounded-xl border border-border bg-secondary/30 px-3 py-2"
+                  data-testid="admin-metric-likes"
+                >
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
+                    <Heart className="w-3.5 h-3.5" />
+                    <span className="text-[10px] font-semibold uppercase">Curtidas</span>
+                  </div>
+                  <p className="text-lg font-bold text-foreground">{metrics.totals.likes}</p>
+                </div>
+                <div
+                  className="rounded-xl border border-border bg-secondary/30 px-3 py-2"
+                  data-testid="admin-metric-replies"
+                >
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span className="text-[10px] font-semibold uppercase">Comentários</span>
+                  </div>
+                  <p className="text-lg font-bold text-foreground">{metrics.totals.replies}</p>
+                </div>
+                <div
+                  className="rounded-xl border border-border bg-secondary/30 px-3 py-2"
+                  data-testid="admin-metric-published"
+                >
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
+                    <Newspaper className="w-3.5 h-3.5" />
+                    <span className="text-[10px] font-semibold uppercase">Publicadas</span>
+                  </div>
+                  <p className="text-lg font-bold text-foreground">{metrics.totals.published}</p>
+                </div>
+                <div
+                  className="rounded-xl border border-border bg-secondary/30 px-3 py-2"
+                  data-testid="admin-metric-scheduled"
+                >
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span className="text-[10px] font-semibold uppercase">Agendadas</span>
+                  </div>
+                  <p className="text-lg font-bold text-foreground">{metrics.totals.scheduled}</p>
+                </div>
+              </div>
+
+              {metrics.per_topic.length > 0 && (
+                <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
+                  {metrics.per_topic.map((t) => (
+                    <div
+                      key={t.id}
+                      className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs"
+                    >
+                      <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                        {t.title}
+                      </span>
+                      <span className="flex items-center gap-1 text-muted-foreground shrink-0">
+                        <Heart className="w-3 h-3" /> {t.likes_count}
+                      </span>
+                      <span className="flex items-center gap-1 text-muted-foreground shrink-0">
+                        <MessageSquare className="w-3 h-3" /> {t.replies_count}
+                      </span>
+                      {t.scheduled_at && (
+                        <span className="flex items-center gap-1 text-amber-600 shrink-0">
+                          <Clock className="w-3 h-3" /> agendada
+                        </span>
+                      )}
+                      {t.is_active === false && (
+                        <span className="text-[10px] font-bold uppercase text-amber-600 shrink-0">
+                          inativa
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
         </div>
       )}
 
@@ -683,6 +982,38 @@ export default function CommunityAdminTools({
               data-testid="admin-confirm-delete"
             >
               {isDeleting ? 'Excluindo...' : 'Excluir definitivamente'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Confirmação de exclusão de categoria */}
+      <AlertDialog
+        open={!!categoryDeleteTarget}
+        onOpenChange={(o) => !o && setCategoryDeleteTarget(null)}
+      >
+        <AlertDialogContent className="rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir categoria?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A categoria{' '}
+              <span className="font-semibold text-foreground">{categoryDeleteTarget?.name}</span>{' '}
+              será removida. As notícias que a usam continuarão existindo, mas sem categoria
+              vinculada.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-xl text-xs">Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="rounded-xl text-xs bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={isSavingCategory}
+              onClick={(e) => {
+                e.preventDefault()
+                handleDeleteCategory()
+              }}
+              data-testid="admin-confirm-category-delete"
+            >
+              {isSavingCategory ? 'Excluindo...' : 'Excluir categoria'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

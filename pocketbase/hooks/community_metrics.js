@@ -2,13 +2,14 @@
 // Rota: GET /backend/v1/community/metrics
 //
 // JSVM: lógica inline no callback (sem funções de topo) e await e.next() antes.
+// v0.23+: o auth vem de e.requestInfo().auth (não existe $apis.requestInfo).
 
-routerAdd('GET', '/backend/v1/community/metrics', (e) => {
+routerAdd('GET', '/backend/v1/community/metrics', async (e) => {
   await e.next()
 
-  const info = $apis.requestInfo(e)
+  const info = e.requestInfo()
   const user = info?.auth
-  if (!user || user.role !== 'admin') {
+  if (!user || user.get('role') !== 'admin') {
     return e.json(403, { error: 'Somente administradores.' })
   }
 
