@@ -25,7 +25,7 @@ migrate(
       hasLinkUrl = false
     }
     if (!hasLinkUrl) {
-      courses.fields.add(new Field({ name: 'link_url', type: 'text', required: false, max: 1000 }))
+      courses.fields.add(new TextField({ name: 'link_url', required: false, max: 1000 }))
       app.save(courses)
     }
   },

@@ -75,9 +75,9 @@ export default function CourseDetailPage() {
 
       <article className="space-y-4">
         <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-border/80 bg-muted">
-          {course.thumb ? (
+          {course.thumb_url ? (
             <img
-              src={course.thumb}
+              src={course.thumb_url}
               alt={`Capa do curso ${course.title}`}
               width={1280}
               height={720}
