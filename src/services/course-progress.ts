@@ -14,6 +14,7 @@ export interface CourseProgress {
   user: string
   completed_items: string[]
   percent: number
+  completed_at?: string
   updated?: string
 }
 
@@ -27,6 +28,7 @@ function mapProgress(rec: Record<string, unknown>): CourseProgress {
     user: String(rec.user || ''),
     completed_items: raw.map((k) => String(k)).filter(Boolean),
     percent: Number(rec.percent || 0),
+    completed_at: rec.completed_at ? String(rec.completed_at) : undefined,
     updated: String(rec.updated || ''),
   }
 }
@@ -82,8 +84,18 @@ export async function saveCourseProgress(
   const items = Array.from(new Set(completedItems.map((k) => String(k)))).filter(Boolean)
   const percent =
     totalItems > 0 ? Math.round((items.length / totalItems) * 100) : items.length > 0 ? 100 : 0
-  const payload = { course: courseId, user: userId, completed_items: items, percent }
   const existing = await getMyCourseProgress(courseId, userId)
+  // completed_at persiste a data da PRIMEIRA conclusão — o certificado (0156)
+  // não pode mudar de data em re-marcadas/re-updates de progresso.
+  const completedAt =
+    percent >= 100 ? existing?.completed_at || new Date().toISOString().replace('T', ' ') : null
+  const payload: Record<string, unknown> = {
+    course: courseId,
+    user: userId,
+    completed_items: items,
+    percent,
+  }
+  if (completedAt) payload.completed_at = completedAt
   if (existing) {
     const rec = await pb.collection(COLLECTION).update(existing.id, payload)
     return mapProgress(rec as unknown as Record<string, unknown>)

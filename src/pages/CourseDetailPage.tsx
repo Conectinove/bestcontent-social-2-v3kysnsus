@@ -15,6 +15,13 @@ import {
   CourseProgressSection,
   CourseReviewsSection,
 } from '@/components/courses/CourseReviewsAndProgress'
+import { CertificateDialog, formatCertificateDate } from '@/components/courses/CertificateView'
+import {
+  ensureCertificate,
+  getMyCertificate,
+  type CourseCertificate,
+} from '@/services/course-certificates'
+import { useAuth } from '@/context/AuthContext'
 
 /**
  * Página de DETALHE público de um curso (/app/cursos/:slug): capa, categoria,
@@ -26,6 +33,10 @@ export default function CourseDetailPage() {
   const [loading, setLoading] = useState(true)
   /** Média/contagem de avaliações exibida no topo (recarrega após avaliar). */
   const [rating, setRating] = useState<{ average: number; count: number } | null>(null)
+  /** Certificado do aluno logado para este curso (null quando <100% ou sem login). */
+  const [certificate, setCertificate] = useState<CourseCertificate | null>(null)
+  const [certOpen, setCertOpen] = useState(false)
+  const { user, isAuthenticated } = useAuth()
 
   const loadCourse = useCallback(async () => {
     const row = await getPublishedCourseBySlug(slug || '')
@@ -56,6 +67,18 @@ export default function CourseDetailPage() {
       mounted = false
     }
   }, [slug, loadCourse, loadRating])
+
+  const loadCertificate = useCallback(async () => {
+    if (!course || !isAuthenticated || !user) {
+      setCertificate(null)
+      return
+    }
+    setCertificate(await getMyCertificate(course.id, user.id))
+  }, [course, isAuthenticated, user])
+
+  useEffect(() => {
+    void loadCertificate()
+  }, [loadCertificate])
 
   const refreshRating = useCallback(() => {
     if (course) loadRating(course.id)
@@ -170,13 +193,53 @@ export default function CourseDetailPage() {
 
       <Separator />
 
+      {/* Certificado: exibido quando o progresso atinge 100% (course_certificates) */}
+      {isAuthenticated && certificate && (
+        <section aria-labelledby="cert-heading" className="space-y-3">
+          <h2 id="cert-heading" className="text-lg font-semibold">
+            Certificado de conclusão
+          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
+            <div>
+              <p className="text-sm font-semibold">
+                Parabéns! Você concluiu este curso em{' '}
+                {formatCertificateDate(certificate.completed_at || certificate.created)}.
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Código de verificação: <span className="font-mono">{certificate.code}</span>
+              </p>
+            </div>
+            <Button size="sm" onClick={() => setCertOpen(true)}>
+              Ver certificado
+            </Button>
+          </div>
+        </section>
+      )}
+
       {/* Progresso do aluno (checkbox de aulas + barra de %) — persistido no banco */}
-      <CourseProgressSection courseId={course.id} courseItems={course.items || []} />
+      <CourseProgressSection
+        courseId={course.id}
+        courseItems={course.items || []}
+        onPercentChange={(percent) => {
+          // Chegou a 100%: garante o certificado e recarrega o estado
+          if (percent >= 100 && user && course) {
+            void ensureCertificate({
+              courseId: course.id,
+              userId: user.id,
+              userName: user.name || user.email,
+              courseTitle: course.title,
+              completedAt: new Date().toISOString(),
+            }).then(() => loadCertificate())
+          }
+        }}
+      />
 
       <Separator />
 
       {/* Avaliações: média geral + formulário do aluno + lista */}
       <CourseReviewsSection courseId={course.id} onStatsChange={refreshRating} />
+
+      <CertificateDialog cert={certificate} open={certOpen} onOpenChange={setCertOpen} />
     </div>
   )
 }

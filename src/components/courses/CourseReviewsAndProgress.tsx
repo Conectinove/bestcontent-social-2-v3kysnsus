@@ -6,7 +6,7 @@ import { Progress } from '@/components/ui/progress'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
-import { useAuth } from '@/context/AuthContext'
+
 import {
   getMyCourseReview,
   listCourseReviews,
@@ -19,6 +19,8 @@ import {
   type CourseProgress,
 } from '@/services/course-progress'
 import type { CourseItem } from '@/services/ctlabs-courses'
+import { CourseLessonComments } from '@/components/courses/CourseLessonComments'
+import { useAuth } from '@/context/AuthContext'
 
 const RATING_LABELS = ['Péssimo', 'Ruim', 'Razoável', 'Bom', 'Excelente'] as const
 
@@ -318,8 +320,8 @@ export function CourseProgressSection({
           {courseItems.map((item) => {
             const done = completed.includes(item.key)
             return (
-              <li key={item.key}>
-                <label className="flex items-center gap-2 rounded-md border p-3 text-sm hover:bg-muted/40">
+              <li key={item.key} className="rounded-md border p-3 hover:bg-muted/40">
+                <label className="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
                     checked={done}
@@ -331,6 +333,11 @@ export function CourseProgressSection({
                     {item.title}
                   </span>
                 </label>
+                <CourseLessonComments
+                  courseId={courseId}
+                  itemId={item.key}
+                  lessonTitle={item.title}
+                />
               </li>
             )
           })}
