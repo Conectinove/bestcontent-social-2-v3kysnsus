@@ -11,11 +11,14 @@ import {
   Wand2,
   Image as ImageIcon,
   Share2,
+  Clock,
 } from 'lucide-react'
 import { useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -63,6 +66,7 @@ export default function TopicDetail() {
   const FALLBACK_AVATAR_M = 'https://img.usecurling.com/ppl/thumbnail?gender=male&seed=102'
   const [loading, setLoading] = useState(true)
   const [replyText, setReplyText] = useState('')
+  const [replySchedule, setReplySchedule] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [editedImageUrl, setEditedImageUrl] = useState<string | null>(null)
   const [replyAdvOpen, setReplyAdvOpen] = useState(false)
@@ -348,10 +352,11 @@ export default function TopicDetail() {
 
   /** Salva no banco a resposta com a mídia anexada (quando houver). */
   const saveReplyWithMedia = async (topicId: string, content: string, mediaUrl?: string | null) => {
-    if (!mediaUrl) return createReply(topicId, content)
+    const scheduledAt = replySchedule ? new Date(replySchedule).toISOString() : undefined
+    if (!mediaUrl && !scheduledAt) return createReply(topicId, content)
     try {
       setIsSavingReply(true)
-      return await createReply(topicId, content, mediaUrl)
+      return await createReply(topicId, content, mediaUrl, scheduledAt)
     } finally {
       setIsSavingReply(false)
     }
@@ -407,11 +412,18 @@ export default function TopicDetail() {
     if (!replyText.trim() || !id) return
     setIsSubmitting(true)
     const contentToSend = replyText.trim()
+    const wasScheduled = !!replySchedule
     try {
       await saveReplyWithMedia(id, contentToSend, replyAdvInitial)
       setReplyText('')
+      setReplySchedule('')
       setReplyAdvInitial(null)
-      toast({ title: 'Resposta enviada com sucesso!' })
+      toast({
+        title: wasScheduled ? 'Comentário agendado!' : 'Resposta enviada com sucesso!',
+        description: wasScheduled
+          ? 'Ele será publicado automaticamente na data e hora escolhidas.'
+          : undefined,
+      })
       const updatedReplies = await getTopicReplies(id)
       if (updatedReplies && updatedReplies.length > 0) {
         setReplies(updatedReplies)
@@ -647,6 +659,15 @@ export default function TopicDetail() {
                         </div>
                         <p className="text-[10px] text-muted-foreground">
                           {formatRelative(reply.created)}
+                          {reply.scheduled_at && (
+                            <span className="ml-1.5 font-semibold text-amber-600">
+                              · agendado para{' '}
+                              {new Date(reply.scheduled_at).toLocaleString('pt-BR', {
+                                dateStyle: 'short',
+                                timeStyle: 'short',
+                              })}
+                            </span>
+                          )}
                         </p>
                       </div>
                     </div>
@@ -805,6 +826,7 @@ export default function TopicDetail() {
             </div>
 
             <Textarea
+              aria-label="Escreva sua resposta"
               placeholder="Escreva sua resposta para ajudar na discussão..."
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
@@ -812,6 +834,28 @@ export default function TopicDetail() {
               required
               className="rounded-xl text-xs resize-none bg-background"
             />
+
+            {/* Agendar comentário: só aparece na notícia a partir da data/hora */}
+            <div className="space-y-1.5">
+              <Label htmlFor="reply-schedule" className="text-xs font-semibold">
+                Agendar comentário (opcional)
+              </Label>
+              <Input
+                id="reply-schedule"
+                type="datetime-local"
+                value={replySchedule}
+                onChange={(e) => setReplySchedule(e.target.value)}
+                className="rounded-xl text-xs bg-background"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                {replySchedule
+                  ? `Publica automaticamente em ${new Date(replySchedule).toLocaleString('pt-BR', {
+                      dateStyle: 'short',
+                      timeStyle: 'short',
+                    })} — até lá só você (e admins) veem este comentário.`
+                  : 'Escolha uma data e hora para publicar este comentário automaticamente.'}
+              </p>
+            </div>
 
             {/* Mídia anexada à resposta, aberta na Edição Avançada */}
             {replyAdvInitial && (
@@ -882,8 +926,16 @@ export default function TopicDetail() {
                 disabled={isSubmitting || isSavingReply || !replyText.trim()}
                 className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-xl text-xs px-5 h-9 gap-1.5"
               >
-                <Send className="w-3.5 h-3.5" />
-                {isSubmitting ? 'Enviando...' : 'Enviar resposta'}
+                {replySchedule ? (
+                  <Clock className="w-3.5 h-3.5" />
+                ) : (
+                  <Send className="w-3.5 h-3.5" />
+                )}
+                {isSubmitting
+                  ? 'Enviando...'
+                  : replySchedule
+                    ? 'Agendar comentário'
+                    : 'Enviar resposta'}
               </Button>
             </div>
           </form>

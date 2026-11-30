@@ -46,6 +46,7 @@ import {
   getCommunityTopics,
   createCommunityTopic,
   searchCommunityTopics,
+  getCommunityTopicsByAuthor,
   getUserLikedTopicIds,
   toggleTopicLike,
 } from '@/services/community'
@@ -176,6 +177,7 @@ export default function CommunityDashboard() {
   const [topics, setTopics] = useState<CommunityTopic[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
+  const [authorQuery, setAuthorQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('todos')
   const [activeTab, setActiveTab] = useState<'recentes' | 'populares' | 'fixados'>('recentes')
 
@@ -282,14 +284,19 @@ export default function CommunityDashboard() {
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!searchQuery.trim()) {
+    if (!searchQuery.trim() && !authorQuery.trim()) {
       loadData()
       return
     }
     setLoading(true)
     try {
-      const results = await searchCommunityTopics(searchQuery)
-      setTopics(results)
+      // Busca combinada: título (termo livre) + autor (relation user).
+      const base = searchQuery.trim()
+      const results = base ? await searchCommunityTopics(base) : await getCommunityTopics()
+      const q = authorQuery.trim().toLowerCase()
+      setTopics(
+        q ? results.filter((t) => (t.expand?.user?.name || '').toLowerCase().includes(q)) : results,
+      )
     } catch {
       toast({ title: 'Erro ao buscar tópicos', variant: 'destructive' })
     } finally {
@@ -332,6 +339,12 @@ export default function CommunityDashboard() {
   const filteredTopics = useMemo(() => {
     let result = [...topics]
 
+    // Autor persiste como filtro local também (fora do submit do form).
+    const q = authorQuery.trim().toLowerCase()
+    if (q) {
+      result = result.filter((t) => (t.expand?.user?.name || '').toLowerCase().includes(q))
+    }
+
     if (selectedCategory !== 'todos') {
       result = result.filter(
         (t) => t.expand?.category?.slug === selectedCategory || t.category === selectedCategory,
@@ -349,7 +362,7 @@ export default function CommunityDashboard() {
     }
 
     return result
-  }, [topics, selectedCategory, activeTab])
+  }, [topics, selectedCategory, activeTab, authorQuery])
 
   const totalViews = useMemo(() => {
     return topics.reduce((acc, curr) => acc + (curr.views_count || 0), 9989)
@@ -491,10 +504,18 @@ export default function CommunityDashboard() {
               <form onSubmit={handleSearch} className="relative flex-1 sm:w-60">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input
+                  aria-label="Buscar por título ou conteúdo"
                   placeholder="Buscar tópicos..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-9 bg-card border-border rounded-xl text-xs h-10"
+                />
+                <Input
+                  aria-label="Buscar por autor"
+                  placeholder="Autor..."
+                  value={authorQuery}
+                  onChange={(e) => setAuthorQuery(e.target.value)}
+                  className="pl-9 bg-card border-border rounded-xl text-xs h-10 mt-2 sm:mt-0 sm:ml-2 sm:w-44"
                 />
               </form>
 

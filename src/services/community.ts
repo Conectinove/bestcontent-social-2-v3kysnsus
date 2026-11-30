@@ -1,5 +1,10 @@
 import pb from '@/lib/pocketbase/client'
-import { CommunityCategory, CommunityTopic, CommunityReply } from '@/types/community'
+import {
+  CommunityCategory,
+  CommunityTopic,
+  CommunityReply,
+  CommunityMetrics,
+} from '@/types/community'
 
 export async function getCommunityCategories(): Promise<CommunityCategory[]> {
   try {
@@ -8,6 +13,48 @@ export async function getCommunityCategories(): Promise<CommunityCategory[]> {
     })
   } catch {
     return []
+  }
+}
+
+// ---------- Gestão de categorias (admin) ----------
+
+export async function createCommunityCategory(name: string): Promise<CommunityCategory> {
+  const slug = name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+  return await pb.collection('community_categories').create<CommunityCategory>({
+    name: name.trim(),
+    slug,
+  })
+}
+
+export async function renameCommunityCategory(id: string, name: string): Promise<void> {
+  await pb.collection('community_categories').update(id, { name: name.trim() })
+}
+
+export async function deleteCommunityCategory(id: string): Promise<void> {
+  await pb.collection('community_categories').delete(id)
+}
+
+// ---------- Métricas (admin) ----------
+
+export async function getCommunityMetrics(): Promise<CommunityMetrics> {
+  const res = await pb.send('/backend/v1/community/metrics', { method: 'GET' })
+  return {
+    totals: res?.totals ?? {
+      topics: 0,
+      published: 0,
+      scheduled: 0,
+      inactive: 0,
+      likes: 0,
+      replies: 0,
+      scheduled_replies: 0,
+      views: 0,
+    },
+    per_topic: res?.per_topic ?? [],
   }
 }
 
@@ -285,8 +332,20 @@ export async function likeTopic(id: string, currentLikes: number): Promise<numbe
 
 export async function getTopicReplies(topicId: string): Promise<CommunityReply[]> {
   try {
+    const currentUserId = pb.authStore.record?.id
+    const isAdminUser = Boolean(
+      (pb.authStore.record as any)?.role === 'admin' ||
+      (pb.authStore.record as any)?.isAdmin === true,
+    )
+    // Comentário agendado só aparece na listagem para o AUTOR (e admin) até a hora chegar.
+    let visFilter = ''
+    if (!isAdminUser) {
+      visFilter = currentUserId
+        ? ` && (scheduled_at = '' || scheduled_at <= @now || user = "${currentUserId}")`
+        : ` && (scheduled_at = '' || scheduled_at <= @now)`
+    }
     return await pb.collection('community_replies').getFullList<CommunityReply>({
-      filter: `topic = "${topicId}"`,
+      filter: `topic = "${topicId}"${visFilter}`,
       sort: 'created',
       expand: 'user',
     })
@@ -328,6 +387,7 @@ export async function createReply(
   topicId: string,
   content: string,
   imageUrl?: string | null,
+  scheduledAt?: string | null,
 ): Promise<CommunityReply> {
   const currentUserId = pb.authStore.record?.id
   if (!currentUserId) throw new Error('Usuário não autenticado')
@@ -340,10 +400,37 @@ export async function createReply(
   if (imageUrl) {
     payload.image_url = imageUrl
   }
+  if (scheduledAt) {
+    payload.scheduled_at = scheduledAt
+  }
 
   return await pb.collection('community_replies').create<CommunityReply>(payload, {
     expand: 'user',
   })
+}
+
+/**
+ * Busca/filtro por AUTOR: combina com o filtro de categoria e com a busca por
+ * título já existentes. Filtra pelo nome expandido do relation user.
+ */
+export async function getCommunityTopicsByAuthor(
+  authorQuery: string,
+  filter?: string,
+  sort = '-created',
+): Promise<CommunityTopic[]> {
+  const q = authorQuery.trim()
+  if (!q) return getCommunityTopics(filter, sort)
+  try {
+    const authorIds = await pb
+      .collection('users')
+      .getFullList<{ id: string }>({ filter: `name ~ "${q}"`, fields: 'id' })
+    const ids = authorIds.map((u) => u.id)
+    if (ids.length === 0) return []
+    const authorFilter = `(${ids.map((id) => `user = "${id}"`).join(' || ')})`
+    return getCommunityTopics(filter ? `${filter} && ${authorFilter}` : authorFilter, sort)
+  } catch {
+    return []
+  }
 }
 
 export async function searchCommunityTopics(query: string): Promise<CommunityTopic[]> {

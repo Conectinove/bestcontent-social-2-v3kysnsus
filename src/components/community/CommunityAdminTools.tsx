@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import {
   ShieldCheck,
   Newspaper,
@@ -9,6 +9,14 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Search,
+  BarChart3,
+  Tags,
+  Tag,
+  Heart,
+  MessageSquare,
+  Clock,
+  CalendarX,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -40,13 +48,17 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { useToast } from '@/hooks/use-toast'
-import { CommunityCategory, CommunityTopic } from '@/types/community'
+import { CommunityCategory, CommunityMetrics, CommunityTopic } from '@/types/community'
 import {
   createCommunityTopic,
   updateCommunityTopic,
   deleteCommunityTopic,
   setTopicActive,
   importNewsFromLink,
+  createCommunityCategory,
+  renameCommunityCategory,
+  deleteCommunityCategory,
+  getCommunityMetrics,
 } from '@/services/community'
 
 /** Converte HTML colado em texto puro com quebras de linha preservadas. */
@@ -84,6 +96,7 @@ interface CommunityAdminToolsProps {
   topics: CommunityTopic[]
   categories: CommunityCategory[]
   onChanged: () => void
+  onCategoriesChanged?: () => void
 }
 
 /**
@@ -95,6 +108,7 @@ export default function CommunityAdminTools({
   topics,
   categories,
   onChanged,
+  onCategoriesChanged,
 }: CommunityAdminToolsProps) {
   const { toast } = useToast()
 
@@ -119,6 +133,89 @@ export default function CommunityAdminTools({
   const [deleteTarget, setDeleteTarget] = useState<CommunityTopic | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [togglingId, setTogglingId] = useState<string | null>(null)
+
+  // Busca por autor (além da busca por título existente na página)
+  const [authorFilter, setAuthorFilter] = useState('')
+  const filteredAdminTopics = useMemo(() => {
+    const q = authorFilter.trim().toLowerCase()
+    if (!q) return topics
+    return topics.filter((t) => (t.expand?.user?.name || '').toLowerCase().includes(q))
+  }, [topics, authorFilter])
+
+  // Abas do painel: notícias · categorias · métricas
+  const [adminTab, setAdminTab] = useState<'news' | 'categories' | 'metrics'>('news')
+
+  // Gestão de categorias
+  const [newCategoryName, setNewCategoryName] = useState('')
+  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState('')
+  const [categoryDeleteTarget, setCategoryDeleteTarget] = useState<CommunityCategory | null>(null)
+  const [isSavingCategory, setIsSavingCategory] = useState(false)
+
+  // Métricas (dados reais do banco via rota server-side)
+  const [metrics, setMetrics] = useState<CommunityMetrics | null>(null)
+  const [metricsLoading, setMetricsLoading] = useState(false)
+
+  const loadMetrics = async () => {
+    setMetricsLoading(true)
+    try {
+      setMetrics(await getCommunityMetrics())
+    } catch {
+      toast({ title: 'Não foi possível carregar as métricas', variant: 'destructive' })
+    } finally {
+      setMetricsLoading(false)
+    }
+  }
+
+  const handleCreateCategory = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newCategoryName.trim()) {
+      toast({ title: 'Informe o nome da categoria', variant: 'destructive' })
+      return
+    }
+    setIsSavingCategory(true)
+    try {
+      await createCommunityCategory(newCategoryName)
+      setNewCategoryName('')
+      toast({ title: 'Categoria criada!' })
+      onCategoriesChanged?.()
+    } catch {
+      toast({ title: 'Erro ao criar a categoria', variant: 'destructive' })
+    } finally {
+      setIsSavingCategory(false)
+    }
+  }
+
+  const handleRenameCategory = async () => {
+    if (!renamingId || !renameValue.trim()) return
+    setIsSavingCategory(true)
+    try {
+      await renameCommunityCategory(renamingId, renameValue)
+      setRenamingId(null)
+      setRenameValue('')
+      toast({ title: 'Categoria renomeada!' })
+      onCategoriesChanged?.()
+    } catch {
+      toast({ title: 'Erro ao renomear a categoria', variant: 'destructive' })
+    } finally {
+      setIsSavingCategory(false)
+    }
+  }
+
+  const handleDeleteCategory = async () => {
+    if (!categoryDeleteTarget) return
+    setIsSavingCategory(true)
+    try {
+      await deleteCommunityCategory(categoryDeleteTarget.id)
+      setCategoryDeleteTarget(null)
+      toast({ title: 'Categoria excluída.' })
+      onCategoriesChanged?.()
+    } catch {
+      toast({ title: 'Erro ao excluir a categoria', variant: 'destructive' })
+    } finally {
+      setIsSavingCategory(false)
+    }
+  }
 
   const resetForm = () => {
     setEditing(null)

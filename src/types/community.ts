@@ -43,11 +43,35 @@ export interface CommunityReply {
   topic: string
   content: string
   image_url?: string
+  /** Agendamento: comentário só aparece na notícia a partir daí (ou vazio). */
+  scheduled_at?: string
   created: string
   updated: string
   expand?: {
     user?: CommunityUser
   }
+}
+
+export interface CommunityMetrics {
+  totals: {
+    topics: number
+    published: number
+    scheduled: number
+    inactive: number
+    likes: number
+    replies: number
+    scheduled_replies: number
+    views: number
+  }
+  per_topic: Array<{
+    id: string
+    title: string
+    is_active: boolean
+    scheduled_at: string
+    views_count: number
+    likes_count: number
+    replies_count: number
+  }>
 }
 
 export interface TopContributor {
