@@ -7,17 +7,29 @@
 // ("Nova aula disponível"). Roda no servidor — mais robusto que depender do
 // client (o aluno recebe a notificação mesmo que o admin salve por outro lugar).
 //
+// IMPORTANTE (JSVM v0.23+): o handler é async e chama `await e.next()` ANTES
+// da lógica — sem e.next() o PocketBase pula a escrita do record enquanto a
+// API responde sucesso (warn visto nos logs em 2026-11-30). O estado "antes"
+// é capturado de e.original antes do next().
+//
 // Idempotente por aluno: só cria a notificação se ainda não existir uma com o
 // mesmo (user, type='new_lesson', message) — evita duplicar no re-save.
-onRecordUpdate((e) => {
+onRecordUpdate(async (e) => {
   const record = e.record
-  if (!record) return
+  if (!record) {
+    e.next()
+    return
+  }
 
   const before = e.original
   const oldItems = before ? before.get('items') : null
   const newItems = record.get('items') || []
   const oldList = Array.isArray(oldItems) ? oldItems : []
   const newList = Array.isArray(newItems) ? newItems : []
+
+  // Deixa a escrita acontecer PRIMEIRO; a notificação é pós-write.
+  await e.next()
+
   if (newList.length === 0 || newList.length <= oldList.length) return
 
   const oldKeys = {}
@@ -63,8 +75,13 @@ onRecordUpdate((e) => {
   const first = addedTitles[0]
   const message =
     addedTitles.length === 1
-      ? `Nova aula disponível em "${courseTitle}": ${first}`
-      : `${addedTitles.length} novas aulas disponíveis em "${courseTitle}", incluindo "${first}"`
+      ? 'Nova aula disponível em "' + courseTitle + '": ' + first
+      : addedTitles.length +
+        ' novas aulas disponíveis em "' +
+        courseTitle +
+        '", incluindo "' +
+        first +
+        '"'
 
   for (let i = 0; i < students.length; i++) {
     const userId = students[i]
@@ -79,12 +96,12 @@ onRecordUpdate((e) => {
       )
       if (existing.length > 0) continue
 
-      $app.record('notifications').create({
-        user: userId,
-        type: 'new_lesson',
-        message: message,
-        is_read: false,
-      })
+      const notification = new Record($app.findCollectionByNameOrId('notifications'))
+      notification.set('user', userId)
+      notification.set('type', 'new_lesson')
+      notification.set('message', message)
+      notification.set('is_read', false)
+      $app.save(notification)
     } catch (err) {
       console.log('course_lesson_notify: falha ao notificar ' + userId + ': ' + err)
     }

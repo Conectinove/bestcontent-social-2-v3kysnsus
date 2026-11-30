@@ -132,6 +132,10 @@ export function notificationTypeLabel(type?: string): string {
       return 'Plano aplicado'
     case 'permission_change':
       return 'Alteração de permissão'
+    case 'new_lesson':
+      return 'Nova aula'
+    case 'course_certificate':
+      return 'Certificado emitido'
     default:
       return 'Aviso'
   }
