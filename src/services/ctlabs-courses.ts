@@ -20,8 +20,15 @@ export interface CtLabsCourse {
   featured: boolean
   is_published: boolean
   sort_order: number
+  items: CourseItem[]
   created?: string
   updated?: string
+}
+
+/** Um item/aula do curso definido pelo admin no formulário (campo json `items`). */
+export interface CourseItem {
+  key: string
+  title: string
 }
 
 const COLLECTION = 'ctlabs_courses'
@@ -33,6 +40,22 @@ export const COURSE_CATEGORIES: { value: CtLabsCourseCategory; label: string }[]
   { value: 'ia', label: 'IA' },
   { value: 'geral', label: 'Geral' },
 ]
+
+/** Normaliza a lista de itens/aulas enviada pelo admin (chave única por título). */
+function sanitizeItems(items?: CourseItem[]): CourseItem[] {
+  if (!Array.isArray(items)) return []
+  const seen = new Set<string>()
+  const out: CourseItem[] = []
+  for (const raw of items) {
+    const title = String(raw?.title || '').trim()
+    if (!title) continue
+    let key = String(raw?.key || slugify(title)).slice(0, 200) || `item-${out.length + 1}`
+    while (seen.has(key)) key = `${key}-2`
+    seen.add(key)
+    out.push({ key, title: title.slice(0, 200) })
+  }
+  return out
+}
 
 /** Gera um slug estável a partir do título (fallback "curso"). */
 export function slugify(text: string): string {
@@ -48,6 +71,16 @@ export function slugify(text: string): string {
 
 function mapCourse(rec: Record<string, unknown>): CtLabsCourse {
   const category = String(rec.category || '')
+  // items (json): lista de aulas/itens [{key, title}] — tolerante a lixo de dados
+  const rawItems = Array.isArray(rec.items) ? rec.items : []
+  const items: CourseItem[] = rawItems
+    .map((it) => {
+      const obj = (it || {}) as Record<string, unknown>
+      const title = String(obj.title || '').trim()
+      if (!title) return null
+      return { key: String(obj.key || slugify(title)), title: title.slice(0, 200) }
+    })
+    .filter((it): it is CourseItem => it !== null)
   return {
     id: String(rec.id || ''),
     user: String(rec.user || ''),
@@ -62,6 +95,7 @@ function mapCourse(rec: Record<string, unknown>): CtLabsCourse {
     featured: rec.featured === true,
     is_published: rec.is_published === true,
     sort_order: Number(rec.sort_order || 0),
+    items,
     created: String(rec.created || ''),
     updated: String(rec.updated || ''),
   }
@@ -85,6 +119,7 @@ export interface CoursePayload {
   link_url: string
   featured: boolean
   is_published: boolean
+  items?: CourseItem[]
 }
 
 /** Cria um curso novo (slug único por usuário é garantido pelo índice). */
@@ -104,6 +139,7 @@ export async function createCourse(
     featured: data.featured === true,
     is_published: data.is_published === true,
     sort_order: sortOrder,
+    items: sanitizeItems(data.items),
   })
   return mapCourse(rec)
 }
@@ -122,6 +158,7 @@ export async function updateCourse(
   if (data.featured !== undefined) payload.featured = data.featured === true
   if (data.is_published !== undefined) payload.is_published = data.is_published === true
   if (data.sort_order !== undefined) payload.sort_order = Math.round(data.sort_order)
+  if (data.items !== undefined) payload.items = sanitizeItems(data.items)
   const rec = await pb.collection(COLLECTION).update(id, payload)
   return mapCourse(rec)
 }
@@ -152,6 +189,7 @@ export async function duplicateCourse(userId: string, course: CtLabsCourse): Pro
       link_url: course.link_url,
       featured: false,
       is_published: false,
+      items: course.items,
     },
     course.sort_order + 1,
   )
@@ -196,4 +234,39 @@ export async function getPublishedCourseBySlug(slug: string): Promise<CtLabsCour
   } catch {
     return null
   }
+}
+
+// ---------------------------------------------------------------------------
+// Estatísticas de avaliações (média/contagem) por curso — usadas no catálogo,
+// no detalhe e no painel admin. Uma consulta agregada de course_reviews.
+// ---------------------------------------------------------------------------
+
+export interface CourseRatingStats {
+  /** Média de estrelas (0 quando sem avaliações), com 1 casa decimal. */
+  average: number
+  /** Número de avaliações recebidas. */
+  count: number
+}
+
+/** Busca TODAS as avaliações e agrega por curso (catálogos são pequenos). */
+export async function listRatingStatsByCourse(): Promise<Map<string, CourseRatingStats>> {
+  const recs = await pb.collection('course_reviews').getFullList({
+    fields: 'id,course,rating',
+    sort: '-created',
+  })
+  const acc = new Map<string, { sum: number; count: number }>()
+  for (const rec of recs) {
+    const courseId = String((rec as Record<string, unknown>).course || '')
+    const rating = Number((rec as Record<string, unknown>).rating || 0)
+    if (!courseId || !rating) continue
+    const cur = acc.get(courseId) || { sum: 0, count: 0 }
+    cur.sum += rating
+    cur.count += 1
+    acc.set(courseId, cur)
+  }
+  const out = new Map<string, CourseRatingStats>()
+  for (const [courseId, { sum, count }] of acc) {
+    out.set(courseId, { average: Math.round((sum / count) * 10) / 10, count })
+  }
+  return out
 }

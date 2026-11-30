@@ -13,7 +13,28 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { listPublishedCourses, type CtLabsCourse } from '@/services/ctlabs-courses'
+import {
+  listPublishedCourses,
+  listRatingStatsByCourse,
+  type CtLabsCourse,
+} from '@/services/ctlabs-courses'
+import { COURSE_CATEGORIES } from '@/services/ctlabs-courses'
+import { Progress } from '@/components/ui/progress'
+import { Label } from '@/components/ui/label'
+
+/** Opções do filtro "nota mínima" e da ordenação do catálogo. */
+const MIN_RATING_OPTIONS = [
+  { value: '0', label: 'Qualquer nota' },
+  { value: '3', label: '3+ estrelas' },
+  { value: '4', label: '4+ estrelas' },
+  { value: '4.5', label: '4.5+ estrelas' },
+]
+
+const SORT_OPTIONS = [
+  { value: 'relevance', label: 'Relevância (destaques)' },
+  { value: 'rating', label: 'Melhor avaliados' },
+  { value: 'recent', label: 'Mais recentes' },
+]
 
 /**
  * Listagem pública de cursos (/app/cursos): somente PUBLICADOS, com busca
@@ -28,12 +49,19 @@ export default function CoursesCatalogPage() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
   const [featuredOnly, setFeaturedOnly] = useState(false)
+  const [minRating, setMinRating] = useState('0')
+  const [sortBy, setSortBy] = useState('relevance')
+  const [ratingStats, setRatingStats] = useState<Map<string, { average: number; count: number }>>(
+    new Map(),
+  )
 
   useEffect(() => {
     let mounted = true
-    listPublishedCourses()
-      .then((rows) => {
-        if (mounted) setCourses(rows)
+    Promise.all([listPublishedCourses(), listRatingStatsByCourse().catch(() => new Map())])
+      .then(([rows, stats]) => {
+        if (!mounted) return
+        setCourses(rows)
+        setRatingStats(stats)
       })
       .catch(() => {
         if (mounted) setError('Não foi possível carregar o catálogo agora. Tente novamente.')
@@ -53,16 +81,32 @@ export default function CoursesCatalogPage() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return courses.filter((c) => {
+    const min = Number(minRating) || 0
+    const list = courses.filter((c) => {
       if (featuredOnly && !c.featured) return false
       if (category !== 'all' && c.category !== category) return false
+      if (min > 0) {
+        const stat = ratingStats.get(c.id)
+        // Sem avaliações não atende "nota mínima"
+        if (!stat || stat.average < min) return false
+      }
       if (q) {
         const hay = `${c.title} ${c.description} ${c.category}`.toLowerCase()
         if (!hay.includes(q)) return false
       }
       return true
     })
-  }, [courses, query, category, featuredOnly])
+    if (sortBy === 'rating') {
+      list.sort(
+        (a, b) =>
+          (ratingStats.get(b.id)?.average || 0) - (ratingStats.get(a.id)?.average || 0) ||
+          a.title.localeCompare(b.title),
+      )
+    } else if (sortBy === 'recent') {
+      list.sort((a, b) => String(b.created || '').localeCompare(String(a.created || '')))
+    }
+    return list
+  }, [courses, query, category, featuredOnly, minRating, sortBy, ratingStats])
 
   return (
     <div className="space-y-6 pb-12 animate-fade-in text-foreground">
@@ -80,8 +124,8 @@ export default function CoursesCatalogPage() {
 
       {/* Busca avançada: texto + categoria + destaque (publicado já vem filtrado do banco) */}
       <Card className="p-4 rounded-2xl border border-border/80 bg-card">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="relative lg:col-span-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="relative lg:col-span-3 sm:col-span-2">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               value={query}
@@ -102,6 +146,40 @@ export default function CoursesCatalogPage() {
                 {categories.map((cat) => (
                   <SelectItem key={cat} value={cat}>
                     {cat}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="filter-min-rating" className="sr-only">
+              Nota mínima
+            </Label>
+            <Select value={minRating} onValueChange={setMinRating}>
+              <SelectTrigger id="filter-min-rating" aria-label="Filtrar por nota mínima">
+                <SelectValue placeholder="Qualquer nota" />
+              </SelectTrigger>
+              <SelectContent>
+                {MIN_RATING_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="filter-sort" className="sr-only">
+              Ordenação
+            </Label>
+            <Select value={sortBy} onValueChange={setSortBy}>
+              <SelectTrigger id="filter-sort" aria-label="Ordenar catálogo">
+                <SelectValue placeholder="Relevância" />
+              </SelectTrigger>
+              <SelectContent>
+                {SORT_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -199,6 +277,20 @@ export default function CoursesCatalogPage() {
                 <h2 className="text-sm font-black leading-snug group-hover:text-primary transition-colors">
                   {course.title}
                 </h2>
+                {(() => {
+                  const stat = ratingStats.get(course.id)
+                  return stat && stat.count > 0 ? (
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" aria-hidden />
+                      <span className="font-semibold text-foreground">
+                        {stat.average.toFixed(1)}
+                      </span>
+                      <span>({stat.count})</span>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">Sem avaliações</p>
+                  )
+                })()}
                 {course.description && (
                   <p className="text-xs text-muted-foreground line-clamp-2">{course.description}</p>
                 )}

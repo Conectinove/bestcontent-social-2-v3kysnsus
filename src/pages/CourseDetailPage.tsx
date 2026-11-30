@@ -1,11 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, GraduationCap, Star, BookOpen } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { getPublishedCourseBySlug, type CtLabsCourse } from '@/services/ctlabs-courses'
+import {
+  getPublishedCourseBySlug,
+  listRatingStatsByCourse,
+  type CtLabsCourse,
+} from '@/services/ctlabs-courses'
+import { Separator } from '@/components/ui/separator'
+import {
+  CourseProgressSection,
+  CourseReviewsSection,
+} from '@/components/courses/CourseReviewsAndProgress'
 
 /**
  * Página de DETALHE público de um curso (/app/cursos/:slug): capa, categoria,
@@ -15,13 +24,30 @@ export default function CourseDetailPage() {
   const { slug } = useParams<{ slug: string }>()
   const [course, setCourse] = useState<CtLabsCourse | null>(null)
   const [loading, setLoading] = useState(true)
+  /** Média/contagem de avaliações exibida no topo (recarrega após avaliar). */
+  const [rating, setRating] = useState<{ average: number; count: number } | null>(null)
+
+  const loadCourse = useCallback(async () => {
+    const row = await getPublishedCourseBySlug(slug || '')
+    setCourse(row)
+    return row
+  }, [slug])
+
+  const loadRating = useCallback(async (courseId: string) => {
+    try {
+      const stats = await listRatingStatsByCourse()
+      setRating(stats.get(courseId) || { average: 0, count: 0 })
+    } catch {
+      setRating(null)
+    }
+  }, [])
 
   useEffect(() => {
     let mounted = true
     setLoading(true)
-    getPublishedCourseBySlug(slug || '')
-      .then((row) => {
-        if (mounted) setCourse(row)
+    loadCourse()
+      .then(async (row) => {
+        if (mounted && row) await loadRating(row.id)
       })
       .finally(() => {
         if (mounted) setLoading(false)
@@ -29,7 +55,11 @@ export default function CourseDetailPage() {
     return () => {
       mounted = false
     }
-  }, [slug])
+  }, [slug, loadCourse, loadRating])
+
+  const refreshRating = useCallback(() => {
+    if (course) loadRating(course.id)
+  }, [course, loadRating])
 
   if (loading) {
     return (
@@ -105,6 +135,18 @@ export default function CourseDetailPage() {
             )}
           </div>
           <h1 className="text-2xl font-black tracking-tight">{course.title}</h1>
+          {/* Média geral de avaliações do curso (atualiza após o aluno avaliar) */}
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Star className="w-4 h-4 fill-amber-400 text-amber-400" aria-hidden />
+            <span className="font-semibold text-foreground">
+              {rating && rating.count > 0 ? rating.average.toFixed(1) : '—'}
+            </span>
+            <span>
+              {rating && rating.count > 0
+                ? `(${rating.count} avaliação${rating.count > 1 ? 'ões' : ''})`
+                : 'Ainda sem avaliações'}
+            </span>
+          </div>
         </header>
 
         {course.description && (
@@ -125,6 +167,16 @@ export default function CourseDetailPage() {
           </Button>
         </div>
       </article>
+
+      <Separator />
+
+      {/* Progresso do aluno (checkbox de aulas + barra de %) — persistido no banco */}
+      <CourseProgressSection courseId={course.id} courseItems={course.items || []} />
+
+      <Separator />
+
+      {/* Avaliações: média geral + formulário do aluno + lista */}
+      <CourseReviewsSection courseId={course.id} onStatsChange={refreshRating} />
     </div>
   )
 }

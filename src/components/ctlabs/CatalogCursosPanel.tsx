@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Copy,
   Eye,
@@ -10,6 +10,9 @@ import {
   Search,
   Star,
   Trash2,
+  TrendingUp,
+  Users,
+  X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -39,9 +42,14 @@ import { useCoursesCatalogAdmin } from '@/hooks/useCoursesCatalogAdmin'
 import {
   COURSE_CATEGORIES,
   slugify,
+  type CourseItem,
+  type CourseRatingStats,
   type CtLabsCourse,
   type CtLabsCourseCategory,
 } from '@/services/ctlabs-courses'
+import { listRatingStatsByCourse } from '@/services/ctlabs-courses'
+import { listProgressByCourse } from '@/services/course-progress'
+import { CourseStudentProgressDialog } from '@/components/courses/CourseStudentProgressDialog'
 
 interface CourseForm {
   id: string | null
@@ -53,6 +61,8 @@ interface CourseForm {
   link_url: string
   featured: boolean
   is_published: boolean
+  /** Aulas/itens do curso em texto: um por linha (convertido em {key,title}). */
+  itemsText: string
 }
 
 const emptyForm = (): CourseForm => ({
@@ -65,7 +75,23 @@ const emptyForm = (): CourseForm => ({
   link_url: '',
   featured: false,
   is_published: false,
+  itemsText: '',
 })
+
+/** Converte o texto do form (1 aula por linha) em itens {key, title}. */
+export function parseItemsText(text: string): CourseItem[] {
+  const seen = new Set<string>()
+  const out: CourseItem[] = []
+  for (const line of (text || '').split('\n')) {
+    const title = line.trim()
+    if (!title) continue
+    let key = slugify(title)
+    while (seen.has(key)) key = `${key}-2`
+    seen.add(key)
+    out.push({ key, title: title.slice(0, 200) })
+  }
+  return out
+}
 
 /**
  * CatalogCursosPanel — aba "Catálogo" do editor avançado do Ctlabs.
@@ -85,6 +111,21 @@ export function CatalogCursosPanel() {
   const [confirmDelete, setConfirmDelete] = useState<CtLabsCourse | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [reordering, setReordering] = useState(false)
+  const [ratings, setRatings] = useState<Map<string, CourseRatingStats>>(new Map())
+  const [progressCourse, setProgressCourse] = useState<CtLabsCourse | null>(null)
+
+  // Média de avaliações por curso (recarrega junto com a lista).
+  useEffect(() => {
+    let alive = true
+    listRatingStatsByCourse()
+      .then((m) => {
+        if (alive) setRatings(m)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [courses])
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -116,6 +157,7 @@ export function CatalogCursosPanel() {
       link_url: course.link_url,
       featured: course.featured,
       is_published: course.is_published,
+      itemsText: (course.items || []).map((it) => it.title).join('\n'),
     })
 
   const handleSave = async () => {
@@ -134,6 +176,7 @@ export function CatalogCursosPanel() {
       link_url: editing.link_url,
       featured: editing.featured,
       is_published: editing.is_published,
+      items: parseItemsText(editing.itemsText),
     }
     if (editing.id) {
       await update(editing.id, payload)
@@ -312,6 +355,23 @@ export function CatalogCursosPanel() {
                     /{course.slug}
                     {course.description ? ` — ${course.description}` : ''}
                   </p>
+                  <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1" title="Média de avaliações">
+                      <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                      {ratings.get(course.id)?.average
+                        ? `${ratings.get(course.id)!.average.toFixed(1)} (${ratings.get(course.id)!.count})`
+                        : 'sem avaliações'}
+                    </span>
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 underline-offset-2 hover:underline disabled:opacity-50 disabled:no-underline"
+                      onClick={() => setProgressCourse(course)}
+                      aria-label={`Ver progresso dos alunos em ${course.title}`}
+                    >
+                      <Users className="w-3 h-3" />
+                      Progresso
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
@@ -476,6 +536,20 @@ export function CatalogCursosPanel() {
                   />
                 </div>
               </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="ctlabs-course-items">Aulas / itens do curso (um por linha)</Label>
+                <Textarea
+                  id="ctlabs-course-items"
+                  value={editing.itemsText}
+                  onChange={(e) => setEditing((f) => (f ? { ...f, itemsText: e.target.value } : f))}
+                  rows={4}
+                  placeholder={'Aula 1 — Introdução\nAula 2 — Ferramentas\nAula 3 — Prática final'}
+                  autoComplete="off"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Cada linha vira um item que o aluno marca como concluído na página do curso.
+                </p>
+              </div>
               <div className="flex flex-col sm:flex-row gap-4 pt-1">
                 <div className="flex items-center gap-2">
                   <Switch
@@ -536,6 +610,12 @@ export function CatalogCursosPanel() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Progresso dos alunos no curso selecionado */}
+      <CourseStudentProgressDialog
+        course={progressCourse}
+        onClose={() => setProgressCourse(null)}
+      />
     </div>
   )
 }
