@@ -54,7 +54,7 @@ export async function listSavedDiscoverIdeas(userId?: string): Promise<SavedIdea
 }
 
 export async function saveDiscoverIdea(
-  data: Omit<SavedIdeaRecord, 'id' | 'user' | 'created' | 'updated'>,
+  data: Omit<SavedIdeaRecord, 'id' | 'user' | 'created' | 'updated' | 'brand'>,
   userId?: string,
   brandId?: string,
 ): Promise<SavedIdeaRecord> {

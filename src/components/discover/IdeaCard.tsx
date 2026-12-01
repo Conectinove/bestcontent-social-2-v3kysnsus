@@ -18,6 +18,8 @@ interface IdeaCardProps {
   additionalBadge?: string
   /** Termo de busca limpo (sem #), para destacar a hashtag selecionada. */
   activeTag: string
+  /** Abre o detalhe completo da ideia (título clicável). */
+  onOpen?: () => void
   onSave: () => void
   onUse: () => void
   onToggleTag: (tag: string) => void
@@ -30,6 +32,7 @@ export function IdeaCard({
   matchReason,
   additionalBadge,
   activeTag,
+  onOpen,
   onSave,
   onUse,
   onToggleTag,
@@ -124,7 +127,18 @@ export function IdeaCard({
         )}
 
         <h4 className="line-clamp-2 text-base font-extrabold leading-snug text-foreground transition-colors group-hover:text-primary sm:text-lg">
-          {idea.title}
+          {onOpen ? (
+            <button
+              type="button"
+              onClick={onOpen}
+              aria-label={`Abrir detalhe da ideia ${idea.title}`}
+              className="text-left underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+            >
+              {idea.title}
+            </button>
+          ) : (
+            idea.title
+          )}
         </h4>
         <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
           {idea.description}
