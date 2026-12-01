@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T02:30:38.208Z",
+  "generatedAt": "2026-12-01T02:44:18.922Z",
   "collections": [
     {
       "name": "users",
@@ -8052,6 +8052,117 @@
       ],
       "indexes": [
         "CREATE UNIQUE INDEX idx_course_study_reminders_user_day ON course_study_reminders (user, reminder_day)"
+      ]
+    },
+    {
+      "name": "discover_saved_ideas",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && user = @request.auth.id",
+        "view": "@request.auth.id != '' && user = @request.auth.id",
+        "create": "@request.auth.id != '' && user = @request.auth.id",
+        "update": "@request.auth.id != '' && user = @request.auth.id",
+        "delete": "@request.auth.id != '' && user = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "user",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "idea_key",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "category",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "format",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "funnel_objective",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "badge",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cover_image",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "target_theme",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "hashtags",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "idea_kind",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "brand",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "brands"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_discover_saved_user_key ON discover_saved_ideas (user, idea_key)",
+        "CREATE INDEX idx_discover_saved_user_created ON discover_saved_ideas (user, created DESC)"
       ]
     }
   ]
