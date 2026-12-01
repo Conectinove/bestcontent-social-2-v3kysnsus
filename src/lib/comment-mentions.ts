@@ -2,12 +2,17 @@
  * Menções @nome nos comentários do Studio (coleção studio_edit_comments —
  * migration 0108): autocomplete de membros da organização (listOrgMembers)
  * e renderização do trecho @Nome destacado na lista de comentários.
+ *
+ * Reutilizado pelo Feed (ReplyTree) — a menção resolve por NOME de usuário
+ * (sem acento/caixa), e o backend (community_replies_notify.js) reproduz a
+ * mesma regex ao detectar menções para notificar.
  */
 
 export interface MentionCandidate {
   id: string
   name: string
-  email: string
+  email?: string
+  avatar?: string
 }
 
 /** Quebra o texto em segmentos; os que começam com @ ficam marcados. */
@@ -30,6 +35,34 @@ export function splitMentionSegments(body: string): MentionSegment[] {
   }
   if (last < body.length) segments.push({ text: body.slice(last), mention: false })
   return segments
+}
+
+/** Minúsculas, sem acento — regra única de comparação de nomes de menção. */
+export function normalizeMentionName(s: string): string {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+}
+
+/** Nomes @mencionados no texto (sem o '@', únicos, na ordem em que aparecem). */
+export function extractMentionNames(content: string): string[] {
+  const out: string[] = []
+  for (const match of content.matchAll(MENTION_RE)) {
+    const name = (match[1] || '').trim()
+    if (name && !out.includes(name)) out.push(name)
+  }
+  return out
+}
+
+/** Índice nome normalizado -> usuário (primeiro usuário com o nome ganha). */
+export function buildMentionIndex(users: MentionCandidate[]): Map<string, MentionCandidate> {
+  const map = new Map<string, MentionCandidate>()
+  for (const u of users) {
+    const key = normalizeMentionName(u.name)
+    if (key && !map.has(key)) map.set(key, u)
+  }
+  return map
 }
 
 /** Escapa caracteres especiais de regex (padrão escapeRegExp). */
@@ -61,20 +94,12 @@ export function filterMentionCandidates(
   candidates: MentionCandidate[],
   token: string,
 ): MentionCandidate[] {
-  const q = token
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+  const q = normalizeMentionName(token)
   if (!q) return candidates.slice(0, 6)
-  const norm = (s: string) =>
-    s
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
   return candidates
     .filter((c) => {
-      const name = norm(c.name || '')
-      const email = norm(c.email || '')
+      const name = normalizeMentionName(c.name || '')
+      const email = normalizeMentionName(c.email || '')
       return name.includes(q) || email.includes(q)
     })
     .slice(0, 6)
