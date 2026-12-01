@@ -107,6 +107,8 @@ import {
 } from '@/services/community'
 import { normalizeDiscoverText } from '@/components/discover/discover-types'
 import ReplyTree, { type ReplySortMode } from '@/components/feed/ReplyTree'
+import { listOrgMembers } from '@/services/org-members'
+import type { MentionCandidate } from '@/lib/comment-mentions'
 
 // Community creators carousel data
 interface CommunityCreator {
@@ -308,6 +310,25 @@ export default function Feed() {
   const [editingReplyId, setEditingReplyId] = useState<string | null>(null)
   const [replyMediaTarget, setReplyMediaTarget] = useState<CommunityReply | null>(null)
   const [replyMediaOpen, setReplyMediaOpen] = useState(false)
+
+  // @menções: membros da org sugeridos no autocomplete do ReplyTree
+  const [mentionUsers, setMentionUsers] = useState<MentionCandidate[]>([])
+  useEffect(() => {
+    let alive = true
+    listOrgMembers()
+      .then((members) => {
+        if (alive)
+          setMentionUsers(
+            members.map((m) => ({ id: m.id, name: m.name, email: m.email, avatar: m.avatar })),
+          )
+      })
+      .catch(() => {
+        // sem permissão de listar usuários: autocomplete fica sem sugestões
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   // Admin (moderação real via users.role, com fallback no e-mail herdado do MVP)
   const isAdmin = user?.role === 'admin' || user?.email === 'midiaviva@bestcontent.ai'
@@ -2188,6 +2209,7 @@ export default function Feed() {
                               setReplyMediaOpen(true)
                             }}
                             loading={loadingReplies}
+                            mentionUsers={mentionUsers}
                           />
                         </div>
                       )}
