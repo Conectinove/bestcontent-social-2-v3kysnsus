@@ -57,8 +57,8 @@ export function WeeklyGoalCard({ userId, onGoalSaved }: WeeklyGoalCardProps) {
     getMyWeeklyGoal(userId)
       .then((res) => {
         if (res) {
-          setGoal(res.goal.goal)
-          setInputValue(String(res.goal.goal))
+          setGoal(res.goal.target)
+          setInputValue(String(res.goal.target))
           setStatus(res.status)
         } else {
           setGoal(null)
@@ -78,10 +78,10 @@ export function WeeklyGoalCard({ userId, onGoalSaved }: WeeklyGoalCardProps) {
     setError(null)
     try {
       const res = await saveMyWeeklyGoal(userId, n)
-      setGoal(res.goal.goal)
+      setGoal(res.goal.target)
       setStatus(res.status)
       setEditing(false)
-      onGoalSaved?.(res.goal.goal)
+      onGoalSaved?.(res.goal.target)
     } catch {
       setError('Não foi possível salvar a meta. Tente novamente.')
     } finally {

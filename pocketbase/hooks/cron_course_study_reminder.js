@@ -1,31 +1,24 @@
-///
-/// CRON COURSE STUDY REMINDER (pedido 1) — roda diariamente às 9h (America/Sao_Paulo)
-/// e envia um e-mail amigável para alunos com matrícula ativa que estão sem
-/// concluir aulas há X dias (sem novo course_progress). Dedupe por
-/// course_study_reminders (user+day, unique da migration 0171): nunca reenvia
-/// no mesmo dia para o mesmo aluno.
-///
-/// Parâmetro editável: REMINDER_INTERVAL_DAYS (abaixo) — dias sem atividade
-/// para disparar o lembrete. Padrão: 3 (a cada 3 dias sem atividade).
-///
-/// Regra da casa: a lógica fica INLINE no callback do cronAdd — o JSVM não
-/// enxerga funções top-level de hooks (erro "Hook scoping error").
-///
-
-// ===== PARÂMETROS EDITÁVEIS =====
-// Dias sem concluir nenhuma aula para o aluno receber o lembrete.
-var REMINDER_INTERVAL_DAYS = 3
-// Assunto do e-mail (prefixo do portal).
-var REMINDER_EMAIL_SUBJECT = 'Sentimos sua falta! Continue seu curso no MidiaViva'
-
+// /// hook file: cron_course_study_reminder.js
+// CRON COURSE STUDY REMINDER — roda diariamente às 12h UTC (≈9h America/Sao_Paulo)
+// e envia um e-mail amigável para alunos com matrícula ativa que estão sem
+// concluir aulas há X dias (sem novo course_progress). Dedupe por
+// course_study_reminders (user+day, unique da migration 0171): nunca reenvia
+// no mesmo dia para o mesmo aluno.
+//
+// Regra da casa (JSVM): callbacks do cronAdd NÃO enxergam declarações de
+// topo ("Hook scoping error") — TODAS as constantes e TODA a lógica ficam
+// INLINE dentro do callback, como nos demais crons do projeto.
 cronAdd('course_study_reminder_daily', '0 12 * * *', function () {
-  var today = new Date().toISOString().slice(0, 10)
-  var cutoff = new Date(Date.now() - REMINDER_INTERVAL_DAYS * 24 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 19)
-    .replace('T', ' ')
+  // ===== PARÂMETROS EDITÁVEIS (inline no callback) =====
+  // Dias sem concluir nenhuma aula para o aluno receber o lembrete.
+  var REMINDER_INTERVAL_DAYS = 3
+  // Assunto do e-mail (prefixo do portal).
+  var REMINDER_EMAIL_SUBJECT = 'Sentimos sua falta! Continue seu curso no MidiaViva'
 
-  // Matrículas ativas, com o curso publicado (para título/instrutor) e o aluno.
+  var today = new Date().toISOString().slice(0, 10)
+  var DAY_MS = 24 * 60 * 60 * 1000
+
+  // Matrículas ativas (curso e aluno resolvidos por id no loop).
   var enrollments = $app.findRecordsByFilter(
     'course_enrollments',
     'active = true',
@@ -98,7 +91,7 @@ cronAdd('course_study_reminder_daily', '0 12 * * *', function () {
     }
 
     var lastMs = new Date(lastActivityDate).getTime()
-    var daysInactive = Math.floor((Date.now() - lastMs) / (24 * 60 * 60 * 1000))
+    var daysInactive = Math.floor((Date.now() - lastMs) / DAY_MS)
     if (daysInactive < REMINDER_INTERVAL_DAYS) {
       skipped++
       continue
@@ -106,9 +99,8 @@ cronAdd('course_study_reminder_daily', '0 12 * * *', function () {
 
     // Dados do curso e do aluno.
     var courseTitle = 'seu curso'
-    var course = null
     try {
-      course = $app.findRecordById('ctlabs_courses', courseId)
+      var course = $app.findRecordById('ctlabs_courses', courseId)
       courseTitle = course.get('title') || courseTitle
     } catch (e) {}
 
@@ -127,7 +119,7 @@ cronAdd('course_study_reminder_daily', '0 12 * * *', function () {
       continue
     }
 
-    var firstName = studentName.split(' ')[0]
+    var firstName = ('' + studentName).split(' ')[0]
 
     // ---------- E-MAIL ----------
     var html =
