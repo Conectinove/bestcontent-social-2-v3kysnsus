@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Wand2 } from 'lucide-react'
+import { ImageOff, Wand2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EditorAdvancedMediaDialog } from '@/components/editor/EditorAdvancedMediaDialog'
 import { cn } from '@/lib/utils'
@@ -9,6 +9,11 @@ interface CommunityTopicImageProps {
   alt?: string
   /** Ativa o botão flutuante de Edição Avançada (motor do Studio). */
   editable?: boolean
+  /**
+   * Força uma caixa com proporção fixa (16:9) para a mídia não pular o layout
+   * enquanto carrega ou quando falha — usado nos cards do Feed.
+   */
+  fixedAspect?: boolean
   /** Chamado com a mídia resultante (data URL rasterizada ou a própria URL). */
   onEditedSave?: (resultUrl: string) => void
   className?: string
@@ -22,27 +27,36 @@ export function CommunityTopicImage({
   src,
   alt = '',
   editable = false,
+  fixedAspect = false,
   onEditedSave,
   className,
 }: CommunityTopicImageProps) {
   const [advOpen, setAdvOpen] = useState(false)
+  const [hasError, setHasError] = useState(false)
 
   return (
     <div
       className={cn(
         'relative group/img overflow-hidden rounded-2xl border border-border',
+        fixedAspect && 'aspect-video bg-muted/40',
         className,
       )}
     >
-      <img
-        src={src}
-        alt={alt}
-        className="w-full h-full object-cover"
-        loading="lazy"
-        onError={(e) => {
-          e.currentTarget.style.display = 'none'
-        }}
-      />
+      {hasError ? (
+        // Fallback amigável: mantém a caixa (aspect fixo) e avisa em vez de sumir
+        <div className="w-full h-full min-h-[120px] flex flex-col items-center justify-center gap-1.5 bg-muted/40 text-muted-foreground">
+          <ImageOff className="w-6 h-6" aria-hidden />
+          <span className="text-[11px] font-medium">Não foi possível carregar esta imagem</span>
+        </div>
+      ) : (
+        <img
+          src={src}
+          alt={alt}
+          className={cn('w-full h-full object-cover', fixedAspect && 'absolute inset-0')}
+          loading="lazy"
+          onError={() => setHasError(true)}
+        />
+      )}
 
       {editable && (
         <>

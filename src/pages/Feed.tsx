@@ -29,6 +29,7 @@ import {
   Check,
   TrendingUp,
   Search,
+  SearchX,
   Filter,
   FileText,
   MoreVertical,
@@ -100,6 +101,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { EditorAdvancedMediaDialog } from '@/components/editor/EditorAdvancedMediaDialog'
 import { CommunityTopicImage } from '@/components/community/CommunityTopicImage'
 import { updateTopicImage } from '@/services/community'
+import { normalizeDiscoverText } from '@/components/discover/discover-types'
 
 // Community creators carousel data
 interface CommunityCreator {
@@ -898,6 +900,9 @@ export default function Feed() {
     // 1. Filtro principal de tipo/status (Todos, Mais curtidos, Fixados)
     if (feedFilter === 'fixados') {
       list = list.filter((t) => t.is_pinned)
+    } else if (feedFilter === 'populares') {
+      // coerente com o badge de contagem: só posts que já receberam curtida
+      list = list.filter((t) => (t.likes_count || 0) > 0)
     }
 
     // 2. Filtro por Categoria
@@ -914,16 +919,23 @@ export default function Feed() {
       list = list.filter((t) => !t.image_url || t.image_url.trim().length === 0)
     }
 
-    // 4. Busca textual (título, conteúdo ou autor)
-    const q = searchQuery.trim().toLowerCase()
+    // 4. Busca textual sem acentos (título, conteúdo, autor ou tag) — normaliza
+    // ambos os lados para "Produção" casar com "producao" (padrão Explorar/Meus cursos)
+    const q = normalizeDiscoverText(searchQuery)
     if (q) {
       list = list.filter((t) => {
-        const titleMatch = t.title?.toLowerCase().includes(q)
-        const contentMatch = t.content?.toLowerCase().includes(q)
-        const authorMatch = t.expand?.user?.name?.toLowerCase().includes(q)
-        const tagMatch =
-          Array.isArray(t.tags) && t.tags.some((tag) => tag.toLowerCase().includes(q))
-        return titleMatch || contentMatch || authorMatch || tagMatch
+        const haystack = normalizeDiscoverText(
+          [
+            t.title,
+            t.content,
+            t.expand?.user?.name,
+            Array.isArray(t.tags) ? t.tags.join(' ') : '',
+            t.expand?.category?.name,
+          ]
+            .filter(Boolean)
+            .join(' '),
+        )
+        return haystack.includes(q)
       })
     }
 
@@ -949,14 +961,39 @@ export default function Feed() {
     return list
   }, [topics, feedFilter, selectedCategory, mediaTypeFilter, searchQuery])
 
-  // Counts for filters badges
+  // Counts for filters badges (sempre sobre o acervo carregado, padrão "Meus cursos")
   const filterCounts = useMemo(() => {
     const total = topics.length
     const pinned = topics.filter((t) => t.is_pinned).length
+    const populares = topics.filter((t) => (t.likes_count || 0) > 0).length
     const withImage = topics.filter((t) => !!t.image_url && t.image_url.trim().length > 0).length
     const onlyText = total - withImage
-    return { total, pinned, withImage, onlyText }
+    return { total, pinned, populares, withImage, onlyText }
   }, [topics])
+
+  // Contagem por categoria (base sem filtros ativos) para os pills de categoria
+  const categoryCounts = useMemo(() => {
+    const map: Record<string, number> = {}
+    topics.forEach((t) => {
+      const catId = t.category || t.expand?.category?.id
+      if (catId) map[catId] = (map[catId] || 0) + 1
+    })
+    return map
+  }, [topics])
+
+  // Há filtros ativos? (para o estado vazio "nada encontrado" com botão limpar)
+  const hasActiveFilters =
+    searchQuery.trim() !== '' ||
+    feedFilter !== 'todos' ||
+    selectedCategory !== 'todas' ||
+    mediaTypeFilter !== 'todos'
+
+  const clearAllFilters = () => {
+    setSearchQuery('')
+    setFeedFilter('todos')
+    setSelectedCategory('todas')
+    setMediaTypeFilter('todos')
+  }
 
   // Métricas visuais do feed: engajamento consolidado, média e top itens da semana
   const feedInsights = useMemo(() => computeFeedInsights(topics), [topics])
@@ -1430,10 +1467,10 @@ export default function Feed() {
               </div>
 
               {/* Status Pills (Todos, Mais curtidos, Fixados) */}
-              <div className="flex items-center gap-1.5 bg-card border border-border/80 p-1 rounded-xl self-start sm:self-auto shadow-2xs">
+              <div className="flex items-center gap-1.5 bg-card border border-border/80 p-1 rounded-xl self-start sm:self-auto shadow-2xs max-w-full overflow-x-auto">
                 {[
                   { id: 'todos', label: 'Todos', count: filterCounts.total },
-                  { id: 'populares', label: 'Mais curtidos' },
+                  { id: 'populares', label: 'Mais curtidos', count: filterCounts.populares },
                   { id: 'fixados', label: 'Fixados', count: filterCounts.pinned },
                 ].map((filter) => (
                   <button
@@ -1471,6 +1508,8 @@ export default function Feed() {
                 <div className="relative flex-1">
                   <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <Input
+                    type="search"
+                    aria-label="Buscar no feed"
                     placeholder="Buscar por ideia, tema, autor ou tag..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -1541,12 +1580,14 @@ export default function Feed() {
                 </button>
                 {categories.map((c) => {
                   const isActive = selectedCategory === c.id
+                  const catCount = categoryCounts[c.id] || 0
                   return (
                     <button
                       key={c.id}
                       type="button"
                       onClick={() => setSelectedCategory(c.id)}
-                      className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border transition-all shrink-0 inline-flex items-center gap-1 ${
+                      disabled={catCount === 0}
+                      className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border transition-all shrink-0 inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed ${
                         isActive
                           ? 'bg-primary text-primary-foreground border-primary shadow-2xs font-bold'
                           : 'border-border/70 text-muted-foreground hover:text-foreground hover:bg-muted/60'
@@ -1554,6 +1595,13 @@ export default function Feed() {
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                       <span>{c.name}</span>
+                      <span
+                        className={`text-[9px] px-1 py-0 rounded-full font-bold ${
+                          isActive ? 'bg-white/20' : 'bg-muted'
+                        }`}
+                      >
+                        {catCount}
+                      </span>
                     </button>
                   )
                 })}
@@ -1656,23 +1704,67 @@ export default function Feed() {
                   </Card>
                 ))}
               </div>
-            ) : displayedTopics.length === 0 ? (
-              // Empty State amigável
+            ) : topics.length === 0 ? (
+              // Estado vazio 1: feed sem posts ainda (CTA criar o primeiro post)
               <Card className="rounded-2xl border border-dashed border-border p-8 sm:p-12 text-center bg-card/60">
                 <Sparkles className="w-10 h-10 text-primary/60 mx-auto mb-3" />
                 <h3 className="font-bold text-base text-foreground">
-                  Nenhum post encontrado neste filtro
+                  O feed está esperando pelo seu primeiro post
                 </h3>
                 <p className="text-xs text-muted-foreground max-w-sm mx-auto mt-1">
                   Seja o primeiro a compartilhar uma ideia com a comunidade de criadores do
                   MidiaViva!
                 </p>
-                <Button
-                  onClick={() => setComposerOpen(true)}
-                  className="mt-4 rounded-xl bg-primary text-white text-xs font-semibold gap-1.5"
-                >
-                  <Plus className="w-4 h-4" /> Criar Primeiro Post
-                </Button>
+                <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+                  <Button
+                    onClick={() => setComposerOpen(true)}
+                    className="rounded-xl bg-primary text-white text-xs font-semibold gap-1.5"
+                  >
+                    <Plus className="w-4 h-4" /> Criar primeiro post
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setWhatToPostModalOpen(true)}
+                    className="rounded-xl text-xs font-semibold gap-1.5 border-primary/30 text-primary hover:bg-primary/10"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" /> Pedir ideia à IA
+                  </Button>
+                </div>
+              </Card>
+            ) : displayedTopics.length === 0 ? (
+              // Estado vazio 2: nada encontrado com os filtros/busca atuais
+              <Card className="rounded-2xl border border-dashed border-border p-8 sm:p-12 text-center bg-card/60">
+                <SearchX className="w-10 h-10 text-muted-foreground/60 mx-auto mb-3" />
+                <h3 className="font-bold text-base text-foreground">Nenhum post encontrado</h3>
+                <p className="text-xs text-muted-foreground max-w-sm mx-auto mt-1">
+                  {searchQuery.trim() ? (
+                    <>
+                      Nada para{' '}
+                      <span className="font-semibold text-foreground">“{searchQuery.trim()}”</span>{' '}
+                      com os filtros atuais. A busca ignora acentos — tente outro termo ou limpe os
+                      filtros.
+                    </>
+                  ) : (
+                    'Nenhum post corresponde às abas e filtros selecionados. Limpe os filtros para ver tudo.'
+                  )}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+                  {hasActiveFilters && (
+                    <Button
+                      variant="outline"
+                      onClick={clearAllFilters}
+                      className="rounded-xl text-xs font-semibold gap-1.5 border-border"
+                    >
+                      <X className="w-3.5 h-3.5" /> Limpar filtros
+                    </Button>
+                  )}
+                  <Button
+                    onClick={() => setComposerOpen(true)}
+                    className="rounded-xl bg-primary text-white text-xs font-semibold gap-1.5"
+                  >
+                    <Plus className="w-4 h-4" /> Criar post
+                  </Button>
+                </div>
               </Card>
             ) : (
               displayedTopics.map((topic) => {
@@ -1872,10 +1964,10 @@ export default function Feed() {
                       </div>
 
                       {/* Post Content */}
-                      <div className="space-y-1.5">
+                      <div className="space-y-1.5 min-w-0">
                         <Link
                           to={`/app/community/topic/${topic.id}`}
-                          className="block font-extrabold text-sm sm:text-base text-foreground hover:text-primary transition-colors leading-snug"
+                          className="block font-extrabold text-sm sm:text-base text-foreground hover:text-primary transition-colors leading-snug line-clamp-3"
                         >
                           {topic.title}
                         </Link>
@@ -1889,6 +1981,7 @@ export default function Feed() {
                         <CommunityTopicImage
                           src={topic.image_url}
                           alt={topic.title}
+                          fixedAspect
                           editable
                           onEditedSave={(url) => {
                             setTopics((prev) =>
@@ -1901,7 +1994,7 @@ export default function Feed() {
                       )}
 
                       {/* Engagement Bar: Curtir, Comentar, Compartilhar */}
-                      <div className="flex items-center justify-between pt-2.5 border-t border-border/60 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-border/60 text-xs">
                         <div className="flex items-center gap-2 sm:gap-3">
                           {/* Like Button */}
                           <button
