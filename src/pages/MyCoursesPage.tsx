@@ -1,19 +1,19 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Award,
   BookOpen,
-  ChevronDown,
-  ChevronRight,
   GraduationCap,
   LayoutDashboard,
-  Star,
+  PlayCircle,
+  Search,
+  TrendingUp,
   User as UserIcon,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Progress } from '@/components/ui/progress'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/context/AuthContext'
 import { pb } from '@/lib/client'
@@ -22,16 +22,41 @@ import { CertificateDialog, formatCertificateDate } from '@/components/courses/C
 import type { CourseCertificate } from '@/services/course-certificates'
 import type { CtLabsCourse } from '@/services/ctlabs-courses'
 import type { CourseProgress } from '@/services/course-progress'
-import { ProgressDetailItems } from '@/components/courses/ProgressDetailItems'
+import {
+  MyCourseCard,
+  getCourseSituation,
+  SITUATION_LABEL,
+  type CourseSituation,
+} from '@/components/courses/MyCourseCard'
 import { UpcomingActivities, type UpcomingActivity } from '@/components/courses/UpcomingActivities'
 import { listUpcomingDeadlines } from '@/services/course-deadlines'
+import { cn } from '@/lib/utils'
 
 /**
  * DASHBOARD DO ALUNO (/app/meus-cursos): matrículas da coleção
  * course_enrollments (0166) com % de progresso (course_progress), badge de
- * certificado (course_certificates) e nota dada (course_reviews). Cada curso
- * tem barra de progresso + botão "Continuar" → /app/cursos/:slug.
+ * certificado (course_certificates) e nota dada (course_reviews). Cards com
+ * hierarquia (capa, título, instrutor, %, aulas), filtros por situação, busca
+ * por título, resumo no topo e "Próximas atividades" (prazos do Google
+ * Calendar). Cada curso tem botão "Continuar"/"Começar" → /app/cursos/:slug.
  */
+
+type SituationFilter = 'all' | CourseSituation
+
+const SITUATION_FILTERS: { value: SituationFilter; label: string }[] = [
+  { value: 'all', label: 'Todos' },
+  { value: 'andamento', label: 'Em andamento' },
+  { value: 'concluido', label: 'Concluídos' },
+  { value: 'nao_iniciado', label: 'Não iniciados' },
+]
+
+function normalizeText(text: string): string {
+  return (text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+}
+
 export default function MyCoursesPage() {
   const { user, isAuthenticated } = useAuth()
   const [loading, setLoading] = useState(true)
@@ -40,6 +65,9 @@ export default function MyCoursesPage() {
   const [activeCert, setActiveCert] = useState<CourseCertificate | null>(null)
   /** Id do curso com o detalhe por aula expandido (null = todos recolhidos). */
   const [expanded, setExpanded] = useState<string | null>(null)
+  /** Filtro por situação + busca por título. */
+  const [situation, setSituation] = useState<SituationFilter>('all')
+  const [query, setQuery] = useState('')
   /** Prazos futuros (course_deadlines) para "Próximas atividades". */
   const [activities, setActivities] = useState<UpcomingActivity[]>([])
   const [activitiesLoading, setActivitiesLoading] = useState(true)
@@ -137,6 +165,32 @@ export default function MyCoursesPage() {
     }
   }, [isAuthenticated, user, loadActivities])
 
+  const counts = useMemo(() => {
+    let andamento = 0
+    let concluido = 0
+    let naoIniciado = 0
+    for (const r of rows) {
+      const s = getCourseSituation(r)
+      if (s === 'andamento') andamento += 1
+      else if (s === 'concluido') concluido += 1
+      else naoIniciado += 1
+    }
+    return { andamento, concluido, naoIniciado }
+  }, [rows])
+
+  const certificates = useMemo(() => rows.filter((r) => r.certificate), [rows])
+
+  const filteredRows = useMemo(() => {
+    const q = normalizeText(query.trim())
+    return rows.filter((r) => {
+      if (situation !== 'all' && getCourseSituation(r) !== situation) return false
+      if (!q) return true
+      const title = normalizeText(r.course?.title || '')
+      const instrutor = normalizeText(r.course?.instrutor || '')
+      return title.includes(q) || instrutor.includes(q)
+    })
+  }, [rows, situation, query])
+
   if (!isAuthenticated || !user) {
     return (
       <div className="pb-12 animate-fade-in text-foreground">
@@ -154,9 +208,6 @@ export default function MyCoursesPage() {
     )
   }
 
-  const certificates = rows.filter((r) => r.certificate)
-  const concluded = rows.filter((r) => r.progress.percent >= 100).length
-
   return (
     <div className="space-y-6 pb-12 animate-fade-in text-foreground">
       <header className="space-y-1">
@@ -172,23 +223,42 @@ export default function MyCoursesPage() {
       </header>
 
       {/* Resumo */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Card className="rounded-2xl p-4 text-center">
-          <p className="text-2xl font-bold text-primary">{rows.length}</p>
-          <p className="text-xs text-muted-foreground">Matrículas</p>
+          <p className="text-2xl font-bold text-primary tabular-nums">{rows.length}</p>
+          <p className="text-xs text-muted-foreground">Total de cursos</p>
         </Card>
         <Card className="rounded-2xl p-4 text-center">
-          <p className="text-2xl font-bold text-primary">{concluded}</p>
+          <p className="flex items-center justify-center gap-1 text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+            <TrendingUp className="h-5 w-5" aria-hidden />
+            {counts.andamento}
+          </p>
+          <p className="text-xs text-muted-foreground">Em andamento</p>
+        </Card>
+        <Card className="rounded-2xl p-4 text-center">
+          <p className="flex items-center justify-center gap-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+            <PlayCircle className="h-5 w-5" aria-hidden />
+            {counts.concluido}
+          </p>
           <p className="text-xs text-muted-foreground">Concluídos</p>
         </Card>
         <Card className="rounded-2xl p-4 text-center">
-          <p className="text-2xl font-bold text-primary">{certificates.length}</p>
+          <p className="flex items-center justify-center gap-1 text-2xl font-bold text-primary tabular-nums">
+            <Award className="h-5 w-5" aria-hidden />
+            {certificates.length}
+          </p>
           <p className="text-xs text-muted-foreground">Certificados</p>
         </Card>
       </div>
 
       {/* Próximas atividades (prazos planejados pelo aluno, com ação de calendário) */}
-      <UpcomingActivities activities={activities} loading={activitiesLoading} />
+      <UpcomingActivities
+        activities={activities}
+        loading={activitiesLoading}
+        onCalendarCreated={() => {
+          void loadActivities()
+        }}
+      />
 
       {/* Certificados conquistados */}
       {!loading && certificates.length > 0 && (
@@ -232,6 +302,55 @@ export default function MyCoursesPage() {
         <h2 id="courses-heading" className="text-lg font-semibold">
           Meus cursos
         </h2>
+
+        {/* Filtros por situação + busca por título */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por situação">
+            {SITUATION_FILTERS.map((f) => {
+              const active = situation === f.value
+              const count =
+                f.value === 'all'
+                  ? rows.length
+                  : f.value === 'andamento'
+                    ? counts.andamento
+                    : f.value === 'concluido'
+                      ? counts.concluido
+                      : counts.naoIniciado
+              return (
+                <button
+                  key={f.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSituation(f.value)}
+                  className={cn(
+                    'rounded-full border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    active
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-card text-muted-foreground hover:bg-muted/60',
+                  )}
+                >
+                  {f.label}
+                  <span className="ml-1 tabular-nums opacity-70">{count}</span>
+                </button>
+              )
+            })}
+          </div>
+          <div className="relative sm:ml-auto sm:w-64">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar por título…"
+              aria-label="Buscar curso por título"
+              className="rounded-full pl-9"
+            />
+          </div>
+        </div>
+
         {loading ? (
           <div className="space-y-2">
             <Skeleton className="h-24 w-full rounded-xl" />
@@ -253,89 +372,29 @@ export default function MyCoursesPage() {
               </Link>
             </Button>
           </Card>
+        ) : filteredRows.length === 0 ? (
+          <Card className="rounded-2xl p-6 text-center">
+            <p className="text-sm font-semibold">Nenhum curso encontrado</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Ajuste o filtro de situação ou o termo buscado.
+            </p>
+          </Card>
         ) : (
           <ul className="space-y-3">
-            {rows.map((r) => (
+            {filteredRows.map((r) => (
               <li key={r.courseId}>
-                <Card className="rounded-xl p-4">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate text-sm font-semibold">
-                          {r.course?.title || 'Curso removido do catálogo'}
-                        </p>
-                        {r.progress.percent >= 100 ? (
-                          <Badge className="gap-1 bg-primary/15 text-primary" variant="secondary">
-                            <Award className="h-3 w-3" /> Concluído
-                          </Badge>
-                        ) : r.progress.percent > 0 ? (
-                          <Badge variant="outline" className="text-[10px] font-bold">
-                            Em andamento
-                          </Badge>
-                        ) : null}
-                      </div>
-                      <div className="mt-2 flex items-center gap-3">
-                        <Progress
-                          value={r.progress.percent}
-                          className="h-2 flex-1"
-                          aria-label={`${r.progress.percent}% concluído`}
-                        />
-                        <span className="text-xs font-semibold tabular-nums">
-                          {r.progress.percent}%
-                        </span>
-                        {r.myRating > 0 && (
-                          <span className="flex items-center gap-0.5 text-xs text-muted-foreground">
-                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" aria-hidden />
-                            {r.myRating}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      {r.course ? (
-                        <Button asChild size="sm" className="rounded-xl font-bold">
-                          <Link to={`/app/cursos/${r.course.slug}`}>Continuar</Link>
-                        </Button>
-                      ) : null}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="rounded-xl"
-                        aria-expanded={expanded === r.courseId}
-                        aria-label={`${expanded === r.courseId ? 'Ocultar' : 'Ver'} detalhe das aulas de ${r.course?.title || 'curso'}`}
-                        onClick={() => setExpanded(expanded === r.courseId ? null : r.courseId)}
-                      >
-                        {expanded === r.courseId ? (
-                          <ChevronDown className="h-4 w-4" aria-hidden />
-                        ) : (
-                          <ChevronRight className="h-4 w-4" aria-hidden />
-                        )}
-                        Detalhe
-                      </Button>
-                    </div>
-                  </div>
-                  {expanded === r.courseId && (
-                    <div className="mt-3 border-t pt-3">
-                      <ProgressDetailItems
-                        items={r.course?.items || []}
-                        calendar={{
-                          courseId: r.courseId,
-                          courseTitle: r.course?.title || '',
-                          onCreated: () => {
-                            void loadActivities()
-                          },
-                        }}
-                        data={{
-                          percent: r.progress.percent,
-                          completedItems: r.progress.completed_items || [],
-                          completedAt: r.progress.completed_at,
-                          updatedAt: r.progress.updated,
-                        }}
-                      />
-                    </div>
-                  )}
-                </Card>
+                <MyCourseCard
+                  row={r}
+                  expanded={expanded === r.courseId}
+                  onToggleExpand={() => setExpanded(expanded === r.courseId ? null : r.courseId)}
+                  onOpenCertificate={(cert) => {
+                    setActiveCert(cert)
+                    setCertOpen(true)
+                  }}
+                  onCalendarCreated={() => {
+                    void loadActivities()
+                  }}
+                />
               </li>
             ))}
           </ul>
@@ -356,3 +415,6 @@ function emptyProgress(courseId: string, userId: string): CourseProgress {
     percent: 0,
   }
 }
+
+// SITUATION_LABEL é reexportado para quem precisar dos rótulos dos filtros.
+export { SITUATION_LABEL }

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarClock } from 'lucide-react'
+import { CalendarClock, Flame } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ConnectorButton } from '@/components/skip/ConnectorButton'
+import { cn } from '@/lib/utils'
 import { AddToCalendarButton } from '@/components/courses/AddToCalendarButton'
 import { listConnectors } from '@/lib/skipConnectors'
 
@@ -31,9 +32,12 @@ const TOOLKIT = 'googlecalendar'
 export function UpcomingActivities({
   activities,
   loading,
+  onCalendarCreated,
 }: {
   activities: UpcomingActivity[]
   loading?: boolean
+  /** Chamado após criar um evento no calendário — a página recarrega os prazos. */
+  onCalendarCreated?: () => void
 }) {
   const [status, setStatus] = useState<'loading' | 'connected' | 'not_connected'>('loading')
 
@@ -54,9 +58,14 @@ export function UpcomingActivities({
   }, [])
 
   const sorted = useMemo(
-    () => [...activities].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 10),
+    () =>
+      [...activities]
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .slice(0, 10)
+        .map((a) => ({ ...a, days: daysUntil(a.date) })),
     [activities],
   )
+  const weekCount = sorted.filter((a) => a.days <= 7).length
 
   const refreshStatus = () => {
     listConnectors()
@@ -83,6 +92,20 @@ export function UpcomingActivities({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="upcoming-heading" className="text-lg font-semibold">
           Próximas atividades
+          {sorted.length > 0 && (
+            <span className="ml-2 text-sm font-normal text-muted-foreground tabular-nums">
+              {sorted.length}
+            </span>
+          )}
+          {weekCount > 0 && (
+            <Badge
+              variant="outline"
+              className="ml-2 gap-1 border-amber-500/40 bg-amber-500/10 text-[10px] font-bold text-amber-700 dark:text-amber-400"
+            >
+              <Flame className="h-3 w-3" aria-hidden />
+              {weekCount} nesta semana
+            </Badge>
+          )}
         </h2>
         {status === 'not_connected' && (
           <p className="text-xs text-muted-foreground">
@@ -104,7 +127,12 @@ export function UpcomingActivities({
         <ul className="space-y-2">
           {sorted.map((a) => (
             <li key={a.id}>
-              <Card className="flex flex-wrap items-center gap-3 rounded-xl p-3">
+              <Card
+                className={cn(
+                  'flex flex-wrap items-center gap-3 rounded-xl p-3',
+                  a.days <= 7 && 'border-amber-500/40 bg-amber-500/5',
+                )}
+              >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <CalendarClock className="h-5 w-5" aria-hidden />
                 </span>
@@ -121,6 +149,14 @@ export function UpcomingActivities({
                     <time dateTime={a.date}>{formatDate(a.date)}</time>
                   </p>
                 </div>
+                {a.days <= 7 && (
+                  <Badge
+                    variant="outline"
+                    className="shrink-0 border-amber-500/40 text-[10px] font-bold text-amber-700 dark:text-amber-400"
+                  >
+                    {a.days === 0 ? 'Hoje' : a.days === 1 ? 'Amanhã' : `Em ${a.days} dias`}
+                  </Badge>
+                )}
                 <Badge variant="outline" className="text-[10px] font-bold">
                   Prazo
                 </Badge>
@@ -130,7 +166,10 @@ export function UpcomingActivities({
                     description={`Prazo de estudo do curso ${a.courseTitle} (MidiaViva.ai). Aula: ${a.lessonTitle}.`}
                     defaultDate={new Date(`${a.date}T12:00:00`)}
                     className="rounded-xl"
-                    onCreated={refreshStatus}
+                    onCreated={() => {
+                      refreshStatus()
+                      onCalendarCreated?.()
+                    }}
                   />
                 ) : (
                   <ConnectorButton toolkit={TOOLKIT} name="Google Calendar" className="shrink-0" />
@@ -142,6 +181,15 @@ export function UpcomingActivities({
       )}
     </section>
   )
+}
+
+/** Dias até o prazo (negativo = atrasado) — usado para o destaque da semana. */
+function daysUntil(iso: string): number {
+  const target = new Date(`${iso}T12:00:00`).getTime()
+  if (Number.isNaN(target)) return Number.POSITIVE_INFINITY
+  const today = new Date()
+  today.setHours(12, 0, 0, 0)
+  return Math.round((target - today.getTime()) / 86_400_000)
 }
 
 function formatDate(iso: string): string {
