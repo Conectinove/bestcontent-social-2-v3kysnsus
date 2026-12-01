@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { CourseCertificate } from '@/services/course-certificates'
+import { CertificateShareButtons } from '@/components/courses/CertificateShareButtons'
 
 /**
  * CertificateView — certificado de conclusão (course_certificates, 0156).
@@ -129,6 +130,8 @@ export function CertificateDialog({
         {cert ? (
           <div className="space-y-3">
             <CertificateMarkup cert={cert} />
+            {/* Pedido 3: compartilhar nas redes (LinkedIn, WhatsApp, X, copiar) */}
+            <CertificateShareButtons cert={cert} />
             <div className="flex justify-end gap-2 print:hidden">
               <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
                 <X className="mr-1 h-4 w-4" /> Fechar

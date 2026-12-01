@@ -22,6 +22,8 @@ import {
   type CourseCertificate,
 } from '@/services/course-certificates'
 import { useAuth } from '@/context/AuthContext'
+import { CourseStudyPlanButton } from '@/components/courses/CourseStudyPlanButton'
+import { getMyWeeklyGoal } from '@/services/course-weekly-goals'
 
 /**
  * Página de DETALHE público de um curso (/app/cursos/:slug): capa, categoria,
@@ -36,7 +38,22 @@ export default function CourseDetailPage() {
   /** Certificado do aluno logado para este curso (null quando <100% ou sem login). */
   const [certificate, setCertificate] = useState<CourseCertificate | null>(null)
   const [certOpen, setCertOpen] = useState(false)
+  /** Meta semanal do aluno (course_weekly_goals, 0171) — entra no PDF do plano. */
+  const [weeklyGoal, setWeeklyGoal] = useState<number | null>(null)
   const { user, isAuthenticated } = useAuth()
+
+  useEffect(() => {
+    let alive = true
+    if (!isAuthenticated || !user) return
+    getMyWeeklyGoal(user.id)
+      .then((res) => {
+        if (alive) setWeeklyGoal(res ? res.goal.target : null)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [isAuthenticated, user])
 
   const loadCourse = useCallback(async () => {
     const row = await getPublishedCourseBySlug(slug || '')
@@ -194,6 +211,14 @@ export default function CourseDetailPage() {
               Acessar curso
             </a>
           </Button>
+          {course.items.length > 0 && (
+            <CourseStudyPlanButton
+              courseTitle={course.title}
+              instrutor={course.instrutor || ''}
+              items={course.items}
+              weeklyGoal={weeklyGoal}
+            />
+          )}
         </div>
       </article>
 

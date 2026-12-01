@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 import { ProgressDetailItems } from '@/components/courses/ProgressDetailItems'
+import { CourseStudyPlanButton } from '@/components/courses/CourseStudyPlanButton'
 import type { StudentCourseEnrollment } from '@/services/student-profile'
 
 /**
@@ -55,6 +56,8 @@ export interface MyCourseCardProps {
   onOpenCertificate: (certificate: NonNullable<StudentCourseEnrollment['certificate']>) => void
   /** Recarrega as próximas atividades quando um evento é criado no calendário. */
   onCalendarCreated?: () => void
+  /** Meta semanal do aluno (aulas/semana) — entra no cálculo do PDF. */
+  weeklyGoal?: number | null
 }
 
 export function MyCourseCard({
@@ -63,6 +66,7 @@ export function MyCourseCard({
   onToggleExpand,
   onOpenCertificate,
   onCalendarCreated,
+  weeklyGoal,
 }: MyCourseCardProps) {
   const situation = getCourseSituation(row)
   const items = row.course?.items || []
@@ -166,6 +170,15 @@ export function MyCourseCard({
             )}
             Detalhe
           </Button>
+          {row.course && items.length > 0 && (
+            <CourseStudyPlanButton
+              courseTitle={courseTitle}
+              instrutor={instrutor}
+              items={items}
+              completedItems={row.progress.completed_items || []}
+              weeklyGoal={weeklyGoal}
+            />
+          )}
         </div>
       </div>
 

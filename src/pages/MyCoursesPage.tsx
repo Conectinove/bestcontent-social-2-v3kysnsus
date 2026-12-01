@@ -30,6 +30,9 @@ import {
 } from '@/components/courses/MyCourseCard'
 import { UpcomingActivities, type UpcomingActivity } from '@/components/courses/UpcomingActivities'
 import { listUpcomingDeadlines } from '@/services/course-deadlines'
+import { WeeklyGoalCard } from '@/components/courses/WeeklyGoalCard'
+import { CourseStudyPlanButton } from '@/components/courses/CourseStudyPlanButton'
+import { getMyWeeklyGoal } from '@/services/course-weekly-goals'
 import { cn } from '@/lib/utils'
 
 /**
@@ -71,6 +74,8 @@ export default function MyCoursesPage() {
   /** Prazos futuros (course_deadlines) para "Próximas atividades". */
   const [activities, setActivities] = useState<UpcomingActivity[]>([])
   const [activitiesLoading, setActivitiesLoading] = useState(true)
+  /** Meta semanal (0171) — usada também nos PDFs de plano de estudo. */
+  const [weeklyGoal, setWeeklyGoal] = useState<number | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -165,6 +170,22 @@ export default function MyCoursesPage() {
     }
   }, [isAuthenticated, user, loadActivities])
 
+  // Meta semanal (best-effort: ausência de meta não bloqueia a página).
+  useEffect(() => {
+    let alive = true
+    if (!isAuthenticated || !user) return
+    getMyWeeklyGoal(user.id)
+      .then((res) => {
+        if (alive) setWeeklyGoal(res ? res.goal.target : null)
+      })
+      .catch(() => {
+        /* sem meta */
+      })
+    return () => {
+      alive = false
+    }
+  }, [isAuthenticated, user])
+
   const counts = useMemo(() => {
     let andamento = 0
     let concluido = 0
@@ -250,6 +271,9 @@ export default function MyCoursesPage() {
           <p className="text-xs text-muted-foreground">Certificados</p>
         </Card>
       </div>
+
+      {/* Meta semanal de estudo (migration 0171) */}
+      <WeeklyGoalCard userId={user.id} onGoalSaved={(g) => setWeeklyGoal(g)} />
 
       {/* Próximas atividades (prazos planejados pelo aluno, com ação de calendário) */}
       <UpcomingActivities
@@ -385,6 +409,7 @@ export default function MyCoursesPage() {
               <li key={r.courseId}>
                 <MyCourseCard
                   row={r}
+                  weeklyGoal={weeklyGoal}
                   expanded={expanded === r.courseId}
                   onToggleExpand={() => setExpanded(expanded === r.courseId ? null : r.courseId)}
                   onOpenCertificate={(cert) => {
