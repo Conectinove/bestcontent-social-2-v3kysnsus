@@ -171,8 +171,8 @@ export default function VisaoGeral() {
     },
     {
       id: 'a4',
-      title: 'MudarCurso.com.br sem posts ...',
-      brandName: 'MudarCurso.com.br',
+      title: 'MidiaViva.ai sem posts ...',
+      brandName: 'MidiaViva.ai',
       subtitle: 'Que tal criar um conteúdo novo?',
       daysAgo: 60,
     },
@@ -189,7 +189,7 @@ export default function VisaoGeral() {
   const brandPerformances: BrandPerformanceItem[] = [
     {
       id: 'bp1',
-      name: 'MudarCurso',
+      name: 'MidiaViva.ai',
       avatarText: 'M',
       avatarBg: 'bg-[#7C3AED]',
       posts30d: 0,

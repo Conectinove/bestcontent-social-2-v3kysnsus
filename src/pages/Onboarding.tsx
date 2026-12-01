@@ -40,13 +40,13 @@ import type { IntegrationNetwork } from '@/types'
 
 // Textos verbatim exigidos na especificação
 const DEFAULT_ESSENCIA =
-  'MudarCurso é uma plataforma de cursos online focada em transformar carreiras, especialmente com a aplicação de Inteligência Artificial. Oferece trilhas práticas e certificações para impulsionar o desenvolvimento profissional de seus usuários.'
+  'MidiaViva.ai é uma plataforma de cursos online focada em transformar carreiras, especialmente com a aplicação de Inteligência Artificial. Oferece trilhas práticas e certificações para impulsionar o desenvolvimento profissional de seus usuários.'
 
 const DEFAULT_PUBLICO =
   'Indivíduos que buscam crescimento profissional, querem se manter relevantes no mercado de trabalho ou mudar de carreira. Pessoas interessadas em tecnologia, com foco em Inteligência Artificial, que valorizam praticidade e resultados. Podem ser tanto iniciantes quanto profissionais já atuantes que buscam novas habilidades.'
 
 const DEFAULT_TONS = ['Inspirador', 'Educativo', 'Motivacional']
-const DEFAULT_SITE = 'mudarcurso.com.br'
+const DEFAULT_SITE = 'midiaviva.ai'
 const DEFAULT_HANDLE = '@ronaldo.barreto1'
 
 // Componente Mascote Soci (com lupa e chapéu como na referência)

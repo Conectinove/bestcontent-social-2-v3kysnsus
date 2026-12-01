@@ -13,7 +13,8 @@ export function LandingHeader() {
             <Sparkles className="h-5 w-5" />
           </div>
           <span className="text-2xl font-black tracking-tight text-slate-900">
-            Mídia<span className="text-purple-600">Viva</span>
+            Midia<span className="text-purple-600">Viva</span>
+            <span className="text-sm align-super font-extrabold text-purple-500">.ai</span>
           </span>
         </Link>
 

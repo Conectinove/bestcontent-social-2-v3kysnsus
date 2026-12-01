@@ -110,19 +110,19 @@ export function Sidebar({
             onClick={onMobileClose}
             className="flex items-center gap-2 overflow-hidden group"
           >
-            {/* Colorful bestcontent icon matching Reference 1 & 2 */}
+            {/* Wordmark MidiaViva.ai */}
             <div className="w-6 h-6 rounded-md bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-xs shrink-0">
-              <span className="font-black text-xs leading-none">b</span>
+              <span className="font-black text-xs leading-none">M</span>
             </div>
             <div className="flex flex-col">
               <div className="flex items-center gap-1.5 font-bold text-lg tracking-tight text-foreground">
                 <span className="text-foreground tracking-tight">MidiaViva</span>
                 <span className="text-[10px] font-extrabold text-primary uppercase bg-primary/10 px-1 py-0.5 rounded leading-none">
-                  AI
+                  .ai
                 </span>
               </div>
               <span className="text-[9px] text-muted-foreground font-medium -mt-1">
-                by BestContent AI
+                Portal MidiaViva.ai
               </span>
             </div>
           </Link>
@@ -154,7 +154,7 @@ export function Sidebar({
                   {getBrandAvatar(activeBrand)}
                 </div>
                 <span className="truncate text-[13px] font-bold text-foreground">
-                  {activeBrand?.name || 'MudarCurso'}
+                  {activeBrand?.name || 'MidiaViva'}
                 </span>
               </div>
               <ChevronDown
@@ -480,7 +480,7 @@ export function Sidebar({
             {!collapsed && <span>Templates</span>}
           </Link>
 
-          {/* Brand Kit (Sistema de Identidade Visual MudarCurso) */}
+          {/* Brand Kit (Sistema de Identidade Visual MidiaViva.ai) */}
           <Link
             to="/app/brand-kit"
             onClick={onMobileClose}
@@ -697,7 +697,7 @@ export function Sidebar({
             )}
           </Link>
 
-          {/* Alunos Matriculados (MudarCurso & Educadores) */}
+          {/* Alunos Matriculados (MidiaViva.ai & Educadores) */}
           <Link
             to="/app/students"
             onClick={onMobileClose}

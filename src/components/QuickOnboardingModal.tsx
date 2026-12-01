@@ -41,8 +41,8 @@ export function QuickOnboardingModal({
   const navigate = useNavigate()
 
   const [mode, setMode] = useState<StepMode>('choose')
-  const [websiteUrl, setWebsiteUrl] = useState('https://www.mudarcurso.com.br')
-  const [instagramHandle, setInstagramHandle] = useState('@mudarcurso')
+  const [websiteUrl, setWebsiteUrl] = useState('https://midiaviva.ai')
+  const [instagramHandle, setInstagramHandle] = useState('@midiaviva')
   const [loading, setLoading] = useState(false)
 
   // Manual & analyzed form fields
@@ -97,7 +97,7 @@ export function QuickOnboardingModal({
         const urlObj = new URL(websiteUrl.startsWith('http') ? websiteUrl : `https://${websiteUrl}`)
         const hostname = urlObj.hostname.replace('www.', '').split('.')[0]
         inferredName = hostname.charAt(0).toUpperCase() + hostname.slice(1)
-        if (hostname.toLowerCase().includes('mudarcurso')) inferredName = 'MudarCurso'
+        if (hostname.toLowerCase().includes('midiaviva')) inferredName = 'MidiaViva.ai'
       } catch (_) {
         inferredName = 'Minha Marca'
       }

@@ -169,10 +169,10 @@ export function Header({ onOpenMobileMenu, onOpenEditProfile }: HeaderProps) {
     try {
       await new Promise((resolve) => setTimeout(resolve, 2000))
       toast({
-        title: 'App publicado com sucesso!',
-        description: 'Abrindo https://bestcontent-social-2-5614f.goskip.app...',
+        title: 'Portal MidiaViva.ai publicado com sucesso!',
+        description: 'Abrindo o portal em nova aba...',
       })
-      window.open('https://bestcontent-social-2-5614f.goskip.app', '_blank', 'noopener,noreferrer')
+      window.open('https://midiaviva.goskip.app', '_blank', 'noopener,noreferrer')
     } catch {
       toast({
         title: 'Falha na publicação',

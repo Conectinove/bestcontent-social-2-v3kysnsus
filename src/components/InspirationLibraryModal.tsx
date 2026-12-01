@@ -26,7 +26,7 @@ const DEFAULT_INSPIRATIONS: InspirationItem[] = [
     id: 'plano-de-bordo',
     title: 'Plano de Bordo Realizador',
     description:
-      'Sua Jornada Para a Vida Boa - Estratégia de Storytelling de Alta Conversão para MudarCurso.com.br.',
+      'Sua Jornada Para a Vida Boa - Estratégia de Storytelling de Alta Conversão para MidiaViva.ai.',
     format: 'Stories Único (9:16)',
     platform: 'Instagram',
     category: 'MudarCurso',
