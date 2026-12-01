@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T02:44:18.922Z",
+  "generatedAt": "2026-12-01T12:54:32.332Z",
   "collections": [
     {
       "name": "users",
@@ -1368,7 +1368,9 @@
       ],
       "indexes": [
         "CREATE INDEX idx_comm_replies_topic ON community_replies (topic)",
-        "CREATE INDEX idx_comm_replies_user ON community_replies (user)"
+        "CREATE INDEX idx_comm_replies_user ON community_replies (user)",
+        "CREATE INDEX `idx_comm_replies_parent` ON community_replies (parent_reply)",
+        "CREATE INDEX `idx_comm_replies_path` ON community_replies (reply_path)"
       ]
     },
     {
@@ -8163,6 +8165,82 @@
       "indexes": [
         "CREATE UNIQUE INDEX idx_discover_saved_user_key ON discover_saved_ideas (user, idea_key)",
         "CREATE INDEX idx_discover_saved_user_created ON discover_saved_ideas (user, created DESC)"
+      ]
+    },
+    {
+      "name": "community_reply_likes",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && user = @request.auth.id",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != '' && user = @request.auth.id",
+        "update": null,
+        "delete": "@request.auth.id != '' && user = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "user",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "reply",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "community_replies"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_reply_likes_unique ON community_reply_likes (user, reply)",
+        "CREATE INDEX idx_reply_likes_reply ON community_reply_likes (reply)"
+      ]
+    },
+    {
+      "name": "community_saved_posts",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && user = @request.auth.id",
+        "view": "@request.auth.id != '' && user = @request.auth.id",
+        "create": "@request.auth.id != '' && user = @request.auth.id",
+        "update": "@request.auth.id != '' && user = @request.auth.id",
+        "delete": "@request.auth.id != '' && user = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "user",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "topic",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "community_topics"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_saved_posts_unique ON community_saved_posts (user, topic)",
+        "CREATE INDEX idx_saved_posts_user ON community_saved_posts (user, created DESC)"
       ]
     }
   ]
