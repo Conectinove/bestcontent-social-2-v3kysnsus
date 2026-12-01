@@ -8,6 +8,7 @@ import {
   ListChecks,
   Loader2,
   LogIn,
+  Share2,
   Star,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -104,6 +105,18 @@ export default function CourseSalesPage() {
     }
   }
 
+  /** Compartilhar: copia o link da página de venda (mesmo padrão do catálogo). */
+  const handleShare = (c: CtLabsCourse) => {
+    const url = `${window.location.origin}/app/cursos/${c.slug}/venda`
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url)
+      toast({
+        title: 'Link copiado!',
+        description: 'O link da página de venda foi copiado para sua área de transferência.',
+      })
+    }
+  }
+
   if (loading) {
     return (
       <div className="space-y-4 pb-12 animate-fade-in text-foreground max-w-3xl">
@@ -179,7 +192,21 @@ export default function CourseSalesPage() {
               </Badge>
             )}
           </div>
-          <h1 className="text-2xl font-black tracking-tight">{course.title}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-black tracking-tight flex-1 min-w-0">{course.title}</h1>
+            {/* Compartilhar: copia o link desta página de venda (padrão do catálogo) */}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-xl shrink-0 gap-1.5"
+              aria-label={`Compartilhar a página de venda do curso ${course.title}`}
+              onClick={() => handleShare(course)}
+            >
+              <Share2 className="w-4 h-4" aria-hidden />
+              Compartilhar
+            </Button>
+          </div>
           {rating && rating.count > 0 && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Star className="w-4 h-4 fill-amber-400 text-amber-400" aria-hidden />

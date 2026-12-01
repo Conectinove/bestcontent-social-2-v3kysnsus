@@ -136,6 +136,8 @@ export function notificationTypeLabel(type?: string): string {
       return 'Nova aula'
     case 'new_news':
       return 'Nova notícia'
+    case 'new_course':
+      return 'Novo curso'
     case 'course_certificate':
       return 'Certificado emitido'
     default:

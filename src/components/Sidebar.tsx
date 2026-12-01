@@ -697,6 +697,27 @@ export function Sidebar({
             )}
           </Link>
 
+          {/* Meus cursos (dashboard do aluno): matrículas, progresso, certificados */}
+          <Link
+            to="/app/meus-cursos"
+            onClick={onMobileClose}
+            className={cn(
+              'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
+              location.pathname === '/app/meus-cursos'
+                ? 'bg-muted text-foreground font-bold shadow-xs'
+                : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+            )}
+            title={collapsed ? 'Meus cursos' : undefined}
+          >
+            <div className="flex items-center gap-3">
+              <GraduationCap
+                className="w-4 h-4 shrink-0 text-purple-600 dark:text-purple-400"
+                aria-hidden
+              />
+              {!collapsed && <span>Meus cursos</span>}
+            </div>
+          </Link>
+
           {/* Alunos Matriculados (MidiaViva.ai & Educadores) */}
           <Link
             to="/app/students"

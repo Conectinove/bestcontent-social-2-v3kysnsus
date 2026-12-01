@@ -66,6 +66,7 @@ import CoursesCatalogPage from './pages/CoursesCatalogPage'
 import CourseDetailPage from './pages/CourseDetailPage'
 import CourseSalesPage from './pages/CourseSalesPage'
 import StudentProfilePage from './pages/StudentProfilePage'
+import MyCoursesPage from './pages/MyCoursesPage'
 
 // QueryClient único na raiz: painéis que usam react-query (ex. painel de
 // membros/permissões da organização) são montados em rotas distintas
@@ -170,6 +171,8 @@ const App = () => (
                   <Route path="/app/cursos/:slug" element={<CourseDetailPage />} />
                   {/* Perfil do aluno: cursos, % de progresso e certificados */}
                   <Route path="/app/meu-perfil" element={<StudentProfilePage />} />
+                  {/* Dashboard do aluno: matrículas, progresso e certificados */}
+                  <Route path="/app/meus-cursos" element={<MyCoursesPage />} />
                   {/* Página NATIVA de um módulo criado com conteúdo (embed/html/json) */}
                   <Route path="/app/module/:key" element={<MasterModulePage />} />
                   <Route path="/app/settings" element={<Settings />} />

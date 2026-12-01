@@ -155,6 +155,7 @@ export function MobileNav({ onOpenMobileMenu }: MobileNavProps) {
       name: 'Academy',
       items: [
         { label: 'Cursos', path: '/app/cursos', icon: GraduationCap },
+        { label: 'Meus Cursos', path: '/app/meus-cursos', icon: BookOpen },
         { label: 'Meu Perfil (Aluno)', path: '/app/meu-perfil', icon: Award },
         { label: 'Alunos Matriculados', path: '/app/students', icon: GraduationCap },
       ],

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T00:46:25.155Z",
+  "generatedAt": "2026-12-01T01:01:34.555Z",
   "collections": [
     {
       "name": "users",
@@ -4357,7 +4357,8 @@
             "module_access",
             "module_change",
             "plan_change",
-            "new_news"
+            "new_news",
+            "new_course"
           ]
         },
         {
@@ -7457,7 +7458,7 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["design", "marketing", "video", "ia", "geral"]
+          "selectValues": ["design", "marketing", "video", "ia", "geral", "importado"]
         },
         {
           "name": "thumb_url",
@@ -7496,6 +7497,12 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "course_notified",
+          "type": "bool",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
