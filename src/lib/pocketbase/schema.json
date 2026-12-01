@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T01:08:00.183Z",
+  "generatedAt": "2026-12-01T01:33:19.330Z",
   "collections": [
     {
       "name": "users",
@@ -7867,6 +7867,75 @@
       "indexes": [
         "CREATE UNIQUE INDEX idx_course_enrollments_course_user ON course_enrollments (course, user)",
         "CREATE INDEX idx_course_enrollments_user ON course_enrollments (user)"
+      ]
+    },
+    {
+      "name": "course_deadlines",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\"",
+        "view": "@request.auth.id != \"\"",
+        "create": "@request.auth.id != \"\" && @request.body.user = @request.auth.id && @request.body.course != \"\"",
+        "update": "@request.auth.id != \"\" && user = @request.auth.id",
+        "delete": "@request.auth.id != \"\" && user = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "course",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "ctlabs_courses"
+        },
+        {
+          "name": "user",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "item_key",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "item_title",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "due_date",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sent_to_calendar",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_course_deadlines_user_course_item ON course_deadlines (user, course, item_key)",
+        "CREATE INDEX idx_course_deadlines_user_due ON course_deadlines (user, due_date)"
       ]
     }
   ]
