@@ -71,9 +71,9 @@ export const PedagogicalAssistantPanel: React.FC<PedagogicalAssistantPanelProps>
       id: 'ctx-padrao-pedagogico',
       source: 'pedagogico',
       title: 'Padrão Pedagógico...',
-      subtitle: '(Diretriz MudarCurso)',
+      subtitle: '(Diretriz MidiaViva)',
       content:
-        'Método dos 5 Passos e diretrizes MudarCurso: 1. Gancho de atenção e problema real; 2. Fundamentação teórica concisa; 3. Estudo de caso guiado; 4. Prática reflexiva / laboratório interativo; 5. Fechamento, avaliação e plano de ação.',
+        'Método dos 5 Passos e diretrizes MidiaViva: 1. Gancho de atenção e problema real; 2. Fundamentação teórica concisa; 3. Estudo de caso guiado; 4. Prática reflexiva / laboratório interativo; 5. Fechamento, avaliação e plano de ação.',
       type: 'text',
       createdAt: new Date().toISOString(),
     })
@@ -178,7 +178,7 @@ export const PedagogicalAssistantPanel: React.FC<PedagogicalAssistantPanelProps>
                 Padrão pedagógico do curso
               </div>
               <div className="text-[11px] text-slate-400 truncate">
-                Método dos 5 Passos e diretrizes MudarCurso
+                Método dos 5 Passos e diretrizes MidiaViva
               </div>
             </div>
           </button>
@@ -451,9 +451,9 @@ export const PedagogicalAssistantPanel: React.FC<PedagogicalAssistantPanelProps>
                     Sistema pedagógico padrão
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    onClick={() => setPedagogicalSystem('Método 5 Passos MudarCurso')}
+                    onClick={() => setPedagogicalSystem('Método 5 Passos MidiaViva')}
                   >
-                    Método 5 Passos MudarCurso
+                    Método 5 Passos MidiaViva
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setPedagogicalSystem('Microlearning & Quizzes')}>
                     Microlearning & Quizzes

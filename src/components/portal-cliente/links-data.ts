@@ -41,8 +41,8 @@ export const INITIAL_LINKS: ClientCalendarLink[] = [
   {
     id: 'link-1',
     title: 'Campanha de Matrículas 2026',
-    clientName: 'MudarCurso',
-    brandName: 'MudarCurso',
+    clientName: 'MidiaViva.ai',
+    brandName: 'MidiaViva.ai',
     slug: 'mudarcurso-matriculas-2026',
     postsCount: 12,
     status: 'active',

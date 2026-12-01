@@ -77,7 +77,7 @@ export interface BrandAsset {
 
 export function BrandKitPage() {
   const { currentBrand } = useSocial()
-  const activeBrandName = currentBrand?.name || 'MudarCurso'
+  const activeBrandName = currentBrand?.name || 'MidiaViva.ai'
   const activeBrandColor = currentBrand?.color_theme || '#7C3AED'
 
   const [activeCategory, setActiveCategory] = useState<string>('all')
@@ -157,7 +157,7 @@ export function BrandKitPage() {
     }
   }, [])
 
-  // Assets da identidade visual inspirados na referência visual MudarCurso
+  // Assets da identidade visual inspirados na referência visual MidiaViva
   // Fotografia com iluminação violeta elétrica, proporções 9:16, 1:1, 16:9
   const baseAssets: BrandAsset[] = useMemo(
     () => [
@@ -623,7 +623,7 @@ export function BrandKitPage() {
 
   return (
     <div className="space-y-12 pb-20">
-      {/* SEÇÃO PRINCIPAL NO TOPO: LOGO KIT COMPLETO DA MUDARCURSO */}
+      {/* SEÇÃO PRINCIPAL NO TOPO: LOGO KIT COMPLETO DA MIDIAVIVA.AI */}
       <MudarCursoLogoKit />
 
       {/* SEÇÃO SECUNDÁRIA: ACERVO VISUAL & MODELOS DE POST EXISTENTES */}
@@ -635,7 +635,7 @@ export function BrandKitPage() {
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
               Fotografia, mockups e diretrizes de layout mantendo a identidade visual do portal
-              MudarCurso em cada superfície.
+              MidiaViva.ai em cada superfície.
             </p>
           </div>
           <Badge variant="outline" className="text-xs font-mono border-primary/40 text-primary">
@@ -643,7 +643,7 @@ export function BrandKitPage() {
           </Badge>
         </div>
 
-        {/* HEADER HERO ESTILO MUDARCURSO */}
+        {/* HEADER HERO ESTILO MIDIAVIVA */}
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/20 via-card to-primary/5 text-foreground p-6 sm:p-10 border border-primary/30 shadow-2xl">
           {/* Glow de fundo */}
           <div className="absolute top-0 right-0 w-96 h-96 bg-primary/20 blur-3xl pointer-events-none rounded-full" />
@@ -796,7 +796,7 @@ export function BrandKitPage() {
             </div>
           )}
 
-          {/* CHIPS DE CATEGORIA ESTILO MUDARCURSO */}
+          {/* CHIPS DE CATEGORIA ESTILO MIDIAVIVA */}
           <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
             {categories.map((cat) => {
               const isSelected = activeCategory === cat.id
@@ -839,7 +839,7 @@ export function BrandKitPage() {
           </div>
         </div>
 
-        {/* GRID DE ASSETS ESTILO MUDARCURSO */}
+        {/* GRID DE ASSETS ESTILO MIDIAVIVA */}
         {filteredAssets.length === 0 ? (
           <Card className="p-12 text-center rounded-3xl border-dashed border-border/80 space-y-3">
             <ImageIcon className="w-10 h-10 text-muted-foreground mx-auto" />

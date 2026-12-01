@@ -41,15 +41,15 @@ export interface LogoKitEditRecord {
 export const DEFAULT_LOGO_CONFIGS: Record<LogoVariationKind, LogoKitVariationConfig> = {
   primary: {
     kind: 'primary',
-    title: 'Logo MudarCurso · Primária',
-    subtitle: 'Seta neon com pessoas e nome MUDARCURSO em violeta e rosa.',
+    title: 'Logo MidiaViva.ai · Primária',
+    subtitle: 'Seta neon com pessoas e nome MIDIAVIVA em violeta e rosa.',
     description: 'Logo oficial colorida sobre fundo claro.',
     primaryColor: '#5B21B6', // violeta oficial
     secondaryColor: '#FF2E93', // rosa neon de destaque
     monoColor: '#5B21B6',
     symbolSize: 100,
     logoPosition: 'center',
-    altText: 'Logo oficial MudarCurso Primária colorida',
+    altText: 'Logo oficial MidiaViva.ai Primária colorida',
     fileNameCustom: 'mudarcurso-logo-primaria',
     showSafeArea: false,
     draftWatermark: false,
@@ -58,7 +58,7 @@ export const DEFAULT_LOGO_CONFIGS: Record<LogoVariationKind, LogoKitVariationCon
   },
   light: {
     kind: 'light',
-    title: 'Logo MudarCurso · Neon · fundo escuro',
+    title: 'Logo MidiaViva.ai · Neon · fundo escuro',
     subtitle: 'Cores originais da logo enviada, preservadas sobre fundo escuro.',
     description: 'Logo oficial com elementos em neon e wordmark claro para fundos escuros/violeta.',
     primaryColor: '#C44BFF',
@@ -66,7 +66,7 @@ export const DEFAULT_LOGO_CONFIGS: Record<LogoVariationKind, LogoKitVariationCon
     monoColor: '#FFFFFF',
     symbolSize: 100,
     logoPosition: 'center',
-    altText: 'Logo oficial MudarCurso Neon sobre fundo escuro',
+    altText: 'Logo oficial MidiaViva.ai Neon sobre fundo escuro',
     fileNameCustom: 'mudarcurso-logo-neon-escuro',
     showSafeArea: false,
     draftWatermark: false,
@@ -75,7 +75,7 @@ export const DEFAULT_LOGO_CONFIGS: Record<LogoVariationKind, LogoKitVariationCon
   },
   'mono-dark': {
     kind: 'mono-dark',
-    title: 'Logo MudarCurso · Monocromática',
+    title: 'Logo MidiaViva.ai · Monocromática',
     subtitle: 'Uma única cor para aplicações restritivas, carimbo ou impressão técnica.',
     description: 'Versão em cor única sem degradês para gravação, corte laser ou impressão 1x0.',
     primaryColor: '#0F0B1F',
@@ -83,7 +83,7 @@ export const DEFAULT_LOGO_CONFIGS: Record<LogoVariationKind, LogoKitVariationCon
     monoColor: '#0F0B1F',
     symbolSize: 100,
     logoPosition: 'center',
-    altText: 'Logo oficial MudarCurso Monocromática',
+    altText: 'Logo oficial MidiaViva.ai Monocromática',
     fileNameCustom: 'mudarcurso-logo-monocromatica',
     showSafeArea: false,
     draftWatermark: false,
@@ -92,7 +92,7 @@ export const DEFAULT_LOGO_CONFIGS: Record<LogoVariationKind, LogoKitVariationCon
   },
   mark: {
     kind: 'mark',
-    title: 'Logo MudarCurso · Símbolo (Mark)',
+    title: 'Logo MidiaViva.ai · Símbolo (Mark)',
     subtitle: 'Apenas o símbolo, para avatares, favicons e usos compactos.',
     description: 'Ícone isolado da seta neon com pessoas para ícones de app, favicon e perfil.',
     primaryColor: '#5B21B6',
@@ -100,7 +100,7 @@ export const DEFAULT_LOGO_CONFIGS: Record<LogoVariationKind, LogoKitVariationCon
     monoColor: '#5B21B6',
     symbolSize: 110,
     logoPosition: 'center',
-    altText: 'Símbolo oficial MudarCurso Mark',
+    altText: 'Símbolo oficial MidiaViva.ai Mark',
     fileNameCustom: 'mudarcurso-simbolo-mark',
     showSafeArea: false,
     draftWatermark: false,

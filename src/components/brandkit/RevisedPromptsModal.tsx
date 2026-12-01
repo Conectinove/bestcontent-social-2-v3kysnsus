@@ -17,38 +17,38 @@ interface RevisedPromptsModalProps {
   onOpenChange: (open: boolean) => void
 }
 
-export const COMMON_IDENTITY_BLOCK = `Identidade MudarCurso 2026: violeta elétrico como cor principal, rosa de destaque, fundo escuro, tipografia Archivo Black (títulos) e Plus Jakarta Sans (texto), logo oficial enviada com seta neon, círculo com pessoas e nome MUDARCURSO em violeta e rosa, sem distorções e com área de proteção. Não usar a antiga marca M com assinatura de domínio. Preserve o arquivo oficial, sem redesenhar a logo. Confira transparência, contraste, área de proteção e integridade do arquivo antes da publicação.`
+export const COMMON_IDENTITY_BLOCK = `Identidade MidiaViva.ai 2026: violeta elétrico como cor principal, rosa de destaque, fundo escuro, tipografia Archivo Black (títulos) e Plus Jakarta Sans (texto), logo oficial enviada com seta neon, círculo com pessoas e nome MIDIAVIVA em violeta e rosa, sem distorções e com área de proteção. Não usar a antiga marca M com assinatura de domínio. Preserve o arquivo oficial, sem redesenhar a logo. Confira transparência, contraste, área de proteção e integridade do arquivo antes da publicação.`
 
 export const REVISED_PIECES_PROMPTS = [
   {
     id: 'p1',
-    title: 'Peça 1 · Logo MudarCurso Primária (Vetor & Aplicações)',
+    title: 'Peça 1 · Logo MidiaViva.ai Primária (Vetor & Aplicações)',
     kind: 'Logo Primária',
-    prompt: `Crie a aplicação oficial da Logo MudarCurso · Primária em vetor SVG/PNG transparente 2048px. Seta neon com pessoas conectadas e wordmark MUDARCURSO em violeta elétrico (#5B21B6) e rosa de destaque (#FF2E93). Respeite a margem de segurança X igual à altura do símbolo em todos os 4 lados. Fundo limpo ou aplicação sobre fundo claro. ${COMMON_IDENTITY_BLOCK}`,
+    prompt: `Crie a aplicação oficial da Logo MidiaViva.ai · Primária em vetor SVG/PNG transparente 2048px. Seta neon com pessoas conectadas e wordmark MIDIAVIVA em violeta elétrico (#5B21B6) e rosa de destaque (#FF2E93). Respeite a margem de segurança X igual à altura do símbolo em todos os 4 lados. Fundo limpo ou aplicação sobre fundo claro. ${COMMON_IDENTITY_BLOCK}`,
   },
   {
     id: 'p2',
     title: 'Peça 2 · Logo Neon para Fundo Escuro (#0F0B1F)',
     kind: 'Neon Escuro',
-    prompt: `Aplicação da Logo MudarCurso · Neon · fundo escuro. Cores originais da logo oficial preservadas, com gradiente violeta luminoso (#C44BFF) para rosa (#FF7BC1), brilho sutil (glow) na seta neon e tipografia branca pura (#FFFFFF) para contraste máximo AAA sobre o fundo dark #0F0B1F. ${COMMON_IDENTITY_BLOCK}`,
+    prompt: `Aplicação da Logo MidiaViva.ai · Neon · fundo escuro. Cores originais da logo oficial preservadas, com gradiente violeta luminoso (#C44BFF) para rosa (#FF7BC1), brilho sutil (glow) na seta neon e tipografia branca pura (#FFFFFF) para contraste máximo AAA sobre o fundo dark #0F0B1F. ${COMMON_IDENTITY_BLOCK}`,
   },
   {
     id: 'p3',
     title: 'Peça 3 · Versão Monocromática para Impressão e Carimbo',
     kind: 'Monocromática',
-    prompt: `Aplicação da Logo MudarCurso · Monocromática em preto puro ou cor sólida única. Elimine degradês, glows ou sombras. Símbolo com seta e pessoas simplificado em linha contínua e wordmark MUDARCURSO com tracking equilibrado para impressão técnica, serigrafia, carimbo ou corte a laser. ${COMMON_IDENTITY_BLOCK}`,
+    prompt: `Aplicação da Logo MidiaViva.ai · Monocromática em preto puro ou cor sólida única. Elimine degradês, glows ou sombras. Símbolo com seta e pessoas simplificado em linha contínua e wordmark MIDIAVIVA com tracking equilibrado para impressão técnica, serigrafia, carimbo ou corte a laser. ${COMMON_IDENTITY_BLOCK}`,
   },
   {
     id: 'p4',
     title: 'Peça 4 · Símbolo Mark (Favicon & Avatar de Redes Sociais)',
     kind: 'Mark Isolado',
-    prompt: `Aplicação do Símbolo Isolado (Mark) MudarCurso em proporção 1:1 circular/quadrada. Seta neon ascendente com círculo e silhuetas de pessoas conectadas em violeta e rosa elétrico. Otimizado para visualização perfeita em tamanhos compactos (16px, 32px, 64px, 128px, 512px). Sem wordmark de texto. ${COMMON_IDENTITY_BLOCK}`,
+    prompt: `Aplicação do Símbolo Isolado (Mark) MidiaViva.ai em proporção 1:1 circular/quadrada. Seta neon ascendente com círculo e silhuetas de pessoas conectadas em violeta e rosa elétrico. Otimizado para visualização perfeita em tamanhos compactos (16px, 32px, 64px, 128px, 512px). Sem wordmark de texto. ${COMMON_IDENTITY_BLOCK}`,
   },
   {
     id: 'p5',
     title: 'Peça 5 · Guia Rápido de Uso & Pacote Social 1080×1350',
     kind: 'Guia Social',
-    prompt: `Direção de arte para o Guia Rápido de Uso MudarCurso em carrossel de 5 slides (1080×1350) e capa (1200×628). Apresentação da área de proteção, teste de contraste WCAG 2.1, regras de 'não faça' (não distorcer, não aplicar contornos) e exemplos da logo sobre fundos claro, escuro e violeta vibrante. ${COMMON_IDENTITY_BLOCK}`,
+    prompt: `Direção de arte para o Guia Rápido de Uso MidiaViva.ai em carrossel de 5 slides (1080×1350) e capa (1200×628). Apresentação da área de proteção, teste de contraste WCAG 2.1, regras de 'não faça' (não distorcer, não aplicar contornos) e exemplos da logo sobre fundos claro, escuro e violeta vibrante. ${COMMON_IDENTITY_BLOCK}`,
   },
 ]
 
@@ -75,7 +75,7 @@ export function RevisedPromptsModal({ open, onOpenChange }: RevisedPromptsModalP
     setCopiedId('all')
     toast({
       title: 'Todos os 5 prompts copiados!',
-      description: 'O pacote completo dos prompts revisados da MudarCurso foi copiado.',
+      description: 'O pacote completo dos prompts revisados da MidiaViva.ai foi copiado.',
     })
     setTimeout(() => setCopiedId(null), 2500)
   }
@@ -94,7 +94,7 @@ export function RevisedPromptsModal({ open, onOpenChange }: RevisedPromptsModalP
                   Prompts Revisados dos Materiais Oficiais
                 </DialogTitle>
                 <DialogDescription className="text-xs text-purple-200 mt-0.5">
-                  Prompts calibrados para geração consistente de cada peça oficial da MudarCurso.
+                  Prompts calibrados para geração consistente de cada peça oficial da MidiaViva.ai.
                 </DialogDescription>
               </div>
             </div>

@@ -1,7 +1,7 @@
 import type { LogoKitVariationConfig } from './logo-kit'
 
 /**
- * Gera a string SVG oficial da MudarCurso com seta neon, círculo com pessoas e wordmark MUDARCURSO
+ * Gera a string SVG oficial da MidiaViva com seta neon, círculo com pessoas e wordmark MUDIAVIVA
  * 100% vetorial, renderizado por código, parametrizado pelas variáveis de edição.
  */
 export function generateMudarCursoSvg(
@@ -187,12 +187,12 @@ export function generateMudarCursoSvg(
         <circle cx="0" cy="-22" r="5" fill="${isMono ? monoColor : '#FFFFFF'}" />
       </g>
 
-      <!-- Wordmark MUDARCURSO em tipografia Archivo Black / Plus Jakarta Sans -->
+      <!-- Wordmark MIDIAVIVA em tipografia Archivo Black / Plus Jakarta Sans -->
       <g transform="translate(130, 0)">
-        <!-- MUDAR em tom principal -->
-        <text x="0" y="8" fill="${effectiveWordmarkColor}" font-family="'Archivo Black', 'Plus Jakarta Sans', system-ui, sans-serif" font-size="74" font-weight="900" letter-spacing="1">MUDAR</text>
-        <!-- CURSO em gradiente / rosa de destaque -->
-        <text x="320" y="8" fill="${effectiveSubtitleColor}" font-family="'Archivo Black', 'Plus Jakarta Sans', system-ui, sans-serif" font-size="74" font-weight="900" letter-spacing="1">CURSO</text>
+        <!-- MIDIA em tom principal -->
+        <text x="0" y="8" fill="${effectiveWordmarkColor}" font-family="'Archivo Black', 'Plus Jakarta Sans', system-ui, sans-serif" font-size="74" font-weight="900" letter-spacing="1">MIDIA</text>
+        <!-- VIVA em gradiente / rosa de destaque -->
+        <text x="245" y="8" fill="${effectiveSubtitleColor}" font-family="'Archivo Black', 'Plus Jakarta Sans', system-ui, sans-serif" font-size="74" font-weight="900" letter-spacing="1">VIVA</text>
 
         <!-- Subtítulo / Tagline Oficial -->
         <text x="4" y="46" fill="${effectiveWordmarkColor}" fill-opacity="0.75" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="16" font-weight="800" letter-spacing="6">PLATAFORMA DE FORMAÇÃO PROFISSIONAL</text>

@@ -29,7 +29,7 @@ const DEFAULT_INSPIRATIONS: InspirationItem[] = [
       'Sua Jornada Para a Vida Boa - Estratégia de Storytelling de Alta Conversão para MidiaViva.ai.',
     format: 'Stories Único (9:16)',
     platform: 'Instagram',
-    category: 'MudarCurso',
+    category: 'MidiaViva.ai',
     imageUrl: 'https://img.usecurling.com/p/600/900?q=wanderer%20mountain%20compass&color=purple',
     tags: ['Recomendado', 'Alta Conversão', 'Storytelling', 'Vendas'],
   },
@@ -49,7 +49,7 @@ const DEFAULT_INSPIRATIONS: InspirationItem[] = [
     description: 'Dicas práticas de rotina para sair da estagnação e alcançar objetivos.',
     format: 'Carrossel (4:5)',
     platform: 'Instagram',
-    category: 'MudarCurso',
+    category: 'MidiaViva.ai',
     imageUrl: 'https://img.usecurling.com/p/600/750?q=productivity%20journal&color=orange',
     tags: ['Produtividade', 'Hábitos'],
   },
@@ -102,7 +102,7 @@ export function InspirationLibraryModal({
               >
                 {item.id === 'plano-de-bordo' && (
                   <Badge className="bg-amber-500 text-white text-[10px] absolute top-2 right-2">
-                    MudarCurso ⭐
+                    MidiaViva.ai ⭐
                   </Badge>
                 )}
                 <div>

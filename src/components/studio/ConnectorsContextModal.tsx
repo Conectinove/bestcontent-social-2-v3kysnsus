@@ -1481,7 +1481,7 @@ export const ConnectorsContextModal: React.FC<ConnectorsContextModalProps> = ({
                         <Input
                           value={outlookSender}
                           onChange={(e) => setOutlookSender(e.target.value)}
-                          placeholder="ex: coordenacao@mudarcurso.com.br"
+                          placeholder="ex: coordenacao@midiaviva.ai"
                           className="h-8 text-xs bg-slate-950 border-slate-800 rounded-lg text-slate-200"
                         />
                       </div>

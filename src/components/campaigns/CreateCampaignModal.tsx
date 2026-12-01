@@ -335,7 +335,7 @@ export function CreateCampaignModal({ open, onOpenChange, onSuccess }: CreateCam
     try {
       const selectedToneObj = CAMPAIGN_TONES.find((t) => t.id === tone)
       const toneLabel = selectedToneObj?.label || 'Profissional'
-      const brandName = activeBrandObj?.name || 'MudarCurso'
+      const brandName = activeBrandObj?.name || 'MidiaViva.ai'
       const currentDraft =
         briefing.trim() || name.trim() || 'Lançamento de capacitação profissional'
 

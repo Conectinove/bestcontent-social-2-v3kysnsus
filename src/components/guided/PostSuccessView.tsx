@@ -38,7 +38,7 @@ export function PostSuccessView({
 }: PostSuccessViewProps) {
   const navigate = useNavigate()
   const [caption, setCaption] = useState(
-    `Sabe aquele desejo profundo de viver uma vida com mais propósito, leveza e realizações? ✨ Acredite, ele não é um mero sonho distante! A jornada para a 'vida boa' não precisa ser complexa ou cheia de incertezas. Com o Plano de Bordo Realizador, você terá o mapa e a bússola para navegar por águas desconhecidas e descobrir o seu verdadeiro potencial. 🧭\n\nImagine ter clareza sobre seus objetivos, um passo a passo para alcançá-los e a confiança para superar qualquer turbulência. 🚀 Este não é apenas mais um curso, é um convite para você ser o comandante da sua própria história.\n\n#MudarCurso #PlanoDeBordo #PropósitoDeVida #Transformação #Foco2026`,
+    `Sabe aquele desejo profundo de viver uma vida com mais propósito, leveza e realizações? ✨ Acredite, ele não é um mero sonho distante! A jornada para a 'vida boa' não precisa ser complexa ou cheia de incertezas. Com o Plano de Bordo Realizador, você terá o mapa e a bússola para navegar por águas desconhecidas e descobrir o seu verdadeiro potencial. 🧭\n\nImagine ter clareza sobre seus objetivos, um passo a passo para alcançá-los e a confiança para superar qualquer turbulência. 🚀 Este não é apenas mais um curso, é um convite para você ser o comandante da sua própria história.\n\n#MidiaViva #PlanoDeBordo #PropósitoDeVida #Transformação #Foco2026`,
   )
   const [activeTabPlatform, setActiveTabPlatform] = useState(selectedPlatform.toLowerCase())
 
@@ -96,7 +96,7 @@ export function PostSuccessView({
                   </div>
                   <span>cnt9</span>
                 </div>
-                <span className="text-amber-300 font-bold text-[8px]">MudarCurso</span>
+                <span className="text-amber-300 font-bold text-[8px]">MidiaViva.ai</span>
               </div>
               <h3 className="text-sm font-extrabold text-center leading-tight drop-shadow">
                 {postData.headline}

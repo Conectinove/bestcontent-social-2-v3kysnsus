@@ -330,7 +330,7 @@ export function MudarCursoLogoKit() {
           { name: 'favicon.svg', data: markSvg },
           {
             name: 'README-FAVICONS.txt',
-            data: 'Favicons oficiais MudarCurso gerados para Web, PWA e iOS touch icons.',
+            data: 'Favicons oficiais MidiaViva.ai gerados para Web, PWA e iOS touch icons.',
           },
         ]
 
@@ -393,7 +393,7 @@ export function MudarCursoLogoKit() {
       return
     }
 
-    addLog('Sistema', 'Compilando pacote ZIP completo da MudarCurso...', 'pending')
+    addLog('Sistema', 'Compilando pacote ZIP completo da MidiaViva.ai...', 'pending')
     toast({
       title: 'Gerando Pacote ZIP Completo...',
       description: 'Renderizando as 4 variações em SVG, PNG transparente e JPG de alta resolução.',
@@ -404,8 +404,8 @@ export function MudarCursoLogoKit() {
 
       // Adiciona README técnico
       entries.push({
-        name: 'LEIAME-IDENTIDADE-MUDARCURSO.txt',
-        data: `SYS · LOGO KIT — v1.0 · 2026 · MUDARCURSO\n\nIdentidade MudarCurso 2026:\nVioleta elétrico (#5B21B6) como cor principal, rosa de destaque (#FF2E93), fundo escuro (#0F0B1F).\nTipografia Archivo Black (títulos) e Plus Jakarta Sans (texto).\n\nConteúdo do Pacote:\n1. Logo Primária (SVG + PNG 2048 + JPG)\n2. Logo Neon Fundo Escuro (SVG + PNG 2048 + JPG)\n3. Logo Monocromática (SVG + PNG 2048 + JPG)\n4. Símbolo Mark (SVG + PNG 2048 + JPG + Favicon)\n\nÁrea de Proteção: Margem mínima = altura do símbolo (X) em todos os lados.`,
+        name: 'LEIAME-IDENTIDADE-MIDIAVIVA.txt',
+        data: `SYS · LOGO KIT — v1.0 · 2026 · MIDIAVIVA\n\nIdentidade MidiaViva.ai 2026:\nVioleta elétrico (#5B21B6) como cor principal, rosa de destaque (#FF2E93), fundo escuro (#0F0B1F).\nTipografia Archivo Black (títulos) e Plus Jakarta Sans (texto).\n\nConteúdo do Pacote:\n1. Logo Primária (SVG + PNG 2048 + JPG)\n2. Logo Neon Fundo Escuro (SVG + PNG 2048 + JPG)\n3. Logo Monocromática (SVG + PNG 2048 + JPG)\n4. Símbolo Mark (SVG + PNG 2048 + JPG + Favicon)\n\nÁrea de Proteção: Margem mínima = altura do símbolo (X) em todos os lados.`,
       })
 
       for (const kind of ['primary', 'light', 'mono-dark', 'mark'] as LogoVariationKind[]) {
@@ -491,12 +491,12 @@ export function MudarCursoLogoKit() {
     try {
       const entries: ZipFileEntry[] = []
 
-      // Páginas do guia da MudarCurso (6 páginas base que se repetem na ordem caso slides > 6)
+      // Páginas do guia da MidiaViva (6 páginas base que se repetem na ordem caso slides > 6)
       const guidePages = [
         {
           num: 1,
           title: 'SISTEMA DE IDENTIDADE OFICIAL',
-          subtitle: 'MUDARCURSO · GUIA DE MARCA 2026',
+          subtitle: 'MIDIAVIVA · GUIA DE MARCA 2026',
           bg: '#0F0B1F',
           kind: 'primary' as const,
         },
@@ -559,7 +559,7 @@ export function MudarCursoLogoKit() {
           // Top Header
           ctx.fillStyle = '#FF2E93'
           ctx.font = 'bold 22px Plus Jakarta Sans, sans-serif'
-          ctx.fillText(`MUDARCURSO · SYS LOGO KIT 2026`, 60, 90)
+          ctx.fillText(`MIDIAVIVA · SYS LOGO KIT 2026`, 60, 90)
 
           ctx.fillStyle = pageData.bg === '#FFFFFF' ? '#5B21B6' : '#FFFFFF'
           ctx.font = 'bold 18px Plus Jakarta Sans, sans-serif'
@@ -738,7 +738,7 @@ export function MudarCursoLogoKit() {
       addLog('Sistema', 'Checklist exportado em JSON', 'ok')
     } else if (format === 'md') {
       const mdLines = [
-        `# Checklist de Conformidade · MudarCurso SYS LOGO KIT`,
+        `# Checklist de Conformidade · MidiaViva.ai SYS LOGO KIT`,
         `**Projeto:** ${projectName} | **Data:** ${new Date().toLocaleDateString('pt-BR')}`,
         `**Progresso:** ${validatedCount} / ${CHECKLIST_ITEMS.length} validados\n`,
         `| Status | Item | Descrição |`,
@@ -898,7 +898,7 @@ export function MudarCursoLogoKit() {
           { name: 'favicon.svg', data: markSvg },
           {
             name: 'README-FAVICONS.txt',
-            data: `Favicons gerados para o material ${material.title} (MidiaViva / MudarCurso).`,
+            data: `Favicons gerados para o material ${material.title} (MidiaViva.ai).`,
           },
         ]
         const faviconSizes = [16, 32, 48, 64, 180, 512]
@@ -1086,7 +1086,7 @@ export function MudarCursoLogoKit() {
         <body>
           <div class="header">
             <h1 class="title">SYS · LOGO KIT — v1.0 · 2026</h1>
-            <div class="subtitle">MUDARCURSO · GUIA RÁPIDO OFICIAL · ${cfg.title.toUpperCase()}</div>
+            <div class="subtitle">MIDIAVIVA.AI · GUIA RÁPIDO OFICIAL · ${cfg.title.toUpperCase()}</div>
           </div>
           <div class="preview-box">
             ${svgContent}
@@ -1136,7 +1136,7 @@ export function MudarCursoLogoKit() {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Checklist de Conformidade · MudarCurso</title>
+          <title>Checklist de Conformidade · MidiaViva.ai</title>
           <style>body { font-family: sans-serif; padding: 40px; } table { width: 100%; border-collapse: collapse; }</style>
         </head>
         <body>
@@ -1170,7 +1170,7 @@ export function MudarCursoLogoKit() {
     printWin.document.write(`
       <!DOCTYPE html>
       <html>
-        <head><title>Matriz de Contraste WCAG 2.1 · MudarCurso</title><style>body{font-family:sans-serif;padding:30px;}table{width:100%;border-collapse:collapse;font-size:13px;}</style></head>
+        <head><title>Matriz de Contraste WCAG 2.1 · MidiaViva.ai</title><style>body{font-family:sans-serif;padding:30px;}table{width:100%;border-collapse:collapse;font-size:13px;}</style></head>
         <body>
           <h2 style="color:#5b21b6;">Verificação de Contraste (WCAG 2.1)</h2>
           <p>Razão ≥ 4.5 = AA · ≥ 7 = AAA</p>
@@ -1211,16 +1211,16 @@ export function MudarCursoLogoKit() {
                   SYS · LOGO KIT — v1.0 · 2026
                 </Badge>
                 <Badge variant="outline" className="border-pink-500/40 text-pink-300 text-xs">
-                  MudarCurso Oficial
+                  MidiaViva.ai Oficial
                 </Badge>
               </div>
 
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight">
-                Logo Oficial · <span className="italic text-[#FF7BC1]">MudarCurso</span>
+                Logo Oficial · <span className="italic text-[#FF7BC1]">MidiaViva.ai</span>
               </h1>
 
               <p className="text-purple-100/90 text-sm sm:text-base leading-relaxed">
-                Apenas a logo oficial da MudarCurso — quatro variações, quatro formatos. Baixe
+                Apenas a logo oficial da MidiaViva.ai — quatro variações, quatro formatos. Baixe
                 individualmente ou todas de uma vez em um único pacote ZIP.
               </p>
             </div>
@@ -1321,8 +1321,8 @@ export function MudarCursoLogoKit() {
               Variações da Identidade & Materiais
             </h2>
             <p className="text-xs text-muted-foreground">
-              As 4 variações oficiais da MudarCurso mais seus materiais customizados com preview em
-              tempo real, download em 6 formatos e edição.
+              As 4 variações oficiais da MidiaViva.ai mais seus materiais customizados com preview
+              em tempo real, download em 6 formatos e edição.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -1391,7 +1391,7 @@ export function MudarCursoLogoKit() {
                         className="text-[10px] text-muted-foreground border-border/80"
                         title="Habilite a Edição Avançada na aba Labs"
                       >
-                        Padrão MudarCurso
+                        Padrão MidiaViva.ai
                       </Badge>
                     )}
                   </div>

@@ -283,7 +283,7 @@ function getSampleOneDriveFiles(query = ''): CloudDriveFileItem[] {
   const base: CloudDriveFileItem[] = [
     {
       id: 'onedrive-seed-1',
-      name: 'Roteiro_Pedagogico_MudarCurso_2026.docx',
+      name: 'Roteiro_Pedagogico_MidiaViva_2026.docx',
       mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       size: 148200,
       webUrl: 'https://onedrive.live.com',
@@ -321,7 +321,7 @@ function getSampleSharePointFiles(query = ''): CloudDriveFileItem[] {
   const base: CloudDriveFileItem[] = [
     {
       id: 'sharepoint-seed-1',
-      name: 'Diretriz_Institucional_MudarCurso_CTlabs.pdf',
+      name: 'Diretriz_Institucional_MidiaViva_CTlabs.pdf',
       mimeType: 'application/pdf',
       size: 512000,
       webUrl: 'https://sharepoint.com',

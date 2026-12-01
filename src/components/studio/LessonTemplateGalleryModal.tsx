@@ -359,7 +359,7 @@ export const LessonTemplateGalleryModal: React.FC<LessonTemplateGalleryModalProp
         <div className="px-6 py-3 border-t border-slate-800/80 bg-slate-900/80 flex items-center justify-between text-xs text-slate-400 shrink-0">
           <span className="flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-            <span>Templates criados seguindo a metodologia ativa MudarCurso / BestContent.</span>
+            <span>Templates criados seguindo a metodologia ativa MidiaViva / BestContent.</span>
           </span>
           <Button
             variant="ghost"

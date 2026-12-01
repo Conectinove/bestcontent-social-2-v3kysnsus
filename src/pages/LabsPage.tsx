@@ -87,7 +87,7 @@ const EDITORIAL_ARTICLES: ArticleEntry[] = [
     date: '15 de Fevereiro, 2026',
     title: 'O Fim da Logo Ruidosa: Por Que Parâmetros Fechados Garantem Autoridade',
     summary:
-      'Por trás das decisões do Logo Kit da MudarCurso: área de segurança proporcional a X, tipografia Archivo Black ancorada e por que monocromia técnica ainda é vital.',
+      'Por trás das decisões do Logo Kit da MidiaViva: área de segurança proporcional a X, tipografia Archivo Black ancorada e por que monocromia técnica ainda é vital.',
     category: 'Design Systems & Brand',
     author: 'Curadoria de Marca MidiaViva',
     readTime: '5 min de leitura',
@@ -942,7 +942,7 @@ export function LabsPage() {
                 onClick={() => navigate('/app/brand-kit')}
                 className="rounded-xl text-xs font-bold border-border/80"
               >
-                Ir para o Brand Kit MudarCurso
+                Ir para o Brand Kit MidiaViva
               </Button>
               <Button
                 type="button"

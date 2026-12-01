@@ -866,9 +866,12 @@ export default function Feed() {
   // Active brand
   const activeBrand = useMemo(() => {
     return (
-      brands.find((b: any) => b.name?.toLowerCase().includes('mudarcurso')) ||
+      brands.find((b: any) => {
+        const n = b.name?.toLowerCase() || ''
+        return n.includes('midiaviva') || n.includes('mudarcurso')
+      }) ||
       brands[0] || {
-        name: 'MudarCurso',
+        name: 'MidiaViva.ai',
         logo: '',
       }
     )
@@ -979,7 +982,7 @@ export default function Feed() {
         badgeColor: 'bg-white/90 text-slate-900',
         ratio: '9:16',
         title: 'Vídeo facebook 30/07/2026',
-        subtext: 'Transforme sua vida em 7 segundos com MudarCurso',
+        subtext: 'Transforme sua vida em 7 segundos com MidiaViva.ai',
         date: 'cerca de 1 mês',
         image:
           'https://img.usecurling.com/p/600/1000?q=smiling%20man%20glasses%20laptop%20office&color=dark',

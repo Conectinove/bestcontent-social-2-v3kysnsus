@@ -315,7 +315,7 @@ export function PostDetailsModal({
               <div className="w-[200px] h-[350px] rounded-2xl bg-gradient-to-b from-indigo-950 via-purple-900 to-indigo-900 text-white p-3 flex flex-col justify-between shadow-lg relative border border-purple-500/30 overflow-hidden">
                 <div className="space-y-1">
                   <span className="text-[8px] text-amber-300 font-bold block">
-                    cnt9 • MudarCurso
+                    cnt9 • MidiaViva.ai
                   </span>
                   <p className="text-xs font-black leading-tight">
                     {post.content ? post.content.slice(0, 50) + '...' : 'Plano de Bordo Realizador'}

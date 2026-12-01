@@ -121,9 +121,9 @@ export async function fetchPipedriveData(query?: string): Promise<{
     deals.push(
       {
         id: 'pipe-deal-1',
-        title: 'Plano Anual MidiaViva Enterprise - MudarCurso',
+        title: 'Plano Anual MidiaViva Enterprise - MidiaViva.ai',
         type: 'deal',
-        subtitle: 'MudarCurso Educação Digital',
+        subtitle: 'MidiaViva.ai Educação Digital',
         status: 'won',
         value: 'R$ 48.000,00',
         owner: 'Ronaldo Barreto',
@@ -162,7 +162,7 @@ export async function fetchPipedriveData(query?: string): Promise<{
       id: 'pipe-act-1',
       title: 'Apresentação de Resultados & Campanhas Q4',
       type: 'activity',
-      subtitle: 'Comitê Executivo MudarCurso',
+      subtitle: 'Comitê Executivo MidiaViva.ai',
       status: 'Pendente',
       crmSource: 'pipedrive',
     })

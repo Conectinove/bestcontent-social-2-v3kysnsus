@@ -135,7 +135,7 @@ export function AdvancedLogoEditorModal({
                   id="alt-text"
                   value={config.altText}
                   onChange={(e) => setConfig({ ...config, altText: e.target.value })}
-                  placeholder="Logo oficial MudarCurso"
+                  placeholder="Logo oficial MidiaViva.ai"
                   className="h-9 text-xs rounded-xl bg-card border-border/80"
                 />
               </div>
@@ -367,7 +367,7 @@ export function AdvancedLogoEditorModal({
               </div>
 
               <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 text-[11px] text-purple-700 dark:text-purple-300 leading-relaxed">
-                💡 <strong>Dica de Conformidade:</strong> A logo MudarCurso utiliza Archivo Black
+                💡 <strong>Dica de Conformidade:</strong> A logo MidiaViva.ai utiliza Archivo Black
                 para o wordmark e Plus Jakarta Sans para apoios. As edições salvam os parâmetros na
                 sua conta para uso contínuo em todas as exportações e downloads.
               </div>

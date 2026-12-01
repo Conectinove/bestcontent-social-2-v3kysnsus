@@ -143,7 +143,7 @@ export function CanvasWorkspace({
                   <span className="text-white/40 text-[10px] font-normal">conectinove.com.br</span>
                 </div>
                 <span className="text-[10px] uppercase font-bold tracking-wider text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded-full border border-amber-400/30">
-                  MudarCurso
+                  MidiaViva.ai
                 </span>
               </div>
 

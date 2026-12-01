@@ -536,7 +536,7 @@ export function ClientApprovalLinksArea({ onOpenOnboarding }: { onOpenOnboarding
               </label>
               <Input
                 id="client-name"
-                placeholder="Ex: Conectinove / MudarCurso"
+                placeholder="Ex: Conectinove / MidiaViva.ai"
                 value={clientName}
                 onChange={(e) => setClientName(e.target.value)}
                 className="text-xs rounded-xl"

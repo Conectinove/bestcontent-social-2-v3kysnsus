@@ -102,7 +102,7 @@ export default function ClientApprovalPage() {
     return {
       title: 'Calendário de Conteúdos Estratégicos',
       clientName: 'Cliente VIP',
-      brandName: 'MudarCurso',
+      brandName: 'MidiaViva.ai',
       passwordProtected: false,
       postsCount: 3,
     }

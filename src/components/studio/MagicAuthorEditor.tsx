@@ -94,9 +94,9 @@ export const MagicAuthorEditor: React.FC<MagicAuthorEditorProps> = ({
       id: 'default-ctx',
       source: 'pedagogico',
       title: 'Padrão Pedagógico...',
-      subtitle: '(Diretriz MudarCurso)',
+      subtitle: '(Diretriz MidiaViva)',
       content:
-        'Método dos 5 Passos e diretrizes MudarCurso: 1. Gancho de atenção e problema real; 2. Fundamentação teórica concisa; 3. Estudo de caso guiado; 4. Prática reflexiva / laboratório interativo; 5. Fechamento, avaliação e plano de ação.',
+        'Método dos 5 Passos e diretrizes MidiaViva: 1. Gancho de atenção e problema real; 2. Fundamentação teórica concisa; 3. Estudo de caso guiado; 4. Prática reflexiva / laboratório interativo; 5. Fechamento, avaliação e plano de ação.',
       type: 'text',
       createdAt: new Date().toISOString(),
     },

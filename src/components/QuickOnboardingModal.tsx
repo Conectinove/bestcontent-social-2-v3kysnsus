@@ -46,7 +46,7 @@ export function QuickOnboardingModal({
   const [loading, setLoading] = useState(false)
 
   // Manual & analyzed form fields
-  const [brandName, setBrandName] = useState('MudarCurso')
+  const [brandName, setBrandName] = useState('MidiaViva.ai')
   const [brandDesc, setBrandDesc] = useState(
     'Plataforma de cursos e desenvolvimento de novos caminhos profissionais.',
   )

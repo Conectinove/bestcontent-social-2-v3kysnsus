@@ -74,7 +74,7 @@ export function CreateOrEditMaterialModal({
   const { toast } = useToast()
   const isEditing = Boolean(initialMaterial?.id)
 
-  const [title, setTitle] = useState(initialMaterial?.title || 'Novo Material MudarCurso')
+  const [title, setTitle] = useState(initialMaterial?.title || 'Novo Material MidiaViva.ai')
   const [subtitle, setSubtitle] = useState(
     initialMaterial?.subtitle || 'Variação personalizada para o Brand Kit',
   )
@@ -87,7 +87,7 @@ export function CreateOrEditMaterialModal({
   const [fileNameCustom, setFileNameCustom] = useState(
     initialMaterial?.fileNameCustom || 'mudarcurso-novo-material',
   )
-  const [customText, setCustomText] = useState(initialMaterial?.customText || 'MudarCurso')
+  const [customText, setCustomText] = useState(initialMaterial?.customText || 'MidiaViva')
   const [tagline, setTagline] = useState(initialMaterial?.tagline || 'TRANSFORMAÇÃO CONTÍNUA')
   const [primaryColor, setPrimaryColor] = useState(initialMaterial?.primaryColor || '#5B21B6')
   const [secondaryColor, setSecondaryColor] = useState(initialMaterial?.secondaryColor || '#FF2E93')
@@ -96,7 +96,9 @@ export function CreateOrEditMaterialModal({
   const [logoPosition, setLogoPosition] = useState<'left' | 'center' | 'right'>(
     initialMaterial?.logoPosition || 'left',
   )
-  const [altText, setAltText] = useState(initialMaterial?.altText || 'Material oficial MudarCurso')
+  const [altText, setAltText] = useState(
+    initialMaterial?.altText || 'Material oficial MidiaViva.ai',
+  )
   const [showSafeArea, setShowSafeArea] = useState(initialMaterial?.showSafeArea ?? false)
   const [draftWatermark, setDraftWatermark] = useState(initialMaterial?.draftWatermark ?? false)
   const [transparentBg, setTransparentBg] = useState(initialMaterial?.transparentBg ?? true)
@@ -137,19 +139,19 @@ export function CreateOrEditMaterialModal({
       }
     } else {
       // Resetar para novo
-      setTitle('Nova Variação MudarCurso')
+      setTitle('Nova Variação MidiaViva.ai')
       setSubtitle('Material oficial para o Kit de Marca')
       setCategory('variation')
       setLayoutType('horizontal')
       setFileNameCustom(`mudarcurso-material-${Date.now().toString().slice(-4)}`)
-      setCustomText('MudarCurso')
+      setCustomText('MidiaViva')
       setTagline('TRANSFORMAÇÃO CONTÍNUA')
       setPrimaryColor('#5B21B6')
       setSecondaryColor('#FF2E93')
       setMonoColor('#0F0B1F')
       setSymbolSize(100)
       setLogoPosition('left')
-      setAltText('Material oficial MudarCurso')
+      setAltText('Material oficial MidiaViva.ai')
       setShowSafeArea(false)
       setDraftWatermark(false)
       setTransparentBg(true)
@@ -208,7 +210,7 @@ export function CreateOrEditMaterialModal({
       reader.readAsText(file)
     }
 
-    if (!title || title === 'Nova Variação MudarCurso') {
+    if (!title || title === 'Nova Variação MidiaViva.ai') {
       const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ')
       setTitle(cleanName.charAt(0).toUpperCase() + cleanName.slice(1))
       setFileNameCustom(file.name.replace(/\.[^/.]+$/, '').toLowerCase())
@@ -523,7 +525,7 @@ export function CreateOrEditMaterialModal({
                         id="custom-txt"
                         value={customText}
                         onChange={(e) => setCustomText(e.target.value)}
-                        placeholder="MudarCurso"
+                        placeholder="MidiaViva"
                         className="h-9 text-xs rounded-xl bg-card border-border/80"
                       />
                     </div>

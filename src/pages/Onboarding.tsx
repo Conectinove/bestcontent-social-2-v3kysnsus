@@ -152,7 +152,7 @@ export default function Onboarding() {
   const [handle, setHandle] = useState(DEFAULT_HANDLE)
 
   // Estado da marca na Etapa 3 (Identidade)
-  const [brandName, setBrandName] = useState('MudarCurso')
+  const [brandName, setBrandName] = useState('MidiaViva.ai')
   const [brandColorTheme, setBrandColorTheme] = useState('#7C3AED')
   const [brandSecondaryColor, setBrandSecondaryColor] = useState('#EC4899')
   const [brandLogoPreview, setBrandLogoPreview] = useState<string | null>(null)
@@ -331,7 +331,7 @@ export default function Onboarding() {
           : visualToneStyle.trim()
 
       const payload: Record<string, unknown> = {
-        name: brandName.trim() || 'MudarCurso',
+        name: brandName.trim() || 'MidiaViva.ai',
         description: essencia.trim(),
         target_audience: publico.trim(),
         brand_voice: selectedTons.join(' · '),
@@ -610,7 +610,7 @@ export default function Onboarding() {
               <div className="flex flex-col text-left leading-none">
                 <span className="text-[10px] text-muted-foreground">Editando</span>
                 <span className="text-xs font-bold text-foreground max-w-[90px] sm:max-w-[130px] truncate">
-                  {brandName || 'MudarCurso'}
+                  {brandName || 'MidiaViva.ai'}
                 </span>
               </div>
             </div>
@@ -1429,7 +1429,7 @@ export default function Onboarding() {
                 <Input
                   value={brandName}
                   onChange={(e) => setBrandName(e.target.value)}
-                  placeholder="Ex: MudarCurso"
+                  placeholder="Ex: MidiaViva.ai"
                   className="h-11 text-base bg-white dark:bg-slate-950 rounded-xl font-bold"
                 />
               </div>
@@ -1725,7 +1725,7 @@ export default function Onboarding() {
           <div className="space-y-2 py-2">
             {[
               { id: 'Conectinove', desc: 'Página de Treinamentos e Inovação' },
-              { id: 'MudarCurso Oficial', desc: 'Plataforma de cursos de IA e Carreiras' },
+              { id: 'MidiaViva Oficial', desc: 'Plataforma de cursos de IA e Carreiras' },
               { id: 'Ronaldo Barreto Mentor', desc: 'Página de figura pública' },
             ].map((p) => {
               const isSelected = selectedPage === p.id
