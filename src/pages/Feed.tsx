@@ -2179,8 +2179,10 @@ export default function Feed() {
                             submittingReply={isSubmittingReply}
                             onDeleteReply={handleDeleteReply}
                             deletingReplyId={deletingReplyId}
-                            onEditReply={setEditingReplyId}
+                            onEditReply={(r) => setEditingReplyId(r.id)}
                             editingReplyId={editingReplyId}
+                            onSaveEditedReply={handleSaveEditedReply}
+                            onCancelEdit={() => setEditingReplyId(null)}
                             onImageReply={(r) => {
                               setReplyMediaTarget(r)
                               setReplyMediaOpen(true)

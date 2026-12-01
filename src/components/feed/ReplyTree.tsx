@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Loader2, MessageSquare } from 'lucide-react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Loader2, MessageSquare, SendHorizontal, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import type { CommunityReply } from '@/types/community'
 import {
@@ -31,6 +32,8 @@ interface ReplyTreeProps {
   deletingReplyId: string | null
   onEditReply: (reply: CommunityReply) => void
   editingReplyId: string | null
+  onSaveEditedReply: (reply: CommunityReply, content: string) => Promise<void> | void
+  onCancelEdit: () => void
   onImageReply: (reply: CommunityReply) => void
   loading: boolean
   emptyLabel?: string
@@ -98,6 +101,8 @@ export default function ReplyTree({
   deletingReplyId,
   onEditReply,
   editingReplyId,
+  onSaveEditedReply,
+  onCancelEdit,
   onImageReply,
   loading,
   emptyLabel = 'Seja o primeiro a comentar.',
@@ -108,6 +113,27 @@ export default function ReplyTree({
   const [visibleRoots, setVisibleRoots] = useState(ROOT_PAGE_SIZE)
   const [collapsedRoots, setCollapsedRoots] = useState<Set<string>>(new Set())
   const pendingLikeRef = useRef<Set<string>>(new Set())
+
+  // Composer (novo comentário raiz ou resposta a replyTarget)
+  const composerId = useId()
+  const [composerDraft, setComposerDraft] = useState('')
+  // Edição inline
+  const editId = useId()
+  const [editDraft, setEditDraft] = useState('')
+
+  const startEdit = (reply: CommunityReply) => {
+    setEditDraft(reply.content)
+    onEditReply(reply)
+  }
+
+  const submitComposer = async () => {
+    const text = composerDraft.trim()
+    if (!text || submittingReply) return
+    const target = replyTarget
+    await onSubmitReply(text, target)
+    setComposerDraft('')
+    if (target) onReplyTo(null)
+  }
 
   useEffect(() => {
     let alive = true
@@ -244,9 +270,44 @@ export default function ReplyTree({
                 )}
               </div>
 
-              <p className="text-xs sm:text-sm text-foreground/90 whitespace-pre-wrap break-words mt-0.5">
-                {reply.content}
-              </p>
+              {isEditing ? (
+                <div className="mt-1">
+                  <label
+                    htmlFor={`${editId}-${reply.id}`}
+                    className="text-[11px] font-semibold text-muted-foreground"
+                  >
+                    Editar comentário
+                  </label>
+                  <Textarea
+                    id={`${editId}-${reply.id}`}
+                    value={editDraft}
+                    onChange={(e) => setEditDraft(e.target.value)}
+                    rows={2}
+                    autoFocus
+                    className="mt-1 text-xs sm:text-sm min-h-[2.5rem]"
+                  />
+                  <div className="flex items-center gap-2 mt-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={!editDraft.trim()}
+                      onClick={() => {
+                        const text = editDraft.trim()
+                        if (text) void onSaveEditedReply(reply, text)
+                      }}
+                    >
+                      Salvar
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={onCancelEdit}>
+                      Cancelar
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs sm:text-sm text-foreground/90 whitespace-pre-wrap break-words mt-0.5">
+                  {reply.content}
+                </p>
+              )}
 
               {reply.image_url && (
                 <img
@@ -293,7 +354,7 @@ export default function ReplyTree({
                   <>
                     <button
                       type="button"
-                      onClick={() => onEditReply(reply)}
+                      onClick={() => startEdit(reply)}
                       className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-primary"
                     >
                       Editar
@@ -371,6 +432,69 @@ export default function ReplyTree({
           {replies.length} comentário{replies.length === 1 ? '' : 's'}
         </span>
       </div>
+
+      {/* Composer: novo comentário (raiz) ou resposta aninhada ao replyTarget */}
+      <form
+        className="pt-1 pb-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submitComposer()
+        }}
+      >
+        <label
+          htmlFor={`${composerId}-input`}
+          className="text-[11px] font-semibold text-muted-foreground"
+        >
+          {replyTarget
+            ? `Respondendo a ${replyTarget.expand?.user?.name || 'comentário'}`
+            : 'Novo comentário'}
+        </label>
+        {replyTarget && (
+          <div className="flex items-center gap-1 mt-0.5">
+            <span className="text-[11px] text-muted-foreground/80 line-through max-w-[16rem] truncate">
+              {replyTarget.content}
+            </span>
+            <button
+              type="button"
+              onClick={() => onReplyTo(null)}
+              aria-label="Cancelar resposta"
+              className="inline-flex items-center rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        <div className="flex items-end gap-2 mt-1">
+          <Textarea
+            id={`${composerId}-input`}
+            value={composerDraft}
+            onChange={(e) => setComposerDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                void submitComposer()
+              }
+            }}
+            placeholder={replyTarget ? 'Escreva sua resposta...' : 'Escreva um comentário...'}
+            rows={2}
+            className="min-h-[2.5rem] text-xs sm:text-sm resize-none"
+          />
+          <Button
+            type="submit"
+            size="sm"
+            disabled={!composerDraft.trim() || submittingReply}
+            aria-label={replyTarget ? 'Enviar resposta' : 'Enviar comentário'}
+            className="shrink-0 gap-1.5"
+          >
+            {submittingReply ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <SendHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">Enviar</span>
+          </Button>
+        </div>
+      </form>
 
       {loading ? (
         <div className="space-y-2 py-2" aria-busy="true" aria-label="Carregando comentários">
