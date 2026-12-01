@@ -21,6 +21,8 @@ export interface CtLabsCourse {
   is_published: boolean
   sort_order: number
   items: CourseItem[]
+  /** Nome do instrutor do curso (opcional, migration 0169). */
+  instrutor?: string
   created?: string
   updated?: string
 }
@@ -92,6 +94,7 @@ function mapCourse(rec: Record<string, unknown>): CtLabsCourse {
       | '',
     thumb_url: String(rec.thumb_url || ''),
     link_url: String(rec.link_url || ''),
+    instrutor: String(rec.instrutor || ''),
     featured: rec.featured === true,
     is_published: rec.is_published === true,
     sort_order: Number(rec.sort_order || 0),
@@ -120,6 +123,7 @@ export interface CoursePayload {
   featured: boolean
   is_published: boolean
   items?: CourseItem[]
+  instrutor?: string
 }
 
 /** Cria um curso novo (slug único por usuário é garantido pelo índice). */
@@ -136,6 +140,7 @@ export async function createCourse(
     category: data.category || 'geral',
     thumb_url: (data.thumb_url || '').slice(0, 1000),
     link_url: (data.link_url || '').slice(0, 1000),
+    instrutor: (data.instrutor || '').slice(0, 200),
     featured: data.featured === true,
     is_published: data.is_published === true,
     sort_order: sortOrder,
@@ -155,6 +160,7 @@ export async function updateCourse(
   if (data.category !== undefined) payload.category = data.category || 'geral'
   if (data.thumb_url !== undefined) payload.thumb_url = (data.thumb_url || '').slice(0, 1000)
   if (data.link_url !== undefined) payload.link_url = (data.link_url || '').slice(0, 1000)
+  if (data.instrutor !== undefined) payload.instrutor = (data.instrutor || '').slice(0, 200)
   if (data.featured !== undefined) payload.featured = data.featured === true
   if (data.is_published !== undefined) payload.is_published = data.is_published === true
   if (data.sort_order !== undefined) payload.sort_order = Math.round(data.sort_order)
@@ -187,6 +193,7 @@ export async function duplicateCourse(userId: string, course: CtLabsCourse): Pro
       category: course.category,
       thumb_url: course.thumb_url,
       link_url: course.link_url,
+      instrutor: course.instrutor || '',
       featured: false,
       is_published: false,
       items: course.items,

@@ -23,6 +23,7 @@ import {
   listRatingStatsByCourse,
   type CtLabsCourse,
 } from '@/services/ctlabs-courses'
+import { CourseReviewsSection } from '@/components/courses/CourseReviewsAndProgress'
 import { enrollInCourse, getMyEnrollment } from '@/services/catalog-import'
 
 /**
@@ -42,6 +43,15 @@ export default function CourseSalesPage() {
   const [enrolled, setEnrolled] = useState(false)
   const [enrolling, setEnrolling] = useState(false)
 
+  const loadRating = useCallback(async (courseId: string) => {
+    try {
+      const stats = await listRatingStatsByCourse()
+      setRating(stats.get(courseId) || null)
+    } catch {
+      /* avaliações são opcionais na página de venda */
+    }
+  }, [])
+
   useEffect(() => {
     let mounted = true
     setLoading(true)
@@ -49,14 +59,7 @@ export default function CourseSalesPage() {
       .then(async (row) => {
         if (!mounted) return
         setCourse(row)
-        if (row) {
-          try {
-            const stats = await listRatingStatsByCourse()
-            if (mounted) setRating(stats.get(row.id) || null)
-          } catch {
-            /* avaliações são opcionais na página de venda */
-          }
-        }
+        if (row) await loadRating(row.id)
       })
       .finally(() => {
         if (mounted) setLoading(false)
@@ -64,7 +67,12 @@ export default function CourseSalesPage() {
     return () => {
       mounted = false
     }
-  }, [slug])
+  }, [slug, loadRating])
+
+  /** Recarrega a média do topo após o aluno avaliar. */
+  const refreshRating = useCallback(() => {
+    if (course) void loadRating(course.id)
+  }, [course, loadRating])
 
   const loadEnrollment = useCallback(async () => {
     if (!course || !isAuthenticated || !user) {
@@ -296,6 +304,11 @@ export default function CourseSalesPage() {
           </ol>
         </section>
       )}
+
+      <Separator />
+
+      {/* Avaliações: média geral + formulário do aluno (estrelas + comentário, com edição) */}
+      <CourseReviewsSection courseId={course.id} onStatsChange={refreshRating} />
     </div>
   )
 }

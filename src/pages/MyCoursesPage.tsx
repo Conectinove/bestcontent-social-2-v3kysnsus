@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import {
   Award,
   BookOpen,
+  ChevronDown,
+  ChevronRight,
   GraduationCap,
   LayoutDashboard,
   Star,
@@ -20,6 +22,7 @@ import { CertificateDialog, formatCertificateDate } from '@/components/courses/C
 import type { CourseCertificate } from '@/services/course-certificates'
 import type { CtLabsCourse } from '@/services/ctlabs-courses'
 import type { CourseProgress } from '@/services/course-progress'
+import { ProgressDetailItems } from '@/components/courses/ProgressDetailItems'
 
 /**
  * DASHBOARD DO ALUNO (/app/meus-cursos): matrículas da coleção
@@ -33,6 +36,8 @@ export default function MyCoursesPage() {
   const [rows, setRows] = useState<StudentCourseEnrollment[]>([])
   const [certOpen, setCertOpen] = useState(false)
   const [activeCert, setActiveCert] = useState<CourseCertificate | null>(null)
+  /** Id do curso com o detalhe por aula expandido (null = todos recolhidos). */
+  const [expanded, setExpanded] = useState<string | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -251,8 +256,37 @@ export default function MyCoursesPage() {
                           <Link to={`/app/cursos/${r.course.slug}`}>Continuar</Link>
                         </Button>
                       ) : null}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="rounded-xl"
+                        aria-expanded={expanded === r.courseId}
+                        aria-label={`${expanded === r.courseId ? 'Ocultar' : 'Ver'} detalhe das aulas de ${r.course?.title || 'curso'}`}
+                        onClick={() => setExpanded(expanded === r.courseId ? null : r.courseId)}
+                      >
+                        {expanded === r.courseId ? (
+                          <ChevronDown className="h-4 w-4" aria-hidden />
+                        ) : (
+                          <ChevronRight className="h-4 w-4" aria-hidden />
+                        )}
+                        Detalhe
+                      </Button>
                     </div>
                   </div>
+                  {expanded === r.courseId && (
+                    <div className="mt-3 border-t pt-3">
+                      <ProgressDetailItems
+                        items={r.course?.items || []}
+                        data={{
+                          percent: r.progress.percent,
+                          completedItems: r.progress.completed_items || [],
+                          completedAt: r.progress.completed_at,
+                          updatedAt: r.progress.updated,
+                        }}
+                      />
+                    </div>
+                  )}
                 </Card>
               </li>
             ))}

@@ -67,6 +67,7 @@ interface CourseForm {
   link_url: string
   featured: boolean
   is_published: boolean
+  instrutor: string
   /** Aulas/itens do curso em texto: um por linha (convertido em {key,title}). */
   itemsText: string
 }
@@ -81,6 +82,7 @@ const emptyForm = (): CourseForm => ({
   link_url: '',
   featured: false,
   is_published: false,
+  instrutor: '',
   itemsText: '',
 })
 
@@ -110,6 +112,7 @@ export function CatalogCursosPanel() {
   const { toast } = useToast()
   const [search, setSearch] = useState('')
   const [catFilter, setCatFilter] = useState<string>('all')
+  const [instrutorFilter, setInstrutorFilter] = useState<string>('all')
   const [pubFilter, setPubFilter] = useState<'all' | 'published' | 'draft'>('all')
   const [featuredOnly, setFeaturedOnly] = useState(false)
   const [editing, setEditing] = useState<CourseForm | null>(null)
@@ -136,10 +139,21 @@ export function CatalogCursosPanel() {
     }
   }, [courses])
 
+  // Instrutores distintos (para o filtro) — do novo campo instrutor (0169).
+  const instrutores = useMemo(() => {
+    const set = new Set<string>()
+    for (const c of courses) {
+      const nome = (c.instrutor || '').trim()
+      if (nome) set.add(nome)
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  }, [courses])
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return courses.filter((c) => {
       if (catFilter !== 'all' && c.category !== catFilter) return false
+      if (instrutorFilter !== 'all' && (c.instrutor || '').trim() !== instrutorFilter) return false
       if (pubFilter === 'published' && !c.is_published) return false
       if (pubFilter === 'draft' && c.is_published) return false
       if (featuredOnly && !c.featured) return false
@@ -149,10 +163,11 @@ export function CatalogCursosPanel() {
         c.title.toLowerCase().includes(q) ||
         c.slug.toLowerCase().includes(q) ||
         c.description.toLowerCase().includes(q) ||
+        (c.instrutor || '').toLowerCase().includes(q) ||
         catLabel.toLowerCase().includes(q)
       )
     })
-  }, [courses, search, catFilter, pubFilter, featuredOnly])
+  }, [courses, search, catFilter, instrutorFilter, pubFilter, featuredOnly])
 
   // Contexto do curso aberto/selecionado para o Agente de Cursos (IA): o curso
   // em edição no momento, senão o primeiro da lista filtrada.
@@ -170,6 +185,7 @@ export function CatalogCursosPanel() {
         agentCourse.description ? `descrição: ${agentCourse.description}` : '',
         agentCourse.thumb_url ? `thumb_url: ${agentCourse.thumb_url}` : 'thumb_url: vazia',
         agentCourse.link_url ? `link_url: ${agentCourse.link_url}` : 'link_url: vazia',
+        agentCourse.instrutor ? `instrutor: ${agentCourse.instrutor}` : 'instrutor: não definido',
         `aulas: ${(agentCourse.items || []).length}`,
       ]
         .filter(Boolean)
@@ -186,6 +202,7 @@ export function CatalogCursosPanel() {
       category: course.category,
       thumb_url: course.thumb_url,
       link_url: course.link_url,
+      instrutor: course.instrutor || '',
       featured: course.featured,
       is_published: course.is_published,
       itemsText: (course.items || []).map((it) => it.title).join('\n'),
@@ -205,6 +222,7 @@ export function CatalogCursosPanel() {
       category: editing.category,
       thumb_url: editing.thumb_url,
       link_url: editing.link_url,
+      instrutor: editing.instrutor,
       featured: editing.featured,
       is_published: editing.is_published,
       items: parseItemsText(editing.itemsText),
@@ -283,6 +301,19 @@ export function CatalogCursosPanel() {
             {COURSE_CATEGORIES.map((c) => (
               <SelectItem key={c.value} value={c.value}>
                 {c.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={instrutorFilter} onValueChange={setInstrutorFilter}>
+          <SelectTrigger className="w-full sm:w-44" aria-label="Filtrar por instrutor">
+            <SelectValue placeholder="Instrutor" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os instrutores</SelectItem>
+            {instrutores.map((nome) => (
+              <SelectItem key={nome} value={nome}>
+                {nome}
               </SelectItem>
             ))}
           </SelectContent>
@@ -404,6 +435,11 @@ export function CatalogCursosPanel() {
                       <Badge variant="outline" className="text-[10px]">
                         {COURSE_CATEGORIES.find((c) => c.value === course.category)?.label ||
                           course.category}
+                      </Badge>
+                    )}
+                    {course.instrutor && (
+                      <Badge variant="outline" className="text-[10px]">
+                        Instrutor: {course.instrutor}
                       </Badge>
                     )}
                   </div>
@@ -545,6 +581,20 @@ export function CatalogCursosPanel() {
                   rows={3}
                   placeholder="Resumo curto exibido no card do curso…"
                 />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="ctlabs-course-instrutor">Instrutor (opcional)</Label>
+                <Input
+                  id="ctlabs-course-instrutor"
+                  value={editing.instrutor}
+                  onChange={(e) => setEditing((f) => (f ? { ...f, instrutor: e.target.value } : f))}
+                  placeholder="Ex.: Ana Souza"
+                  autoComplete="off"
+                  maxLength={200}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Usado para agrupar/filtrar a lista por instrutor.
+                </p>
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="ctlabs-course-link">Link do curso (opcional)</Label>
