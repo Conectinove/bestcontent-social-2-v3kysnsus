@@ -117,3 +117,6 @@ export function applyMentionToDraft(
 
 /** Regex de testes rápidos (exportada para uso pontual). */
 export const mentionWordPattern = escapeRegExp
+
+/** Regex de menção (@palavra) — mesma usada por splitMentionSegments/export. */
+export const MENTION_REGEX = MENTION_RE

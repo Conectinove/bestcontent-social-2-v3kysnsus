@@ -1,9 +1,23 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Loader2, MessageSquare, SendHorizontal, X } from 'lucide-react'
+import { Loader2, MessageSquare, PencilLine, Search, SendHorizontal, ShieldCheck, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { cn } from '@/lib/utils'
+import { normalizeMentionName, type MentionCandidate } from '@/lib/comment-mentions'
+import MentionAutocomplete from '@/components/feed/MentionAutocomplete'
+import MentionText from '@/components/feed/MentionTextLabel'
 import type { CommunityReply } from '@/types/community'
 import {
   MAX_REPLY_DEPTH,
@@ -22,6 +36,8 @@ interface ReplyTreeProps {
   replies: CommunityReply[]
   currentUserId?: string
   isAdmin?: boolean
+  /** Usuários sugeridos no autocomplete de @menções do composer. */
+  mentionUsers?: MentionCandidate[]
   sortMode: ReplySortMode
   onSortModeChange: (m: ReplySortMode) => void
   onReplyTo: (reply: CommunityReply | null) => void
@@ -91,6 +107,7 @@ export default function ReplyTree({
   replies,
   currentUserId,
   isAdmin,
+  mentionUsers = [],
   sortMode,
   onSortModeChange,
   onReplyTo,
@@ -117,13 +134,100 @@ export default function ReplyTree({
   // Composer (novo comentário raiz ou resposta a replyTarget)
   const composerId = useId()
   const [composerDraft, setComposerDraft] = useState('')
+  const [composerCursor, setComposerCursor] = useState(0)
+  const composerTextareaRef = useRef<HTMLTextAreaElement>(null)
   // Edição inline
   const editId = useId()
   const [editDraft, setEditDraft] = useState('')
+  // Busca de comentários em memória (sem acento)
+  const [commentQuery, setCommentQuery] = useState('')
+  // Moderação admin: comentário pendente de exclusão (AlertDialog)
+  const [moderationTarget, setModerationTarget] = useState<CommunityReply | null>(null)
+
+  const composerRef = useRef<HTMLTextAreaElement | null>(null)
 
   const startEdit = (reply: CommunityReply) => {
     setEditDraft(reply.content)
     onEditReply(reply)
+  }
+
+  // Autocomplete de @menções: cursor sempre rastreado para saber a posição.
+  const handleComposerChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setComposerDraft(e.target.value)
+    setComposerCursor(e.target.selectionStart ?? e.target.value.length)
+  }
+
+  const handleComposerSelect = (e: React.SyntheticEvent<HTMLTextAreaElement>) => {
+    setComposerCursor(e.currentTarget.selectionStart ?? composerCursor)
+  }
+
+  // Escolha do usuário: substitui o @prefixo aberto pelo nome completo.
+  const pickMention = (user: MentionCandidate) => {
+    setComposerDraft((prev) => {
+      const before = prev.slice(0, composerCursor)
+      const atIdx = before.lastIndexOf('@')
+      if (atIdx === -1) return prev
+      return `${prev.slice(0, atIdx)}@${user.name} ${prev.slice(composerCursor)}`
+    })
+    requestAnimationFrame(() => {
+      const el = composerTextareaRef.current
+      if (el) {
+        const pos = composerCursor - (composerCursor - (composerDraft.slice(0, composerCursor).lastIndexOf('@'))) + user.name.length + 1
+        el.focus()
+        el.setSelectionRange(pos + 1, pos + 1)
+      }
+    })
+  }
+
+  // Teclado no composer: navegação do autocomplete (quando aberto) vence o submit.
+  const activeMentionQuery = useMemo(() => {
+    const before = composerDraft.slice(0, composerCursor)
+    const match = /@([\p{L}\p{N}._-]*)$/u.exec(before)
+    return match ? match[1] : null
+  }, [composerDraft, composerCursor])
+  const mentionSuggestions = useMemo(
+    () =>
+      activeMentionQuery === null
+        ? []
+        : mentionUsers.filter((u) =>
+            normalizeMentionName(u.name || '').includes(normalizeMentionName(activeMentionQuery)),
+          ),
+    [activeMentionQuery, mentionUsers],
+  )
+  const autocompleteOpen = activeMentionQuery !== null && mentionSuggestions.length > 0
+  const [autocompleteIndex, setAutocompleteIndex] = useState(0)
+  const autocompleteRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    setAutocompleteIndex(0)
+  }, [activeMentionQuery])
+  const handleComposerKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (autocompleteOpen) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        setAutocompleteIndex((i) => Math.min(i + 1, mentionSuggestions.length - 1))
+        return
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        setAutocompleteIndex((i) => Math.max(i - 1, 0))
+        return
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault()
+        pickMention(mentionSuggestions[autocompleteIndex])
+        return
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setComposerDraft((prev) => prev)
+        setComposerCursor(0)
+        return
+      }
+    }
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      void submitComposer()
+    }
   }
 
   const submitComposer = async () => {
@@ -132,6 +236,7 @@ export default function ReplyTree({
     const target = replyTarget
     await onSubmitReply(text, target)
     setComposerDraft('')
+    setComposerCursor(0)
     if (target) onReplyTo(null)
   }
 
@@ -157,6 +262,53 @@ export default function ReplyTree({
   }, [currentUserId])
 
   const organized = useMemo(() => organizeReplies(replies, sortMode), [replies, sortMode])
+
+  // Busca de comentários em memória: normaliza (minúsculas, sem acento) e filtra.
+  // Quando um comentário bate, seus descendentes continuam visíveis (árvore preservada);
+  // quando um filho bate, seus ancestrais (raiz) também aparecem para contexto.
+  const normalizedQuery = useMemo(() => normalizeMentionName(commentQuery.trim()), [commentQuery])
+  const matchesQuery = useCallback(
+    (r: CommunityReply) => {
+      if (!normalizedQuery) return true
+      const haystack = normalizeMentionName(
+        `${r.content || ''} ${r.expand?.user?.name || ''}`,
+      )
+      return haystack.includes(normalizedQuery)
+    },
+    [normalizedQuery],
+  )
+  const filteredReplies = useMemo(() => {
+    if (!normalizedQuery) return replies
+    const byId = new Map(replies.map((r) => [r.id, r]))
+    // Descendentes de um comentário que bateu (via reply_path, barato e robusto)
+    const kept = new Set<string>()
+    for (const r of replies) {
+      if (matchesQuery(r)) {
+        kept.add(r.id)
+        const path = (r as any).reply_path as string | undefined
+        for (const pid of (path || '').split('.').filter(Boolean)) kept.add(pid)
+      }
+    }
+    // Ancestrais de um comentário que bateu (para a árvore fazer sentido na tela)
+    for (const r of replies) {
+      if (!kept.has(r.id)) continue
+      let cursor: CommunityReply | undefined = r
+      const seen = new Set<string>()
+      while (cursor) {
+        const pr = (cursor as any).parent_reply as string | undefined
+        if (!pr || seen.has(pr) || pr === cursor.id) break
+        seen.add(pr)
+        const parent = byId.get(pr)
+        if (parent) {
+          kept.add(parent.id)
+          cursor = parent
+        } else break
+      }
+    }
+    return replies.filter((r) => kept.has(r.id))
+  }, [replies, normalizedQuery, matchesQuery])
+
+  const isFiltering = normalizedQuery.length > 0
 
   // Raiz -> filhos diretos (para renderizar indentados até MAX_REPLY_DEPTH)
   const childrenOf = useMemo(() => {

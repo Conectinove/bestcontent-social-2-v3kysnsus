@@ -1,9 +1,10 @@
-import { MENTION_REGEX } from '@/lib/comment-mentions'
+import { splitMentionSegments } from '@/lib/comment-mentions'
 import { cn } from '@/lib/utils'
 
 /**
  * Renderiza o texto do comentário destacando as @menções (texto puro do
- * usuário — nunca innerHTML/dangerouslySetInnerHTML).
+ * usuário — nunca innerHTML/dangerouslySetInnerHTML). Regex exportada também
+ * como MENTION_REGEX para uso pontual.
  */
 export default function MentionText({
   content,
@@ -12,16 +13,7 @@ export default function MentionText({
   content: string
   className?: string
 }) {
-  const parts: Array<{ text: string; mention?: boolean }> = []
-  let lastIndex = 0
-  const regex = new RegExp(MENTION_REGEX.source, 'gu')
-  let m: RegExpExecArray | null
-  while ((m = regex.exec(content)) !== null) {
-    if (m.index > lastIndex) parts.push({ text: content.slice(lastIndex, m.index) })
-    parts.push({ text: m[0], mention: true })
-    lastIndex = m.index + m[0].length
-  }
-  if (lastIndex < content.length) parts.push({ text: content.slice(lastIndex) })
+  const parts = splitMentionSegments(content)
 
   return (
     <p
