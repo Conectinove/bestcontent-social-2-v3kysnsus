@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T13:08:40.252Z",
+  "generatedAt": "2026-12-01T14:37:48.087Z",
   "collections": [
     {
       "name": "users",
@@ -1364,28 +1364,6 @@
           "type": "date",
           "required": false,
           "system": false
-        },
-        {
-          "name": "parent_reply",
-          "type": "relation",
-          "required": false,
-          "system": false,
-          "collectionId": "pbc_420025960",
-          "cascadeDelete": false,
-          "maxSelect": 1
-        },
-        {
-          "name": "reply_path",
-          "type": "text",
-          "required": false,
-          "system": false
-        },
-        {
-          "name": "likes_count",
-          "type": "number",
-          "required": false,
-          "system": false,
-          "onlyInt": true
         }
       ],
       "indexes": [

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Loader2, MessageSquare, PencilLine, Search, SendHorizontal, ShieldCheck, Trash2, X } from 'lucide-react'
+import { Loader2, MessageSquare, Search, SendHorizontal, ShieldCheck, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -15,9 +15,15 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { cn } from '@/lib/utils'
-import { normalizeMentionName, type MentionCandidate } from '@/lib/comment-mentions'
+import {
+  applyMentionToDraft,
+  extractActiveMention,
+  filterMentionCandidates,
+  normalizeMentionName,
+  splitMentionSegments,
+  type MentionCandidate,
+} from '@/lib/comment-mentions'
 import MentionAutocomplete from '@/components/feed/MentionAutocomplete'
-import MentionText from '@/components/feed/MentionTextLabel'
 import type { CommunityReply } from '@/types/community'
 import {
   MAX_REPLY_DEPTH,
@@ -44,6 +50,7 @@ interface ReplyTreeProps {
   replyTarget: CommunityReply | null
   onSubmitReply: (content: string, target: CommunityReply | null) => Promise<void>
   submittingReply: boolean
+  /** Exclusão efetiva (chamada após a confirmação do AlertDialog). */
   onDeleteReply: (reply: CommunityReply) => void
   deletingReplyId: string | null
   onEditReply: (reply: CommunityReply) => void
@@ -98,10 +105,29 @@ function Avatar({ user, size = 32 }: { user?: { avatar?: string; name?: string }
   )
 }
 
+/** Corpo do comentário com @menções destacadas (inclusive a própria). */
+function ReplyBody({ content }: { content: string }) {
+  return (
+    <p className="text-xs sm:text-sm text-foreground/90 whitespace-pre-wrap break-words mt-0.5">
+      {splitMentionSegments(content || '').map((seg, i) =>
+        seg.mention ? (
+          <span key={i} className="font-semibold text-primary">
+            {seg.text}
+          </span>
+        ) : (
+          <span key={i}>{seg.text}</span>
+        ),
+      )}
+    </p>
+  )
+}
+
 /**
  * Thread de comentários aninhada: respostas indentadas sob o comentário raiz,
  * curtir comentário com contagem persistida (community_reply_likes), ordenação
- * (recentes/curtidos), paginação raiz (carregar mais) e mobile sem overflow.
+ * (recentes/curtidos), busca em memória (sem acento, árvore preservada),
+ * autocomplete de @menções no composer e moderação admin (Editar/Excluir em
+ * qualquer comentário, exclusão com confirmação).
  */
 export default function ReplyTree({
   replies,
@@ -140,11 +166,10 @@ export default function ReplyTree({
   const editId = useId()
   const [editDraft, setEditDraft] = useState('')
   // Busca de comentários em memória (sem acento)
+  const searchId = useId()
   const [commentQuery, setCommentQuery] = useState('')
   // Moderação admin: comentário pendente de exclusão (AlertDialog)
   const [moderationTarget, setModerationTarget] = useState<CommunityReply | null>(null)
-
-  const composerRef = useRef<HTMLTextAreaElement | null>(null)
 
   const startEdit = (reply: CommunityReply) => {
     setEditDraft(reply.content)
@@ -163,43 +188,33 @@ export default function ReplyTree({
 
   // Escolha do usuário: substitui o @prefixo aberto pelo nome completo.
   const pickMention = (user: MentionCandidate) => {
-    setComposerDraft((prev) => {
-      const before = prev.slice(0, composerCursor)
-      const atIdx = before.lastIndexOf('@')
-      if (atIdx === -1) return prev
-      return `${prev.slice(0, atIdx)}@${user.name} ${prev.slice(composerCursor)}`
-    })
+    const range = extractActiveMention(composerDraft, composerCursor)
+    setComposerDraft(range ? applyMentionToDraft(composerDraft, range, user.name) : composerDraft)
     requestAnimationFrame(() => {
       const el = composerTextareaRef.current
-      if (el) {
-        const pos = composerCursor - (composerCursor - (composerDraft.slice(0, composerCursor).lastIndexOf('@'))) + user.name.length + 1
-        el.focus()
-        el.setSelectionRange(pos + 1, pos + 1)
-      }
+      if (!el) return
+      const pos = range ? range.start + user.name.length + 2 : composerCursor
+      el.focus()
+      el.setSelectionRange(pos, pos)
     })
   }
 
-  // Teclado no composer: navegação do autocomplete (quando aberto) vence o submit.
-  const activeMentionQuery = useMemo(() => {
-    const before = composerDraft.slice(0, composerCursor)
-    const match = /@([\p{L}\p{N}._-]*)$/u.exec(before)
-    return match ? match[1] : null
-  }, [composerDraft, composerCursor])
-  const mentionSuggestions = useMemo(
-    () =>
-      activeMentionQuery === null
-        ? []
-        : mentionUsers.filter((u) =>
-            normalizeMentionName(u.name || '').includes(normalizeMentionName(activeMentionQuery)),
-          ),
-    [activeMentionQuery, mentionUsers],
+  // Sugestões do autocomplete (mesma fonte do MentionAutocomplete, para teclado).
+  const activeMention = useMemo(
+    () => extractActiveMention(composerDraft, composerCursor),
+    [composerDraft, composerCursor],
   )
-  const autocompleteOpen = activeMentionQuery !== null && mentionSuggestions.length > 0
+  const mentionSuggestions = useMemo(
+    () => (activeMention ? filterMentionCandidates(mentionUsers, activeMention.token) : []),
+    [activeMention, mentionUsers],
+  )
+  const autocompleteOpen = !!activeMention && mentionSuggestions.length > 0
   const [autocompleteIndex, setAutocompleteIndex] = useState(0)
-  const autocompleteRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     setAutocompleteIndex(0)
-  }, [activeMentionQuery])
+  }, [activeMention?.token])
+
+  // Teclado no composer: navegação do autocomplete (quando aberto) vence o submit.
   const handleComposerKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (autocompleteOpen) {
       if (e.key === 'ArrowDown') {
@@ -214,12 +229,12 @@ export default function ReplyTree({
       }
       if (e.key === 'Enter' || e.key === 'Tab') {
         e.preventDefault()
-        pickMention(mentionSuggestions[autocompleteIndex])
+        const picked = mentionSuggestions[autocompleteIndex]
+        if (picked) pickMention(picked)
         return
       }
       if (e.key === 'Escape') {
         e.preventDefault()
-        setComposerDraft((prev) => prev)
         setComposerCursor(0)
         return
       }
@@ -261,8 +276,6 @@ export default function ReplyTree({
     }
   }, [currentUserId])
 
-  const organized = useMemo(() => organizeReplies(replies, sortMode), [replies, sortMode])
-
   // Busca de comentários em memória: normaliza (minúsculas, sem acento) e filtra.
   // Quando um comentário bate, seus descendentes continuam visíveis (árvore preservada);
   // quando um filho bate, seus ancestrais (raiz) também aparecem para contexto.
@@ -270,9 +283,7 @@ export default function ReplyTree({
   const matchesQuery = useCallback(
     (r: CommunityReply) => {
       if (!normalizedQuery) return true
-      const haystack = normalizeMentionName(
-        `${r.content || ''} ${r.expand?.user?.name || ''}`,
-      )
+      const haystack = normalizeMentionName(`${r.content || ''} ${r.expand?.user?.name || ''}`)
       return haystack.includes(normalizedQuery)
     },
     [normalizedQuery],
@@ -285,7 +296,7 @@ export default function ReplyTree({
     for (const r of replies) {
       if (matchesQuery(r)) {
         kept.add(r.id)
-        const path = (r as any).reply_path as string | undefined
+        const path = r.reply_path as string | undefined
         for (const pid of (path || '').split('.').filter(Boolean)) kept.add(pid)
       }
     }
@@ -295,7 +306,7 @@ export default function ReplyTree({
       let cursor: CommunityReply | undefined = r
       const seen = new Set<string>()
       while (cursor) {
-        const pr = (cursor as any).parent_reply as string | undefined
+        const pr = cursor.parent_reply as string | undefined
         if (!pr || seen.has(pr) || pr === cursor.id) break
         seen.add(pr)
         const parent = byId.get(pr)
@@ -310,11 +321,16 @@ export default function ReplyTree({
 
   const isFiltering = normalizedQuery.length > 0
 
+  const organized = useMemo(
+    () => organizeReplies(filteredReplies, sortMode),
+    [filteredReplies, sortMode],
+  )
+
   // Raiz -> filhos diretos (para renderizar indentados até MAX_REPLY_DEPTH)
   const childrenOf = useMemo(() => {
     const map = new Map<string, CommunityReply[]>()
-    for (const r of replies) {
-      const root = (r as any).parent_reply as string | undefined
+    for (const r of filteredReplies) {
+      const root = r.parent_reply as string | undefined
       if (!root || root === r.id) continue
       const arr = map.get(root)
       if (arr) arr.push(r)
@@ -324,9 +340,9 @@ export default function ReplyTree({
       arr.sort((a, b) => new Date(a.created).getTime() - new Date(b.created).getTime())
     }
     return map
-  }, [replies])
+  }, [filteredReplies])
 
-  const rootItems = useMemo(() => organized.filter((r) => !(r as any).parent_reply), [organized])
+  const rootItems = useMemo(() => organized.filter((r) => !r.parent_reply), [organized])
 
   const shownRoots = rootItems.slice(0, visibleRoots)
 
@@ -412,6 +428,16 @@ export default function ReplyTree({
                 <span className="text-xs sm:text-sm font-semibold text-foreground truncate max-w-[10rem] sm:max-w-[14rem]">
                   {reply.expand?.user?.name || 'Criador'}
                 </span>
+                {/* Moderação admin em comentário de outro usuário: marca discreta */}
+                {isAdmin && !isMine && (
+                  <span
+                    title="Moderação de admin"
+                    className="inline-flex items-center gap-0.5 rounded-full border border-border/60 bg-muted/60 px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground"
+                  >
+                    <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                    admin
+                  </span>
+                )}
                 <span className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap">
                   {formatRelative(reply.created)}
                 </span>
@@ -456,9 +482,7 @@ export default function ReplyTree({
                   </div>
                 </div>
               ) : (
-                <p className="text-xs sm:text-sm text-foreground/90 whitespace-pre-wrap break-words mt-0.5">
-                  {reply.content}
-                </p>
+                <ReplyBody content={reply.content} />
               )}
 
               {reply.image_url && (
@@ -513,7 +537,7 @@ export default function ReplyTree({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onDeleteReply(reply)}
+                      onClick={() => setModerationTarget(reply)}
                       disabled={isDeleting}
                       className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors focus-visible:outline-2 focus-visible:outline-primary"
                     >
@@ -555,7 +579,7 @@ export default function ReplyTree({
 
   return (
     <div className="space-y-2 min-w-0">
-      {/* Ordenação */}
+      {/* Ordenação + busca */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div
           className="flex items-center gap-1 rounded-full bg-muted/60 p-0.5"
@@ -581,9 +605,33 @@ export default function ReplyTree({
           ))}
         </div>
         <span className="text-[11px] text-muted-foreground">
-          {replies.length} comentário{replies.length === 1 ? '' : 's'}
+          {isFiltering
+            ? `${filteredReplies.length} de ${replies.length} comentário${replies.length === 1 ? '' : 's'}`
+            : `${replies.length} comentário${replies.length === 1 ? '' : 's'}`}
         </span>
       </div>
+
+      {/* Busca de comentários (filtra em memória, mantendo a árvore) */}
+      {replies.length > 0 && (
+        <div className="relative">
+          <Search
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none"
+            aria-hidden="true"
+          />
+          <Input
+            id={`${searchId}-search`}
+            type="search"
+            value={commentQuery}
+            onChange={(e) => {
+              setCommentQuery(e.target.value)
+              setVisibleRoots(ROOT_PAGE_SIZE)
+            }}
+            placeholder="Buscar nos comentários..."
+            className="h-8 pl-8 text-xs rounded-lg bg-background"
+            aria-label="Buscar nos comentários"
+          />
+        </div>
+      )}
 
       {/* Composer: novo comentário (raiz) ou resposta aninhada ao replyTarget */}
       <form
@@ -616,18 +664,25 @@ export default function ReplyTree({
             </button>
           </div>
         )}
-        <div className="flex items-end gap-2 mt-1">
+        <div className="relative flex items-end gap-2 mt-1">
+          <MentionAutocomplete
+            value={composerDraft}
+            cursorPos={composerCursor}
+            users={mentionUsers}
+            onPick={pickMention}
+            onClose={() => setComposerCursor(0)}
+          />
           <Textarea
             id={`${composerId}-input`}
             value={composerDraft}
-            onChange={(e) => setComposerDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                void submitComposer()
-              }
-            }}
-            placeholder={replyTarget ? 'Escreva sua resposta...' : 'Escreva um comentário...'}
+            onChange={handleComposerChange}
+            onSelect={handleComposerSelect}
+            onKeyDown={handleComposerKeyDown}
+            placeholder={
+              replyTarget
+                ? 'Escreva sua resposta... (@ para mencionar)'
+                : 'Escreva um comentário... (@ para mencionar)'
+            }
             rows={2}
             className="min-h-[2.5rem] text-xs sm:text-sm resize-none"
           />
@@ -662,6 +717,10 @@ export default function ReplyTree({
         </div>
       ) : replies.length === 0 ? (
         <p className="text-xs text-muted-foreground py-2">{emptyLabel}</p>
+      ) : shownRoots.length === 0 && isFiltering ? (
+        <p className="text-xs text-muted-foreground py-2">
+          Nenhum comentário encontrado para “{commentQuery.trim()}”.
+        </p>
       ) : (
         <>
           <ul className="space-y-1 min-w-0">{shownRoots.map((r) => renderReply(r, 0))}</ul>
@@ -678,6 +737,39 @@ export default function ReplyTree({
           )}
         </>
       )}
+
+      {/* Moderação admin: confirmação antes de excluir comentário de outro usuário */}
+      <AlertDialog
+        open={!!moderationTarget}
+        onOpenChange={(open) => {
+          if (!open) setModerationTarget(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir este comentário?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {moderationTarget?.expand?.user?.name
+                ? `Comentário de ${moderationTarget.expand.user.name}`
+                : 'Comentário'}{' '}
+              será removido junto com as respostas aninhadas. Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const target = moderationTarget
+                setModerationTarget(null)
+                if (target) onDeleteReply(target)
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
