@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Award,
@@ -23,6 +23,8 @@ import type { CourseCertificate } from '@/services/course-certificates'
 import type { CtLabsCourse } from '@/services/ctlabs-courses'
 import type { CourseProgress } from '@/services/course-progress'
 import { ProgressDetailItems } from '@/components/courses/ProgressDetailItems'
+import { UpcomingActivities, type UpcomingActivity } from '@/components/courses/UpcomingActivities'
+import { listUpcomingDeadlines } from '@/services/course-deadlines'
 
 /**
  * DASHBOARD DO ALUNO (/app/meus-cursos): matrículas da coleção
@@ -38,6 +40,9 @@ export default function MyCoursesPage() {
   const [activeCert, setActiveCert] = useState<CourseCertificate | null>(null)
   /** Id do curso com o detalhe por aula expandido (null = todos recolhidos). */
   const [expanded, setExpanded] = useState<string | null>(null)
+  /** Prazos futuros (course_deadlines) para "Próximas atividades". */
+  const [activities, setActivities] = useState<UpcomingActivity[]>([])
+  const [activitiesLoading, setActivitiesLoading] = useState(true)
 
   useEffect(() => {
     let alive = true
@@ -99,6 +104,39 @@ export default function MyCoursesPage() {
     }
   }, [isAuthenticated, user])
 
+  const loadActivities = useCallback(async () => {
+    if (!isAuthenticated || !user) return
+    setActivitiesLoading(true)
+    try {
+      const deadlines = await listUpcomingDeadlines()
+      const mapped: UpcomingActivity[] = deadlines.map((d) => ({
+        id: `${d.course}:${d.item_key}`,
+        courseTitle: d.expand?.course?.title || d.item_title,
+        courseSlug: d.expand?.course?.slug || '',
+        itemKey: d.item_key,
+        lessonTitle: d.item_title,
+        date: d.due_date,
+      }))
+      setActivities(mapped)
+    } catch {
+      setActivities([])
+    } finally {
+      setActivitiesLoading(false)
+    }
+  }, [isAuthenticated, user])
+
+  useEffect(() => {
+    let alive = true
+    if (!isAuthenticated || !user) {
+      setActivitiesLoading(false)
+      return
+    }
+    void loadActivities()
+    return () => {
+      alive = false
+    }
+  }, [isAuthenticated, user, loadActivities])
+
   if (!isAuthenticated || !user) {
     return (
       <div className="pb-12 animate-fade-in text-foreground">
@@ -148,6 +186,9 @@ export default function MyCoursesPage() {
           <p className="text-xs text-muted-foreground">Certificados</p>
         </Card>
       </div>
+
+      {/* Próximas atividades (prazos planejados pelo aluno, com ação de calendário) */}
+      <UpcomingActivities activities={activities} loading={activitiesLoading} />
 
       {/* Certificados conquistados */}
       {!loading && certificates.length > 0 && (
@@ -278,6 +319,13 @@ export default function MyCoursesPage() {
                     <div className="mt-3 border-t pt-3">
                       <ProgressDetailItems
                         items={r.course?.items || []}
+                        calendar={{
+                          courseId: r.courseId,
+                          courseTitle: r.course?.title || '',
+                          onCreated: () => {
+                            void loadActivities()
+                          },
+                        }}
                         data={{
                           percent: r.progress.percent,
                           completedItems: r.progress.completed_items || [],

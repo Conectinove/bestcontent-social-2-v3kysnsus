@@ -225,6 +225,7 @@ export default function CourseDetailPage() {
       {/* Progresso do aluno (checkbox de aulas + barra de %) — persistido no banco */}
       <CourseProgressSection
         courseId={course.id}
+        courseTitle={course.title}
         courseItems={course.items || []}
         onPercentChange={(percent) => {
           // Chegou a 100%: garante o certificado e recarrega o estado

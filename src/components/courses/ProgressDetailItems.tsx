@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
 import { CalendarCheck, CircleDashed, GraduationCap, Loader2 } from 'lucide-react'
 import { Progress } from '@/components/ui/progress'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
+import { LessonCalendarAction } from '@/components/courses/LessonCalendarAction'
 
 /**
  * ProgressoDetalheItens — detalhamento por aula/item de um progresso de aluno:
@@ -38,11 +38,14 @@ export function ProgressDetailItems({
   items,
   data,
   className,
+  calendar,
 }: {
   /** Itens/aulas do curso [{key,title}] — do campo json items de ctlabs_courses. */
   items: { key: string; title: string }[]
   data: ProgressDetailData | null
   className?: string
+  /** Quando informado (aluno logado), renderiza a ação "Adicionar ao Google Calendar" por aula. */
+  calendar?: { courseId: string; courseTitle: string; onCreated?: () => void }
 }) {
   const total = items.length
   const completedSet = new Set(data?.completedItems || [])
@@ -134,6 +137,17 @@ export function ProgressDetailItems({
                   )}
                 </p>
               </div>
+              {calendar && (
+                <div className="shrink-0">
+                  <LessonCalendarAction
+                    courseId={calendar.courseId}
+                    courseTitle={calendar.courseTitle}
+                    itemKey={item.key}
+                    itemTitle={item.title}
+                    onCreated={calendar.onCreated}
+                  />
+                </div>
+              )}
             </li>
           )
         })}

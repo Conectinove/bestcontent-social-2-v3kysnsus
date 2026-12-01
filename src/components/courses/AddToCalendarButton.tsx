@@ -24,7 +24,8 @@ export function AddToCalendarButton({
   description?: string
   defaultDate?: Date
   className?: string
-  onCreated?: () => void
+  /** Chamado após criar o evento, com a data escolhida (yyyy-mm-dd). */
+  onCreated?: (dateIso: string) => void
 }) {
   const { toast } = useToast()
   const [open, setOpen] = useState(false)
@@ -37,7 +38,7 @@ export function AddToCalendarButton({
     try {
       await createCalendarEvent({ summary, description, date: localeDateToIso(date) })
       toast({ title: 'Evento criado', description: `“${summary}” foi adicionado à sua agenda.` })
-      onCreated?.()
+      onCreated?.(localeDateToIso(date))
       setOpen(false)
     } catch (err) {
       toast({

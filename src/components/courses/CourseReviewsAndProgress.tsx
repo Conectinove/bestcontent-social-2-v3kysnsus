@@ -20,6 +20,7 @@ import {
 } from '@/services/course-progress'
 import type { CourseItem } from '@/services/ctlabs-courses'
 import { CourseLessonComments } from '@/components/courses/CourseLessonComments'
+import { LessonCalendarAction } from '@/components/courses/LessonCalendarAction'
 import { useAuth } from '@/context/AuthContext'
 
 const RATING_LABELS = ['Péssimo', 'Ruim', 'Razoável', 'Bom', 'Excelente'] as const
@@ -228,10 +229,12 @@ export function CourseReviewsSection({
  */
 export function CourseProgressSection({
   courseId,
+  courseTitle,
   courseItems,
   onPercentChange,
 }: {
   courseId: string
+  courseTitle: string
   courseItems: CourseItem[]
   onPercentChange?: (percent: number) => void
 }) {
@@ -338,6 +341,14 @@ export function CourseProgressSection({
                   itemId={item.key}
                   lessonTitle={item.title}
                 />
+                <div className="mt-2">
+                  <LessonCalendarAction
+                    courseId={courseId}
+                    courseTitle={courseTitle}
+                    itemKey={item.key}
+                    itemTitle={item.title}
+                  />
+                </div>
               </li>
             )
           })}
