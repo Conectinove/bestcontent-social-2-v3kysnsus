@@ -196,6 +196,68 @@ export async function toggleTopicLike(
   }
 }
 
+/**
+ * Curtida de COMENTÁRIO (community_reply_likes) — 1 por usuário por resposta,
+ * com contagem persistente em replies.likes_count. Retorna o registro atualizado
+ * para atualizar a árvore (ReplyTree) sem refetch.
+ */
+export async function toggleReplyLike(
+  replyId: string,
+  currentLikes: number,
+): Promise<{ liked: boolean; newLikes: number }> {
+  const currentUserId = pb.authStore.record?.id
+  if (!currentUserId) throw new Error('Usuário não autenticado')
+
+  try {
+    const existing = await pb
+      .collection('community_reply_likes')
+      .getFirstListItem(`user = "${currentUserId}" && reply = "${replyId}"`)
+    if (existing) {
+      await pb.collection('community_reply_likes').delete(existing.id)
+      const newLikes = Math.max(0, (currentLikes || 0) - 1)
+      const updated = await pb
+        .collection('community_replies')
+        .update<CommunityReply>(replyId, { likes_count: newLikes }, { expand: 'user' })
+      return { liked: false, newLikes: updated.likes_count ?? newLikes }
+    }
+  } catch {
+    // Registro não encontrado -> seguir para curtir
+  }
+
+  try {
+    await pb.collection('community_reply_likes').create({
+      user: currentUserId,
+      reply: replyId,
+    })
+    const newLikes = (currentLikes || 0) + 1
+    const updated = await pb
+      .collection('community_replies')
+      .update<CommunityReply>(replyId, { likes_count: newLikes }, { expand: 'user' })
+    return { liked: true, newLikes: updated.likes_count ?? newLikes }
+  } catch {
+    // Conflito (índice único) -> re-busca o estado real do comentário
+    const rec = await pb
+      .collection('community_replies')
+      .getOne<CommunityReply>(replyId, { expand: 'user' })
+    return { liked: true, newLikes: rec.likes_count ?? (currentLikes || 0) + 1 }
+  }
+}
+
+/** IDs dos comentários curtidos pelo usuário atual (para estado inicial da árvore). */
+export async function getUserLikedReplyIds(): Promise<string[]> {
+  const currentUserId = pb.authStore.record?.id
+  if (!currentUserId) return []
+  try {
+    const likes = await pb.collection('community_reply_likes').getFullList<{ reply: string }>({
+      filter: `user = "${currentUserId}"`,
+      fields: 'reply',
+    })
+    return likes.map((l) => l.reply)
+  } catch {
+    return []
+  }
+}
+
 export async function getCommunityTopic(id: string): Promise<CommunityTopic | null> {
   try {
     const topic = await pb.collection('community_topics').getOne<CommunityTopic>(id, {
@@ -388,6 +450,7 @@ export async function createReply(
   content: string,
   imageUrl?: string | null,
   scheduledAt?: string | null,
+  parentReplyId?: string | null,
 ): Promise<CommunityReply> {
   const currentUserId = pb.authStore.record?.id
   if (!currentUserId) throw new Error('Usuário não autenticado')
@@ -396,6 +459,11 @@ export async function createReply(
     user: currentUserId,
     topic: topicId,
     content,
+  }
+  // Thread: resposta a outro comentário (parent_reply; reply_path é montado
+  // server-side no hook community_replies_thread.js).
+  if (parentReplyId) {
+    payload.parent_reply = parentReplyId
   }
   if (imageUrl) {
     payload.image_url = imageUrl

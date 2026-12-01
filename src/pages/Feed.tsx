@@ -100,8 +100,13 @@ import { WhatToPostTodayModal } from '@/components/analytics/WhatToPostTodayModa
 import { Checkbox } from '@/components/ui/checkbox'
 import { EditorAdvancedMediaDialog } from '@/components/editor/EditorAdvancedMediaDialog'
 import { CommunityTopicImage } from '@/components/community/CommunityTopicImage'
-import { updateTopicImage } from '@/services/community'
+import {
+  updateTopicImage,
+  deleteReply as deleteCommunityReply,
+  updateReply,
+} from '@/services/community'
 import { normalizeDiscoverText } from '@/components/discover/discover-types'
+import ReplyTree, { type ReplySortMode } from '@/components/feed/ReplyTree'
 
 // Community creators carousel data
 interface CommunityCreator {
@@ -292,12 +297,17 @@ export default function Feed() {
   const [composerAdvOpen, setComposerAdvOpen] = useState(false)
   const [isPublishing, setIsPublishing] = useState(false)
 
-  // Quick Comment per post
+  // Quick Comment per post (thread de respostas via ReplyTree)
   const [openCommentsTopicId, setOpenCommentsTopicId] = useState<string | null>(null)
   const [topicRepliesMap, setTopicRepliesMap] = useState<Record<string, CommunityReply[]>>({})
   const [loadingReplies, setLoadingReplies] = useState(false)
-  const [replyInput, setReplyInput] = useState('')
   const [isSubmittingReply, setIsSubmittingReply] = useState(false)
+  const [replyTarget, setReplyTarget] = useState<CommunityReply | null>(null)
+  const [replySortMode, setReplySortMode] = useState<ReplySortMode>('recentes')
+  const [deletingReplyId, setDeletingReplyId] = useState<string | null>(null)
+  const [editingReplyId, setEditingReplyId] = useState<string | null>(null)
+  const [replyMediaTarget, setReplyMediaTarget] = useState<CommunityReply | null>(null)
+  const [replyMediaOpen, setReplyMediaOpen] = useState(false)
 
   // Admin (moderação real via users.role, com fallback no e-mail herdado do MVP)
   const isAdmin = user?.role === 'admin' || user?.email === 'midiaviva@bestcontent.ai'
@@ -410,7 +420,6 @@ export default function Feed() {
       setLoadingReplies(false)
     }
   }
-
   const toggleCommentsSection = (topicId: string) => {
     if (openCommentsTopicId === topicId) {
       setOpenCommentsTopicId(null)
@@ -707,9 +716,13 @@ export default function Feed() {
     }
   }
 
-  // Handle Add Reply
-  const handleSendReply = async (topicId: string) => {
-    const text = replyInput.trim()
+  // Handle Add Reply (raiz ou aninhada sob uma resposta via ReplyTree)
+  const handleSendReply = async (
+    topicId: string,
+    content: string,
+    target: CommunityReply | null,
+  ) => {
+    const text = (content || '').trim()
     if (!text || isSubmittingReply) return
     setIsSubmittingReply(true)
 
@@ -719,6 +732,8 @@ export default function Feed() {
       topic: topicId,
       user: user?.id || 'me',
       content: text,
+      parent_reply: target?.id || undefined,
+      reply_path: target ? `${target.reply_path || ''}${target.id}.` : undefined,
       created: new Date().toISOString(),
       updated: new Date().toISOString(),
       expand: {
@@ -739,16 +754,17 @@ export default function Feed() {
     setTopics((prev) =>
       prev.map((t) => (t.id === topicId ? { ...t, replies_count: (t.replies_count || 0) + 1 } : t)),
     )
-    setReplyInput('')
-
     try {
-      const created = await createReply(topicId, text)
-      toast({ title: 'Comentário enviado com sucesso! 💬' })
+      const created = await createReply(topicId, text, undefined, undefined, target?.id)
+      toast({
+        title: target ? 'Resposta enviada com sucesso! 💬' : 'Comentário enviado com sucesso! 💬',
+      })
       // Replace optimistic reply with real created
       setTopicRepliesMap((prev) => ({
         ...prev,
         [topicId]: (prev[topicId] || []).map((r) => (r.id === tempReply.id ? created : r)),
       }))
+      if (!target) setReplyTarget(null)
     } catch (err: any) {
       // Revert optimistic addition
       setTopicRepliesMap((prev) => ({
@@ -767,6 +783,82 @@ export default function Feed() {
       })
     } finally {
       setIsSubmittingReply(false)
+    }
+  }
+
+  // Excluir resposta (própria ou admin) — remove da árvore
+  const handleDeleteReply = async (reply: CommunityReply) => {
+    if (deletingReplyId) return
+    setDeletingReplyId(reply.id)
+    const topicId = reply.topic
+    try {
+      await deleteCommunityReply(reply.id)
+      setTopicRepliesMap((prev) => {
+        const list = prev[topicId] || []
+        // Remove o comentário e toda a sua sub-árvore de respostas.
+        const toRemove = new Set<string>()
+        const collect = (id: string) => {
+          toRemove.add(id)
+          for (const k of list.filter((r) => r.parent_reply === id)) collect(k.id)
+        }
+        collect(reply.id)
+        const kept = list.filter((r) => !toRemove.has(r.id))
+        return { ...prev, [topicId]: kept }
+      })
+      setTopics((prev) =>
+        prev.map((t) =>
+          t.id === topicId ? { ...t, replies_count: Math.max(0, (t.replies_count || 1) - 1) } : t,
+        ),
+      )
+      toast({ title: 'Comentário excluído 🗑️' })
+    } catch (err: any) {
+      toast({
+        title: 'Não foi possível excluir o comentário',
+        description: err?.message || 'Verifique suas permissões.',
+        variant: 'destructive',
+      })
+    } finally {
+      setDeletingReplyId(null)
+    }
+  }
+
+  // Salvar edição do comentário (conteúdo)
+  const handleSaveEditedReply = async (reply: CommunityReply, content: string) => {
+    if (!content.trim()) return
+    try {
+      const updated = await updateReply(reply.id, content.trim())
+      setTopicRepliesMap((prev) => ({
+        ...prev,
+        [reply.topic]: (prev[reply.topic] || []).map((r) => (r.id === reply.id ? updated : r)),
+      }))
+      toast({ title: 'Comentário atualizado ✏️' })
+      setEditingReplyId(null)
+    } catch (err: any) {
+      toast({
+        title: 'Não foi possível salvar a edição',
+        description: err?.message || 'Tente novamente.',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  // Salvar mídia do comentário (EditorAdvancedMediaDialog)
+  const handleSaveReplyMedia = async (reply: CommunityReply, imageUrl: string) => {
+    try {
+      const updated = await updateReply(reply.id, reply.content, imageUrl)
+      setTopicRepliesMap((prev) => ({
+        ...prev,
+        [reply.topic]: (prev[reply.topic] || []).map((r) => (r.id === reply.id ? updated : r)),
+      }))
+      toast({ title: 'Mídia atualizada no comentário 🖼️' })
+      setReplyMediaOpen(false)
+      setReplyMediaTarget(null)
+    } catch (err: any) {
+      toast({
+        title: 'Não foi possível salvar a mídia',
+        description: err?.message || 'Tente novamente.',
+        variant: 'destructive',
+      })
     }
   }
 
@@ -2072,108 +2164,29 @@ export default function Feed() {
                           THREADED COMMENTS: Perfeito alinhamento visual
                           ======================================================= */}
                       {isCommentsOpen && (
-                        <div className="pt-3 border-t border-border/60 space-y-3 animate-in fade-in duration-150">
-                          {/* Replies List */}
-                          <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1 scrollbar-thin">
-                            {loadingReplies ? (
-                              <div className="py-4 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
-                                <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />{' '}
-                                Carregando respostas...
-                              </div>
-                            ) : topicReplies.length === 0 ? (
-                              <div className="text-center py-4 px-2 rounded-xl bg-muted/30 border border-dashed border-border/70">
-                                <MessageSquare className="w-6 h-6 text-muted-foreground/60 mx-auto mb-1" />
-                                <p className="text-xs font-semibold text-foreground">
-                                  Nenhum comentário ainda
-                                </p>
-                                <p className="text-[11px] text-muted-foreground">
-                                  Seja o primeiro a deixar uma resposta construtiva para a
-                                  comunidade!
-                                </p>
-                              </div>
-                            ) : (
-                              topicReplies.map((reply) => {
-                                const replyAuthorName =
-                                  reply.expand?.user?.name || 'Membro da Comunidade'
-                                const replyAvatar = reply.expand?.user?.avatar
-                                const replyInitials = replyAuthorName.slice(0, 2).toUpperCase()
-
-                                return (
-                                  <div
-                                    key={reply.id}
-                                    className="p-3 rounded-xl bg-muted/40 hover:bg-muted/60 transition-colors border border-border/60 text-xs space-y-1.5"
-                                  >
-                                    {/* Aligned author header */}
-                                    <div className="flex items-center justify-between gap-2">
-                                      <div className="flex items-center gap-2 min-w-0">
-                                        <div className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-[10px] shrink-0 border border-border overflow-hidden">
-                                          {replyAvatar && !replyAvatar.includes('seed=') ? (
-                                            <img
-                                              src={replyAvatar}
-                                              alt={replyAuthorName}
-                                              className="w-full h-full object-cover"
-                                            />
-                                          ) : (
-                                            <span>{replyInitials}</span>
-                                          )}
-                                        </div>
-                                        <span className="font-bold text-foreground text-xs truncate">
-                                          {replyAuthorName}
-                                        </span>
-                                      </div>
-                                      <span className="text-[10px] font-medium text-muted-foreground shrink-0">
-                                        {new Date(reply.created).toLocaleDateString('pt-BR', {
-                                          day: '2-digit',
-                                          month: 'short',
-                                          hour: '2-digit',
-                                          minute: '2-digit',
-                                        })}
-                                      </span>
-                                    </div>
-
-                                    {/* Comment Content indented aligned with avatar text */}
-                                    <p className="text-muted-foreground/90 leading-relaxed whitespace-pre-wrap pl-8">
-                                      {reply.content}
-                                    </p>
-                                  </div>
-                                )
-                              })
-                            )}
-                          </div>
-
-                          {/* Quick reply composer */}
-                          <div className="flex items-center gap-2 pt-1">
-                            <div className="w-7 h-7 rounded-full bg-primary/15 text-primary flex items-center justify-center font-bold text-[10px] shrink-0 border border-primary/20">
-                              {user?.name?.slice(0, 2).toUpperCase() || 'VC'}
-                            </div>
-                            <Input
-                              placeholder="Escreva uma resposta construtiva (Pressione Enter para enviar)..."
-                              value={replyInput}
-                              onChange={(e) => setReplyInput(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' && !e.shiftKey) {
-                                  e.preventDefault()
-                                  handleSendReply(topic.id)
-                                }
-                              }}
-                              className="text-xs h-9 rounded-xl bg-background border-border flex-1"
-                            />
-                            <Button
-                              type="button"
-                              disabled={isSubmittingReply || !replyInput.trim()}
-                              onClick={() => handleSendReply(topic.id)}
-                              className="h-9 px-3.5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shrink-0 gap-1"
-                            >
-                              {isSubmittingReply ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              ) : (
-                                <>
-                                  <Send className="w-3.5 h-3.5" />
-                                  <span className="hidden sm:inline">Enviar</span>
-                                </>
-                              )}
-                            </Button>
-                          </div>
+                        <div className="pt-3 border-t border-border/60 animate-in fade-in duration-150">
+                          <ReplyTree
+                            replies={topicReplies}
+                            currentUserId={user?.id}
+                            isAdmin={isAdmin}
+                            sortMode={replySortMode}
+                            onSortModeChange={setReplySortMode}
+                            onReplyTo={setReplyTarget}
+                            replyTarget={replyTarget}
+                            onSubmitReply={(content, target) =>
+                              handleSendReply(topic.id, content, target)
+                            }
+                            submittingReply={isSubmittingReply}
+                            onDeleteReply={handleDeleteReply}
+                            deletingReplyId={deletingReplyId}
+                            onEditReply={setEditingReplyId}
+                            editingReplyId={editingReplyId}
+                            onImageReply={(r) => {
+                              setReplyMediaTarget(r)
+                              setReplyMediaOpen(true)
+                            }}
+                            loading={loadingReplies}
+                          />
                         </div>
                       )}
                     </CardContent>
@@ -3009,6 +3022,20 @@ export default function Feed() {
         mediaUrl={composerImage}
         title="Imagem do post"
         onSave={(url) => setComposerImage(url)}
+      />
+
+      {/* Edição Avançada da mídia de um comentário (ReplyTree) */}
+      <EditorAdvancedMediaDialog
+        open={replyMediaOpen}
+        onOpenChange={(o) => {
+          setReplyMediaOpen(o)
+          if (!o) setReplyMediaTarget(null)
+        }}
+        mediaUrl={replyMediaTarget?.image_url}
+        title="Imagem do comentário"
+        onSave={(url) => {
+          if (replyMediaTarget) handleSaveReplyMedia(replyMediaTarget, url)
+        }}
       />
     </div>
   )

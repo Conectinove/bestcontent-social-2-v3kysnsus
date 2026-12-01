@@ -45,6 +45,12 @@ export interface CommunityReply {
   image_url?: string
   /** Agendamento: comentário só aparece na notícia a partir daí (ou vazio). */
   scheduled_at?: string
+  /** Resposta a outro comentário (thread): vazio = comentário raiz. */
+  parent_reply?: string
+  /** Caminho de parents ('idPai.' ou 'idAvô.idPai.') — vazio na raiz. */
+  reply_path?: string
+  /** Curtidas do comentário (community_reply_likes). */
+  likes_count?: number
   created: string
   updated: string
   expand?: {
