@@ -665,6 +665,15 @@ routerAdd(
       if (statusFilter && statusFilter !== 'all') {
         filter += ' && status = "' + statusFilter.replace(/[^a-z_]/g, '') + '"'
       }
+      // Filtro por período (data de criação): ?from=YYYY-MM-DD&to=YYYY-MM-DD
+      const fromDate = String(q.from || '').trim()
+      const toDate = String(q.to || '').trim()
+      if (/^\d{4}-\d{2}-\d{2}$/.test(fromDate)) {
+        filter += ' && created >= "' + fromDate + ' 00:00:00"'
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(toDate)) {
+        filter += ' && created <= "' + toDate + ' 23:59:59"'
+      }
 
       const records = e.app.findRecordsByFilter(
         'payments',
@@ -968,6 +977,7 @@ routerAdd(
 /**
  * GET /backend/v1/asaas/admin-summary — dashboard consolidado (SÓ admin). * Totais globais (receita, por status, por plano), usuários pagantes e lista
  * dos últimos pagamentos. `?status=` filtra apenas a lista, não os totais.
+ * `?from=YYYY-MM-DD&to=YYYY-MM-DD` filtra também a lista por período.
  */
 routerAdd(
   'POST',
@@ -1133,10 +1143,20 @@ routerAdd(
         }
       }
 
-      // Lista paginada (com filtro opcional de status)
+      // Lista paginada (com filtro opcional de status e período)
       let listFilter = ''
+      const fromDate = String(q.from || '').trim()
+      const toDate = String(q.to || '').trim()
+      if (/^\d{4}-\d{2}-\d{2}$/.test(fromDate)) {
+        listFilter += 'created >= "' + fromDate + ' 00:00:00"'
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(toDate)) {
+        if (listFilter) listFilter += ' && '
+        listFilter += 'created <= "' + toDate + ' 23:59:59"'
+      }
       if (statusFilter && statusFilter !== 'all') {
-        listFilter = 'status = "' + statusFilter.replace(/[^a-z_]/g, '') + '"'
+        if (listFilter) listFilter += ' && '
+        listFilter = listFilter + 'status = "' + statusFilter.replace(/[^a-z_]/g, '') + '"'
       }
       const records = e.app.findRecordsByFilter('payments', listFilter, '-created', perPage, 0)
 
@@ -1208,6 +1228,139 @@ routerAdd(
     } catch (err) {
       console.log('[Asaas AdminSummary] Erro:', err)
       return e.json(500, { error: 'Falha ao consolidar pagamentos' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+/**
+ * GET /backend/v1/asaas/admin-analytics — analytics de pagamentos (SÓ admin).
+ * Agregações sobre a coleção payments (máx. 5000 registros, findRecordsByFilter):
+ * - receita por mês (últimos 12 meses, pagos/confirmados)
+ * - distribuição por status no período
+ * - ticket médio, taxa de falha e comparativo com o período anterior
+ * Query: ?months=12
+ */
+routerAdd(
+  'GET',
+  '/backend/v1/asaas/admin-analytics',
+  (e) => {
+    const authRecord = e.auth
+    if (!authRecord) {
+      return e.json(401, { error: 'Não autorizado' })
+    }
+
+    const isAdmin =
+      authRecord.getString('role') === 'admin' ||
+      String(authRecord.getString('email') || '') === 'midiaviva@bestcontent.ai'
+    if (!isAdmin) {
+      return e.json(403, { error: 'Acesso restrito a administradores' })
+    }
+
+    try {
+      const q = e.requestInfo().query || {}
+      const months = Math.min(24, Math.max(3, parseInt(String(q.months || '12'), 10) || 12))
+
+      const all = e.app.findRecordsByFilter('payments', '', '-created', 5000, 0)
+
+      // Chaves dos últimos N meses + janela anterior (comparativo)
+      const now = new Date()
+      const monthKeys = []
+      for (let i = months - 1; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+        monthKeys.push(d.toISOString().slice(0, 7))
+      }
+      const currentStart = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1)
+      const prevStart = new Date(currentStart)
+      prevStart.setMonth(prevStart.getMonth() - months)
+
+      const monthlyRevenue = {}
+      const monthlyCounts = {}
+      for (let i = 0; i < monthKeys.length; i++) {
+        monthlyRevenue[monthKeys[i]] = 0
+        monthlyCounts[monthKeys[i]] = 0
+      }
+
+      let curRevenue = 0
+      let curCount = 0
+      let prevRevenue = 0
+      let prevCount = 0
+      let paidTotal = 0
+      let failedTotal = 0
+      let overallTotal = 0
+      let curFailures = 0
+      let prevFailures = 0
+      const byStatus = {}
+
+      for (let i = 0; i < all.length; i++) {
+        const r = all[i]
+        const created = r.getString('created') || ''
+        const period = created.slice(0, 7)
+        const amount = r.getFloat('amount') || 0
+        const st = r.getString('status')
+        const isPaid = st === 'paid' || st === 'confirmed'
+        overallTotal++
+        byStatus[st] = (byStatus[st] || 0) + 1
+
+        if (isPaid) {
+          paidTotal++
+          if (monthlyRevenue[period] !== undefined) {
+            monthlyRevenue[period] = (monthlyRevenue[period] || 0) + amount
+            monthlyCounts[period] = (monthlyCounts[period] || 0) + 1
+          }
+          if (created >= currentStart.toISOString().slice(0, 10)) {
+            curRevenue += amount
+            curCount++
+          } else if (created >= prevStart.toISOString().slice(0, 10)) {
+            prevRevenue += amount
+            prevCount++
+          }
+        } else if (st === 'failed' || st === 'overdue') {
+          failedTotal++
+          if (created >= currentStart.toISOString().slice(0, 10)) {
+            curFailures++
+          }
+          if (
+            created >= prevStart.toISOString().slice(0, 10) &&
+            created < currentStart.toISOString().slice(0, 10)
+          ) {
+            prevFailures++
+          }
+        }
+      }
+
+      // Taxa de falha por janela: falhas / (pagos + falhas)
+      const curDenom = curCount + curFailures
+      const prevDenom = prevCount + prevFailures
+      const failureRate = curDenom > 0 ? Math.round((curFailures / curDenom) * 1000) / 10 : 0
+      const prevFailureRate = prevDenom > 0 ? Math.round((prevFailures / prevDenom) * 1000) / 10 : 0
+      const avgTicket = curCount > 0 ? Math.round((curRevenue / curCount) * 100) / 100 : 0
+      const prevAvgTicket = prevCount > 0 ? Math.round((prevRevenue / prevCount) * 100) / 100 : 0
+
+      return e.json(200, {
+        months: months,
+        monthlyRevenue: monthKeys.map((k) => ({
+          month: k,
+          revenue: Math.round((monthlyRevenue[k] || 0) * 100) / 100,
+          count: monthlyCounts[k] || 0,
+        })),
+        byStatus: byStatus,
+        current: {
+          revenue: Math.round(curRevenue * 100) / 100,
+          paidCount: curCount,
+          avgTicket: avgTicket,
+          failureRate: failureRate,
+        },
+        previous: {
+          revenue: Math.round(prevRevenue * 100) / 100,
+          paidCount: prevCount,
+          avgTicket: prevAvgTicket,
+          failureRate: prevFailureRate,
+        },
+      })
+    } catch (err) {
+      console.log('[Asaas AdminAnalytics] Erro:', err)
+      return e.json(500, { error: 'Falha ao calcular analytics' })
     }
   },
   $apis.requireAuth(),
