@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T22:03:33.799Z",
+  "generatedAt": "2026-12-09T22:15:26.135Z",
   "collections": [
     {
       "name": "users",
@@ -208,6 +208,12 @@
         {
           "name": "org_permissions",
           "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "subscription_cancelled",
+          "type": "bool",
           "required": false,
           "system": false
         }

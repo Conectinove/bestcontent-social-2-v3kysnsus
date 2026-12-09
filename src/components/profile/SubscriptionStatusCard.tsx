@@ -1,11 +1,26 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarClock, CreditCard, Sparkles } from 'lucide-react'
+import { CalendarClock, CreditCard, Loader2, Sparkles, XCircle } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { getSubscription, type BillingSubscription } from '@/services/payments'
+import { useToast } from '@/hooks/use-toast'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import {
+  cancelMySubscription,
+  getSubscription,
+  type BillingSubscription,
+} from '@/services/payments'
 
 /**
  * Card de status da assinatura exibida na página Meu Perfil (/app/meu-perfil).
@@ -35,6 +50,9 @@ function formatDate(iso: string): string {
 export default function SubscriptionStatusCard() {
   const [sub, setSub] = useState<BillingSubscription | null>(null)
   const [loading, setLoading] = useState(true)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
+  const { toast } = useToast()
 
   useEffect(() => {
     let alive = true
@@ -53,6 +71,28 @@ export default function SubscriptionStatusCard() {
     }
   }, [])
 
+  // Cancela a assinatura via Asaas; só atualiza o card se a API confirmar.
+  const handleCancel = async () => {
+    setCancelling(true)
+    try {
+      const updated = await cancelMySubscription()
+      setSub(updated)
+      setConfirmOpen(false)
+      toast({
+        title: 'Assinatura cancelada',
+        description: 'A renovação automática foi desativada na Asaas.',
+      })
+    } catch (err: any) {
+      toast({
+        title: 'Não foi possível cancelar',
+        description: err?.response?.error || err?.message || 'Erro inesperado. Tente novamente.',
+        variant: 'destructive',
+      })
+    } finally {
+      setCancelling(false)
+    }
+  }
+
   if (loading) {
     return <Skeleton className="h-28 w-full rounded-2xl" aria-hidden="true" />
   }
@@ -60,7 +100,14 @@ export default function SubscriptionStatusCard() {
   if (!sub) return null
 
   const planLabel = PLAN_LABELS[sub.plan?.toLowerCase()] || sub.planTitle || sub.plan || 'Grátis'
-  const statusBadge = sub.isActive ? (
+  const statusBadge = sub.cancelled ? (
+    <Badge
+      variant="outline"
+      className="text-[10px] font-bold uppercase text-amber-600 border-amber-500/40"
+    >
+      Cancelada
+    </Badge>
+  ) : sub.isActive ? (
     <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[10px] font-bold uppercase">
       Ativa
     </Badge>
@@ -137,7 +184,57 @@ export default function SubscriptionStatusCard() {
               </Link>
             </Button>
           )}
+          {sub.isActive && !sub.cancelled && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={cancelling}
+              className="rounded-xl text-xs gap-1.5 text-red-600 hover:text-red-700 hover:bg-red-500/10"
+              onClick={() => setConfirmOpen(true)}
+            >
+              <XCircle className="w-3.5 h-3.5" />
+              {cancelling ? 'Cancelando…' : 'Cancelar assinatura'}
+            </Button>
+          )}
         </div>
+        {sub.cancelled && (
+          <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1.5 mt-2">
+            <CalendarClock className="w-3.5 h-3.5" />
+            Renovação automática desativada na Asaas.
+          </p>
+        )}
+
+        {/* Confirmação obrigatória antes de cancelar (passa pela Asaas) */}
+        <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Cancelar assinatura?</AlertDialogTitle>
+              <AlertDialogDescription>
+                A renovação automática será desativada na Asaas e você perderá o acesso aos recursos
+                do plano no fim do período já pago. Essa ação não pode ser desfeita aqui.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={cancelling}>Manter assinatura</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={cancelling}
+                onClick={(e) => {
+                  e.preventDefault()
+                  handleCancel()
+                }}
+                className="bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600"
+              >
+                {cancelling ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Cancelando…
+                  </>
+                ) : (
+                  'Confirmar cancelamento'
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </Card>
   )

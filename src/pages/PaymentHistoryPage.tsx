@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Calendar, CreditCard, FileText, Loader2, Receipt, Wallet } from 'lucide-react'
+import { Calendar, CreditCard, Download, FileText, Loader2, Receipt, Wallet } from 'lucide-react'
 import pb from '@/lib/pocketbase/client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -14,12 +14,14 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
+  downloadPaymentsCsv,
   listMyPayments,
   PAYMENT_STATUS_LABELS,
   paymentStatusVariant,
   type PaymentItem,
   type PaymentStatus,
 } from '@/services/payments'
+import PaymentDetailsModal from '@/components/payments/PaymentDetailsModal'
 import { openPaymentInvoice } from '@/services/payments-invoice'
 
 /**
@@ -54,6 +56,8 @@ export default function PaymentHistoryPage() {
   const [payments, setPayments] = useState<PaymentItem[]>([])
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('all')
+  const [detailsPayment, setDetailsPayment] = useState<PaymentItem | null>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
 
   const load = async () => {
     setLoading(true)
@@ -110,6 +114,19 @@ export default function PaymentHistoryPage() {
             <Link to="/app/assinatura">
               <CreditCard className="w-3.5 h-3.5" /> Assinatura
             </Link>
+          </Button>
+          <Button
+            variant="outline"
+            className="rounded-xl text-xs gap-1.5"
+            disabled={visible.length === 0}
+            onClick={() =>
+              downloadPaymentsCsv(
+                visible,
+                `pagamentos-${new Date().toISOString().slice(0, 10)}.csv`,
+              )
+            }
+          >
+            <Download className="w-3.5 h-3.5" /> Exportar CSV
           </Button>
         </div>
       </div>
@@ -177,38 +194,53 @@ export default function PaymentHistoryPage() {
               {visible.map((p) => (
                 <li
                   key={p.id}
-                  className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 p-4 hover:bg-muted/30 transition-colors"
+                  className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4 hover:bg-muted/30 transition-colors"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    {p.type === 'credits' ? (
-                      <Wallet className="w-4 h-4" />
-                    ) : (
-                      <CreditCard className="w-4 h-4" />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-sm truncate">
-                      {p.itemTitle || (p.type === 'credits' ? 'Créditos' : 'Plano')}
-                    </p>
-                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                      <Calendar className="w-3 h-3" />
-                      {formatDate(p.paidAt || p.created)}
-                      {p.billingType && p.billingType !== 'UNDEFINED' && (
-                        <span className="text-[10px] uppercase">
-                          {' '}
-                          · {p.billingType.replace('_', ' ')}
-                        </span>
+                  {/* Linha clicável abre o modal de detalhes; a fatura fica num botão dedicado ao lado. */}
+                  <button
+                    type="button"
+                    className="flex flex-1 min-w-0 items-center gap-3 text-left rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    onClick={() => {
+                      setDetailsPayment(p)
+                      setDetailsOpen(true)
+                    }}
+                  >
+                    <span className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      {p.type === 'credits' ? (
+                        <Wallet className="w-4 h-4" />
+                      ) : (
+                        <CreditCard className="w-4 h-4" />
                       )}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 sm:gap-3 sm:shrink-0">
-                    <span className="font-bold text-sm tabular-nums">{formatBRL(p.amount)}</span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold text-sm truncate">
+                        {p.itemTitle || (p.type === 'credits' ? 'Créditos' : 'Plano')}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        <Calendar className="w-3 h-3 inline -mt-0.5" />
+                        {formatDate(p.paidAt || p.created)}
+                        {p.billingType && p.billingType !== 'UNDEFINED' && (
+                          <span className="text-[10px] uppercase">
+                            {' '}
+                            · {p.billingType.replace('_', ' ')}
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                    <span className="hidden sm:inline font-bold text-sm tabular-nums">
+                      {formatBRL(p.amount)}
+                    </span>
                     <Badge
                       variant={paymentStatusVariant(p.status as PaymentStatus)}
-                      className="text-[10px] font-bold uppercase px-2 py-0.5"
+                      className="text-[10px] font-bold uppercase px-2 py-0.5 shrink-0"
                     >
                       {PAYMENT_STATUS_LABELS[p.status as PaymentStatus] || p.status}
                     </Badge>
+                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className="sm:hidden font-bold text-xs tabular-nums">
+                      {formatBRL(p.amount)}
+                    </span>
                     <Button
                       size="sm"
                       variant="ghost"
@@ -232,6 +264,12 @@ export default function PaymentHistoryPage() {
           <Loader2 className="w-3 h-3 animate-spin" /> Carregando…
         </p>
       )}
+
+      <PaymentDetailsModal
+        payment={detailsPayment}
+        open={detailsOpen}
+        onOpenChange={setDetailsOpen}
+      />
     </div>
   )
 }

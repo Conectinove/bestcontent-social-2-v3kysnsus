@@ -3,6 +3,8 @@
  * - POST /backend/v1/asaas/create-payment (inicia cobrança Asaas ou fallback amigável caso ASAAS_API_KEY não esteja configurada)
  * - POST /backend/v1/asaas/webhook (recebe eventos PAYMENT_RECEIVED / PAYMENT_CONFIRMED do Asaas e credita plano ou créditos)
  * - GET /backend/v1/asaas/status (verifica se gateway está configurado)
+ * - POST /backend/v1/asaas/cancel-subscription (cancela a assinatura na Asaas e marca o usuário; exige login + dono)
+ * - GET /backend/v1/asaas/admin-users (busca de usuários por nome/e-mail, SOMENTE admin)
  */
 
 routerAdd('GET', '/backend/v1/asaas/status', (e) => {
@@ -592,12 +594,14 @@ routerAdd(
         console.log('[Asaas Subscription] Erro ao buscar último pagamento:', payErr)
       }
 
+      const cancelled = user.getBool('subscription_cancelled')
       return e.json(200, {
         plan: plan,
         planCycle: planCycle,
         planTitle: lastPaidItemTitle || plan,
         status: isActive ? 'active' : plan === 'free' ? 'free' : 'inactive',
         isActive: isActive,
+        cancelled: cancelled,
         renewsAt: renewsAt,
         lastPaidAt: lastPaidAt,
         lastAmount: lastAmount,
@@ -726,8 +730,243 @@ routerAdd(
 )
 
 /**
- * GET /backend/v1/asaas/admin-summary — dashboard consolidado (SÓ admin).
- * Totais globais (receita, por status, por plano), usuários pagantes e lista
+ * POST /backend/v1/asaas/cancel-subscription — cancela a assinatura do usuário
+ * logado. Fluxo: exige login; lê a assinatura do Asaas (GET /subscriptions,
+ * filtrando pelo externalReference/own id) para achar o id de assinatura do
+ * usuário; chama POST /subscriptions/{id} (cancelamento na Asaas) e SÓ DEPOIS
+ * de confirmar marca o status local. Sem ASAAS_API_KEY: erro claro (400) e
+ * NADA é marcado como cancelado. Sem assinatura ativa na Asaas: só desliga a
+ * renovação local (plano volta a ficar sem renovação automática).
+ */
+routerAdd(
+  'POST',
+  '/backend/v1/asaas/cancel-subscription',
+  (e) => {
+    const authRecord = e.auth
+    if (!authRecord) {
+      return e.json(401, { error: 'Não autorizado' })
+    }
+
+    try {
+      const usersCol = e.app.findCollectionByNameOrId('_pb_users_auth_')
+      const user = e.app.findRecordById(usersCol.id, authRecord.id)
+
+      // Checagem server-side: só o DONO da assinatura pode cancelá-la
+      const plan = user.getString('plan') || 'free'
+      if (plan === 'free') {
+        return e.json(400, {
+          error: 'Você não possui uma assinatura ativa para cancelar.',
+        })
+      }
+      const planCycle = user.getString('plan_cycle') || 'monthly'
+      const planTitle = plan
+      const customerId = String(user.getString('asaas_customer_id') || '')
+
+      const apiKey = ($os.getenv('ASAAS_API_KEY') || '').trim()
+      if (!apiKey) {
+        return e.json(400, {
+          error:
+            'Cancelamento indisponível: a chave ASAAS_API_KEY não está configurada nos segredos do Skip Cloud.',
+        })
+      }
+
+      const asaasEnv = ($os.getenv('ASAAS_ENV') || '').trim().toLowerCase()
+      const isLive =
+        asaasEnv === 'production' ||
+        asaasEnv === 'prd' ||
+        asaasEnv === 'live' ||
+        apiKey.startsWith('$aact_prod_')
+      const asaasBaseUrl = isLive ? 'https://api.asaas.com/v3' : 'https://sandbox.asaas.com/api/v3'
+
+      let asaasCancelled = false
+
+      if (!customerId) {
+        return e.json(400, {
+          error: 'Nenhuma assinatura Asaas vinculada a esta conta. Nada foi cancelado.',
+        })
+      }
+
+      // 1) Busca a assinatura ATIVA na Asaas pelo customer do usuário logado
+      let listRes = null
+      try {
+        listRes = $http.send({
+          url:
+            asaasBaseUrl +
+            '/subscriptions?customer=' +
+            encodeURIComponent(customerId) +
+            '&limit=10',
+          method: 'GET',
+          headers: { access_token: apiKey },
+          timeout: 20,
+        })
+      } catch (listErr) {
+        console.log('[Asaas Cancel] Falha na chamada GET subscriptions:', listErr)
+        return e.json(502, {
+          error: 'Falha na comunicação com o gateway Asaas. Status mantido.',
+        })
+      }
+      if (listRes.statusCode < 200 || listRes.statusCode >= 300) {
+        console.log('[Asaas Cancel] Asaas não listou assinaturas:', listRes.raw)
+        return e.json(502, {
+          error: 'A Asaas não retornou as assinaturas. Nada foi cancelado.',
+        })
+      }
+
+      // Escolhe a assinatura ativa/pendente mais recente do customer
+      let activeSub = null
+      try {
+        const parsed = JSON.parse(listRes.raw)
+        const items = (parsed && parsed.data) || []
+        const wanted = { ACTIVE: 1, PENDING: 2 }
+        for (let i = 0; i < items.length; i++) {
+          const s = items[i]
+          const st = String(s.status || '').toUpperCase()
+          if (wanted[st] && (!activeSub || st === 'ACTIVE')) {
+            activeSub = s
+            if (st === 'ACTIVE') break
+          }
+        }
+      } catch (parseErr) {
+        console.log('[Asaas Cancel] Resposta inválida da Asaas:', parseErr)
+        return e.json(502, {
+          error: 'Resposta inválida do gateway Asaas. Nada foi cancelado.',
+        })
+      }
+
+      if (activeSub && activeSub.id) {
+        // 2) Pede o cancelamento à Asaas (só para a assinatura do próprio user)
+        let cancelRes = null
+        try {
+          cancelRes = $http.send({
+            url: asaasBaseUrl + '/subscriptions/' + activeSub.id,
+            method: 'POST',
+            headers: {
+              access_token: apiKey,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({}),
+            timeout: 20,
+          })
+        } catch (cancelErr) {
+          console.log('[Asaas Cancel] Falha na chamada POST subscription:', cancelErr)
+          return e.json(502, {
+            error: 'Falha na comunicação com o gateway Asaas. Status mantido.',
+          })
+        }
+        if (cancelRes.statusCode < 200 || cancelRes.statusCode >= 300) {
+          console.log('[Asaas Cancel] Asaas recusou o cancelamento:', cancelRes.raw)
+          return e.json(502, {
+            error: 'A Asaas recusou o cancelamento. Assinatura mantida como está.',
+          })
+        }
+        asaasCancelled = true
+      } else {
+        // Não há assinatura remota ativa: sem o que cancelar na Asaas
+        return e.json(400, {
+          error: 'Nenhuma assinatura ativa encontrada na Asaas para esta conta.',
+        })
+      }
+
+      // 3) A Asaas confirmou: marca o cancelamento localmente
+      user.set('subscription_cancelled', true)
+      e.app.save(user)
+
+      console.log(
+        '[Asaas Cancel] Assinatura cancelada para o usuário',
+        user.id,
+        '(asaasCancelled=' + asaasCancelled + ')',
+      )
+      return e.json(200, {
+        subscription: {
+          plan: plan,
+          planCycle: planCycle,
+          planTitle: planTitle,
+          status: 'cancelled',
+          isActive: false,
+          cancelled: true,
+          renewsAt: '',
+          lastPaidAt: '',
+          lastAmount: 0,
+          billingType: '',
+          asaasInvoiceUrl: '',
+          extraCredits: user.getInt('extra_credits') || 0,
+          planCredits: user.getInt('plan_credits') || 0,
+        },
+      })
+    } catch (err) {
+      console.log('[Asaas Cancel] Erro:', err)
+      return e.json(500, { error: 'Falha ao processar cancelamento' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+/**
+ * GET /backend/v1/asaas/admin-users — busca de usuários por nome/e-mail
+ * (SOMENTE admin). Query: ?q=texto&limit=5 (limite 1..10). Segue o padrão
+ * permitido: findRecordsByFilter com filtro string literal, sort literal,
+ * limit pequeno literal e params objeto literal na chamada.
+ */
+routerAdd(
+  'GET',
+  '/backend/v1/asaas/admin-users',
+  (e) => {
+    const authRecord = e.auth
+    if (!authRecord) {
+      return e.json(401, { error: 'Não autorizado' })
+    }
+
+    const isAdmin =
+      authRecord.getString('role') === 'admin' ||
+      String(authRecord.getString('email') || '') === 'midiaviva@bestcontent.ai'
+    if (!isAdmin) {
+      return e.json(403, { error: 'Acesso restrito a administradores' })
+    }
+
+    try {
+      const q = e.requestInfo().query || {}
+      const term = String(q.q || '').trim()
+      if (!term) {
+        return e.json(200, { users: [] })
+      }
+      const limit = Math.min(10, Math.max(1, parseInt(String(q.limit || '5'), 10) || 5))
+      const safeTerm = term.replace(/["\\]/g, ' ').trim().slice(0, 120)
+      if (!safeTerm) {
+        return e.json(200, { users: [] })
+      }
+
+      const params = { param: safeTerm }
+      const byEmail = e.app.findRecordsByFilter(
+        'users',
+        'email ~ {:param} || name ~ {:param}',
+        '-created',
+        limit,
+        0,
+        params,
+      )
+
+      const usersMap = new Map()
+      for (let i = 0; i < byEmail.length; i++) {
+        usersMap.set(byEmail[i].id, {
+          id: byEmail[i].id,
+          name: byEmail[i].getString('name'),
+          email: byEmail[i].getString('email'),
+          plan: byEmail[i].getString('plan'),
+          role: byEmail[i].getString('role'),
+        })
+      }
+
+      return e.json(200, { users: Array.from(usersMap.values()) })
+    } catch (err) {
+      console.log('[Asaas AdminUsers] Erro:', err)
+      return e.json(500, { error: 'Falha na busca de usuários' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+/**
+ * GET /backend/v1/asaas/admin-summary — dashboard consolidado (SÓ admin). * Totais globais (receita, por status, por plano), usuários pagantes e lista
  * dos últimos pagamentos. `?status=` filtra apenas a lista, não os totais.
  */
 routerAdd(

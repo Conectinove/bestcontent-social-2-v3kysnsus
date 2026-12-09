@@ -1,21 +1,25 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowLeft,
   BadgeDollarSign,
   Calendar,
   CreditCard,
+  Download,
   FileText,
   Loader2,
   Receipt,
   RotateCcw,
+  Search,
   ShieldCheck,
   TrendingUp,
+  UserCog,
   Users,
   Wallet,
+  X,
 } from 'lucide-react'
-import pb from '@/lib/pocketbase/client'
 import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -39,13 +43,17 @@ import {
 import { useAuth } from '@/context/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import {
+  downloadPaymentsCsv,
   listAdminPayments,
+  listMyPayments,
+  searchAdminUsers,
   PAYMENT_STATUS_LABELS,
   paymentStatusVariant,
   type AdminBillingSummary,
   type PaymentItem,
   type PaymentStatus,
 } from '@/services/payments'
+import PaymentDetailsModal from '@/components/payments/PaymentDetailsModal'
 import { openPaymentInvoice, refundPaymentAsAdmin } from '@/services/payments-invoice'
 
 /**
@@ -121,6 +129,62 @@ export function AdminPaymentsPage() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [refundTarget, setRefundTarget] = useState<PaymentItem | null>(null)
   const [refundLoading, setRefundLoading] = useState(false)
+  const [detailsPayment, setDetailsPayment] = useState<PaymentItem | null>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  // Busca de usuário (admin) para abrir o histórico de pagamentos dele
+  const [userTerm, setUserTerm] = useState('')
+  const [userResults, setUserResults] = useState<
+    { id: string; name: string; email: string; plan: string; role: string }[]
+  >([])
+  const [userSearching, setUserSearching] = useState(false)
+  const [selectedUser, setSelectedUser] = useState<{
+    id: string
+    name: string
+    email: string
+    plan: string
+  } | null>(null)
+  const [userPayments, setUserPayments] = useState<PaymentItem[] | null>(null)
+  const [userPaymentsLoading, setUserPaymentsLoading] = useState(false)
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Busca com debounce: dispara só com 2+ caracteres (backend também exige)
+  useEffect(() => {
+    if (searchTimer.current) clearTimeout(searchTimer.current)
+    const term = userTerm.trim()
+    if (term.length < 2) {
+      setUserResults([])
+      return
+    }
+    searchTimer.current = setTimeout(async () => {
+      setUserSearching(true)
+      try {
+        setUserResults(await searchAdminUsers(term))
+      } catch (err: any) {
+        console.error('Erro na busca de usuários:', err?.message || err)
+        setUserResults([])
+      } finally {
+        setUserSearching(false)
+      }
+    }, 400)
+    return () => {
+      if (searchTimer.current) clearTimeout(searchTimer.current)
+    }
+  }, [userTerm])
+
+  const openUserPayments = async (u: { id: string; name: string; email: string; plan: string }) => {
+    setSelectedUser(u)
+    setUserResults([])
+    setUserTerm('')
+    setUserPaymentsLoading(true)
+    try {
+      setUserPayments(await listMyPayments(1, 50, 'all', u.id))
+    } catch (err: any) {
+      console.error('Erro ao carregar pagamentos do usuário:', err?.message || err)
+      setUserPayments([])
+    } finally {
+      setUserPaymentsLoading(false)
+    }
+  }
 
   const load = useCallback(async (status: string) => {
     setLoading(true)
@@ -291,23 +355,169 @@ export function AdminPaymentsPage() {
         </Card>
       )}
 
-      {/* Filtro de status */}
-      <div className="w-full sm:w-56">
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger
-            aria-label="Filtrar pagamentos por status"
-            className="h-10 rounded-xl text-xs bg-background"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUS_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      {/* Busca de usuário (admin) — encontra e abre o histórico dele */}
+      <Card className="rounded-2xl border-border/70">
+        <CardContent className="p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <Search className="w-4 h-4 text-muted-foreground shrink-0" />
+            <label
+              htmlFor="admin-user-search"
+              className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
+            >
+              Buscar usuário
+            </label>
+          </div>
+          <div className="relative">
+            <Input
+              id="admin-user-search"
+              type="search"
+              autoComplete="off"
+              value={userTerm}
+              onChange={(e) => setUserTerm(e.target.value)}
+              placeholder="Nome ou e-mail do usuário…"
+              className="pr-9 h-10 rounded-xl text-sm bg-background"
+              aria-describedby="admin-user-search-hint"
+            />
+            {userSearching && (
+              <Loader2 className="w-4 h-4 animate-spin text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2" />
+            )}
+            {!userSearching && userTerm && (
+              <button
+                type="button"
+                aria-label="Limpar busca"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                onClick={() => {
+                  setUserTerm('')
+                  setUserResults([])
+                }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <p id="admin-user-search-hint" className="text-[11px] text-muted-foreground">
+            Digite 2+ caracteres e selecione um usuário para ver os pagamentos dele.
+          </p>
+          {userResults.length > 0 && (
+            <ul className="rounded-xl border border-border/70 divide-y divide-border/50 overflow-hidden">
+              {userResults.map((u) => (
+                <li key={u.id}>
+                  <button
+                    type="button"
+                    onClick={() => openUserPayments(u)}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left hover:bg-muted/40 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    <UserCog className="w-4 h-4 text-primary shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold truncate">{u.name}</span>
+                      <span className="block text-xs text-muted-foreground truncate">
+                        {u.email}
+                      </span>
+                    </span>
+                    <Badge variant="outline" className="text-[10px] uppercase shrink-0">
+                      {u.plan || 'free'}
+                    </Badge>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {selectedUser && (
+            <div className="flex items-center gap-2.5 rounded-xl border border-primary/25 bg-primary/5 px-3 py-2.5">
+              <UserCog className="w-4 h-4 text-primary shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold truncate">Pagamentos de {selectedUser.name}</p>
+                <p className="text-[11px] text-muted-foreground truncate">{selectedUser.email}</p>
+              </div>
+              {userPaymentsLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground shrink-0" />
+              ) : (
+                <Badge variant="secondary" className="text-[10px] uppercase shrink-0">
+                  {userPayments?.length || 0} pagamento(s)
+                </Badge>
+              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-8 rounded-lg text-xs shrink-0"
+                onClick={() => {
+                  setSelectedUser(null)
+                  setUserPayments(null)
+                }}
+              >
+                Fechar
+              </Button>
+            </div>
+          )}
+          {selectedUser && userPayments && userPayments.length > 0 && (
+            <ul className="rounded-xl border border-border/70 divide-y divide-border/50 overflow-hidden">
+              {userPayments.map((p) => (
+                <li key={p.id} className="flex items-center gap-3 px-3 py-2.5 text-xs">
+                  <Calendar className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                  <span className="flex-1 min-w-0 truncate font-semibold">
+                    {p.itemTitle || (p.type === 'credits' ? 'Créditos' : 'Plano')}
+                  </span>
+                  <span className="tabular-nums shrink-0">{formatBRL(p.amount)}</span>
+                  <Badge
+                    variant={paymentStatusVariant(p.status as PaymentStatus)}
+                    className="text-[10px] uppercase px-1.5 py-0.5 shrink-0"
+                  >
+                    {PAYMENT_STATUS_LABELS[p.status as PaymentStatus] || p.status}
+                  </Badge>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 w-7 p-0 rounded-lg shrink-0 text-muted-foreground hover:text-foreground"
+                    aria-label="Fatura"
+                    onClick={() => openPaymentInvoice(p)}
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {selectedUser && !userPaymentsLoading && userPayments?.length === 0 && (
+            <p className="text-xs text-muted-foreground">
+              Nenhum pagamento registrado para este usuário.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Filtro de status + exportação */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="w-full sm:w-56">
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger
+              aria-label="Filtrar pagamentos por status"
+              className="h-10 rounded-xl text-xs bg-background"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <Button
+          variant="outline"
+          className="rounded-xl text-xs gap-1.5"
+          disabled={!summary || summary.payments.length === 0}
+          onClick={() =>
+            summary &&
+            downloadPaymentsCsv(
+              summary.payments,
+              `pagamentos-admin-${new Date().toISOString().slice(0, 10)}.csv`,
+            )
+          }
+        >
+          <Download className="w-3.5 h-3.5" /> Exportar CSV
+        </Button>
       </div>
 
       {/* Lista dos últimos pagamentos */}
@@ -348,27 +558,51 @@ export function AdminPaymentsPage() {
                       <CreditCard className="w-4 h-4" />
                     )}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-sm truncate">
-                      {p.itemTitle || (p.type === 'credits' ? 'Créditos' : 'Plano')}
-                      {p.user && (
-                        <span className="text-muted-foreground font-normal"> · {p.user.name}</span>
+                  <button
+                    type="button"
+                    className="flex flex-1 min-w-0 items-center gap-2 sm:gap-4 text-left rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    onClick={() => {
+                      setDetailsPayment(p)
+                      setDetailsOpen(true)
+                    }}
+                  >
+                    <span className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      {p.type === 'credits' ? (
+                        <Wallet className="w-4 h-4" />
+                      ) : (
+                        <CreditCard className="w-4 h-4" />
                       )}
-                    </p>
-                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                      <Calendar className="w-3 h-3" />
-                      {formatDate(p.paidAt || p.created)}
-                      {p.user?.email && <span className="text-[10px]"> · {p.user.email}</span>}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 sm:gap-3 sm:shrink-0">
-                    <span className="font-bold text-sm tabular-nums">{formatBRL(p.amount)}</span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold text-sm truncate">
+                        {p.itemTitle || (p.type === 'credits' ? 'Créditos' : 'Plano')}
+                        {p.user && (
+                          <span className="text-muted-foreground font-normal">
+                            {' '}
+                            · {p.user.name}
+                          </span>
+                        )}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        <Calendar className="w-3 h-3 inline -mt-0.5" />
+                        {formatDate(p.paidAt || p.created)}
+                        {p.user?.email && <span className="text-[10px]"> · {p.user.email}</span>}
+                      </span>
+                    </span>
+                    <span className="hidden sm:inline font-bold text-sm tabular-nums">
+                      {formatBRL(p.amount)}
+                    </span>
                     <Badge
                       variant={paymentStatusVariant(p.status as PaymentStatus)}
-                      className="text-[10px] font-bold uppercase px-2 py-0.5"
+                      className="text-[10px] font-bold uppercase px-2 py-0.5 shrink-0"
                     >
                       {PAYMENT_STATUS_LABELS[p.status as PaymentStatus] || p.status}
                     </Badge>
+                  </button>
+                  <div className="flex items-center gap-1 sm:gap-2 sm:shrink-0">
+                    <span className="sm:hidden font-bold text-xs tabular-nums">
+                      {formatBRL(p.amount)}
+                    </span>
                     <Button
                       size="sm"
                       variant="ghost"
@@ -399,6 +633,13 @@ export function AdminPaymentsPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Modal de detalhes do pagamento */}
+      <PaymentDetailsModal
+        payment={detailsPayment}
+        open={detailsOpen}
+        onOpenChange={setDetailsOpen}
+      />
 
       {/* Confirmação de reembolso (irreversível — passa pela Asaas) */}
       <AlertDialog

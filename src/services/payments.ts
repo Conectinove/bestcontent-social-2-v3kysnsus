@@ -47,6 +47,8 @@ export interface BillingSubscription {
   planTitle: string
   status: 'active' | 'inactive' | 'free'
   isActive: boolean
+  /** true quando a renovação automática foi desativada (cancelamento na Asaas). */
+  cancelled?: boolean
   renewsAt: string
   lastPaidAt: string
   lastAmount: number
@@ -107,6 +109,19 @@ export async function refundPaymentAdmin(paymentId: string): Promise<void> {
   })
 }
 
+/**
+ * Cancela a assinatura do usuário logado: POST /asaas/cancel-subscription.
+ * O backend chama a API da Asaas e só marca cancelado se ela confirmar;
+ * em caso de erro (ex. ASAAS_API_KEY ausente) a exceção carrega a mensagem.
+ */
+export async function cancelMySubscription(): Promise<BillingSubscription> {
+  const res = await pb.send<{ subscription: BillingSubscription }>(
+    `/backend/v1/asaas/cancel-subscription`,
+    { method: 'POST' },
+  )
+  return (res?.subscription as BillingSubscription) || (res as unknown as BillingSubscription)
+}
+
 /** Dashboard consolidado (somente admin): totais + últimos pagamentos. */
 export async function listAdminPayments(
   page = 1,
@@ -152,4 +167,54 @@ export function paymentStatusVariant(
     default:
       return 'outline'
   }
+}
+
+/** Busca de usuários por nome/e-mail (SOMENTE admin — rota /asaas/admin-users). */
+export async function searchAdminUsers(
+  term: string,
+): Promise<{ id: string; name: string; email: string; plan: string; role: string }[]> {
+  const q = term.trim()
+  if (q.length < 2) return []
+  const res = await pb.send<{
+    users: { id: string; name: string; email: string; plan: string; role: string }[]
+  }>(`/backend/v1/asaas/admin-users?q=${encodeURIComponent(q)}`, { method: 'GET' })
+  return res?.users || []
+}
+
+export interface PaymentCsvRow {
+  data: string
+  valor: number
+  status: string
+  plano: string
+  id: string
+}
+
+/** Converte os pagamentos listados (já filtrados) em CSV com ; e BRL pt-BR. */
+export function paymentsToCsv(payments: PaymentItem[]): string {
+  const header = ['data', 'valor', 'status', 'plano', 'id']
+  const escape = (v: string): string => {
+    const s = String(v ?? '')
+    return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s
+  }
+  const lines = payments.map((p) => {
+    const data = p.paidAt || p.created
+    const valor = (Number(p.amount) || 0).toFixed(2).replace('.', ',')
+    const status = PAYMENT_STATUS_LABELS[p.status] || p.status
+    const plano = p.itemTitle || (p.type === 'credits' ? 'Créditos' : p.itemId || 'Plano')
+    return [escape(data), escape(valor), escape(status), escape(plano), escape(p.id)].join(';')
+  })
+  return '\ufeff' + [header.join(';'), ...lines].join('\n')
+}
+
+/** Gera o blob CSV e dispara o download no navegador. */
+export function downloadPaymentsCsv(payments: PaymentItem[], fileName = 'pagamentos.csv'): void {
+  const blob = new Blob([paymentsToCsv(payments)], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
 }
