@@ -278,6 +278,16 @@ routerAdd(
  * - PAYMENT_DELETED / PAYMENT_FAILED: cobrança removida ou falha
  */
 routerAdd('POST', '/backend/v1/asaas/webhook', (e) => {
+  // Autenticação do webhook: o Asaas envia o token configurado no cabeçalho "asaas-access-token".
+  // Falha fechada: sem segredo configurado ou com token ausente/divergente, a requisição é recusada
+  // antes de qualquer alteração de pagamento, créditos ou plano.
+  const webhookToken = ($os.getenv('ASAAS_WEBHOOK_TOKEN') || '').trim()
+  const receivedToken = String(e.request.header.get('asaas-access-token') || '').trim()
+  if (!webhookToken || !receivedToken || receivedToken !== webhookToken) {
+    console.log('[Asaas Webhook] Requisição recusada: token inválido ou ausente')
+    return e.json(401, { error: 'Não autorizado' })
+  }
+
   const body = e.requestInfo().body || {}
   const event = String(body.event || '').toUpperCase()
   const payment = body.payment || {}
