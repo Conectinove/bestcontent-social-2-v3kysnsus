@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Calendar, CreditCard, Download, FileText, Loader2, Receipt, Wallet } from 'lucide-react'
+import { Calendar, CreditCard, Download, FileText, Loader2, Receipt, Wallet, X } from 'lucide-react'
 import pb from '@/lib/pocketbase/client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -56,6 +58,8 @@ export default function PaymentHistoryPage() {
   const [payments, setPayments] = useState<PaymentItem[]>([])
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('all')
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
   const [detailsPayment, setDetailsPayment] = useState<PaymentItem | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
 
@@ -84,8 +88,21 @@ export default function PaymentHistoryPage() {
   for (const p of payments) {
     counts[p.status] = (counts[p.status] || 0) + 1
   }
+  // Filtro de período (em memória sobre a lista carregada): combine com o status.
+  const hasPeriod = Boolean(fromDate || toDate)
+  const inPeriod = (p: PaymentItem): boolean => {
+    const iso = p.paidAt || p.created
+    if (!iso) return false
+    const day = iso.slice(0, 10)
+    if (fromDate && day < fromDate) return false
+    if (toDate && day > toDate) return false
+    return true
+  }
+  const periodFiltered = hasPeriod ? payments.filter(inPeriod) : payments
   const visible =
-    statusFilter === 'all' ? payments : payments.filter((p) => p.status === statusFilter)
+    statusFilter === 'all'
+      ? periodFiltered
+      : periodFiltered.filter((p) => p.status === statusFilter)
 
   return (
     <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-5 pb-safe">
@@ -129,6 +146,55 @@ export default function PaymentHistoryPage() {
             <Download className="w-3.5 h-3.5" /> Exportar CSV
           </Button>
         </div>
+      </div>
+
+      {/* Filtro por período (início/fim) + chips de status; o CSV exporta o resultado combinado */}
+      <div className="rounded-2xl border border-border/70 bg-card p-3 sm:p-4 space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+          <div className="grid gap-1.5">
+            <Label htmlFor="payments-from" className="text-xs font-bold text-muted-foreground">
+              Data inicial
+            </Label>
+            <Input
+              id="payments-from"
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              className="h-9 rounded-xl text-xs"
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="payments-to" className="text-xs font-bold text-muted-foreground">
+              Data final
+            </Label>
+            <Input
+              id="payments-to"
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              className="h-9 rounded-xl text-xs"
+            />
+          </div>
+          {hasPeriod && (
+            <Button
+              variant="ghost"
+              className="rounded-xl text-xs gap-1.5 h-9"
+              onClick={() => {
+                setFromDate('')
+                setToDate('')
+              }}
+            >
+              <X className="w-3.5 h-3.5" /> Limpar período
+            </Button>
+          )}
+        </div>
+        <p className="text-[11px] text-muted-foreground" aria-live="polite">
+          {visible.length} pagamento{visible.length === 1 ? '' : 's'}
+          {hasPeriod ? ' no período selecionado' : ''}
+          {statusFilter !== 'all'
+            ? ` · status: ${STATUS_OPTIONS.find((o) => o.value === statusFilter)?.label.toLowerCase()}`
+            : ''}
+        </p>
       </div>
 
       {/* Filtro por status (chips com contagem, em memória) */}

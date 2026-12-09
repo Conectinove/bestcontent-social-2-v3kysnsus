@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -55,6 +55,8 @@ import {
 } from '@/services/payments'
 import PaymentDetailsModal from '@/components/payments/PaymentDetailsModal'
 import { openPaymentInvoice, refundPaymentAsAdmin } from '@/services/payments-invoice'
+import { getAdminPaymentAnalytics, type AdminPaymentAnalytics } from '@/services/payments-plan'
+import { PaymentAnalyticsSection } from '@/components/payments/PaymentAnalyticsSection'
 
 /**
  * Dashboard admin de pagamentos (/app/admin/pagamentos).
@@ -145,6 +147,8 @@ export function AdminPaymentsPage() {
   } | null>(null)
   const [userPayments, setUserPayments] = useState<PaymentItem[] | null>(null)
   const [userPaymentsLoading, setUserPaymentsLoading] = useState(false)
+  const [analytics, setAnalytics] = useState<AdminPaymentAnalytics | null>(null)
+  const [analyticsLoading, setAnalyticsLoading] = useState(false)
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Busca com debounce: dispara só com 2+ caracteres (backend também exige)
@@ -202,6 +206,32 @@ export function AdminPaymentsPage() {
   useEffect(() => {
     if (isAdmin) load(statusFilter)
   }, [isAdmin, statusFilter, load])
+
+  // Analytics admin (receita mês a mês, aprovação, falhas)
+  useEffect(() => {
+    if (!isAdmin) return
+    let alive = true
+    setAnalyticsLoading(true)
+    getAdminPaymentAnalytics(12)
+      .then((res) => {
+        if (alive) setAnalytics(res)
+      })
+      .catch((err: any) => {
+        console.error('Erro ao carregar analytics:', err?.message || err)
+        if (alive) setAnalytics(null)
+      })
+      .finally(() => {
+        if (alive) setAnalyticsLoading(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [isAdmin])
+
+  const analyticsMax = useMemo(
+    () => Math.max(1, ...(analytics?.monthlyRevenue || []).map((m) => m.revenue)),
+    [analytics],
+  )
 
   if (!isAdmin) {
     return (
@@ -307,6 +337,13 @@ export function AdminPaymentsPage() {
           />
         </div>
       )}
+
+      {/* Analytics de pagamentos (receita mês a mês, aprovação, falhas, planos) */}
+      <PaymentAnalyticsSection
+        analytics={analytics}
+        loading={analyticsLoading}
+        maxRevenue={analyticsMax}
+      />
 
       {/* Distribuição por status */}
       {!loading && totals && (

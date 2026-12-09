@@ -406,28 +406,24 @@ routerAdd('POST', '/backend/v1/asaas/webhook', (e) => {
     return e.json(200, { received: true, event: 'pending' })
   }
 
-  // 3. EVENTO: COBRANÇA VENCIDA (OVERDUE)
-  if (isOverdue) {
-    paymentRecord.set('status', 'overdue')
+  // 3. EVENTO: COBRANÇA VENCIDA OU FALHA — notifica admin(s) + usuário, sem duplicar
+  if (isOverdue || isFailedOrDeleted) {
+    const newStatus = isOverdue ? 'overdue' : 'failed'
+    const failureLabel = isOverdue
+      ? 'Pagamento vencido (sem pagamento até a data limite)'
+      : 'Pagamento não processado (falha na cobrança)'
+    const alreadyFailed =
+      currentStatus === newStatus || currentStatus === 'failed' || currentStatus === 'overdue'
+    paymentRecord.set('status', newStatus)
     e.app.save(paymentRecord)
-    console.log('[Asaas Webhook] Pagamento marcado como vencido:', asaasPaymentId)
-    return e.json(200, { received: true, event: 'overdue' })
-  }
-
-  // 4. EVENTO: COBRANÇA ESTORNADA OU DESFEITA
-  if (isRefunded) {
-    paymentRecord.set('status', 'refunded')
-    e.app.save(paymentRecord)
-    console.log('[Asaas Webhook] Pagamento marcado como estornado:', asaasPaymentId)
-    return e.json(200, { received: true, event: 'refunded' })
-  }
-
-  // 5. EVENTO: CANCELADO OU FALHOU
-  if (isFailedOrDeleted) {
-    paymentRecord.set('status', 'failed')
-    e.app.save(paymentRecord)
-    console.log('[Asaas Webhook] Pagamento cancelado/falhou no Asaas:', asaasPaymentId)
-    return e.json(200, { received: true, event: 'failed' })
+    console.log('[Asaas Webhook] Pagamento marcado como', newStatus + ':', asaasPaymentId)
+    // Anti-duplicidade: só notifica na PRIMEIRA transição para falha/vencido
+    if (!alreadyFailed) {
+      notifyPaymentFailure(e, paymentRecord, usersCol, userId, asaasPaymentId, event, failureLabel)
+    } else {
+      console.log('[Asaas Webhook] Falha já notificada anteriormente para:', asaasPaymentId)
+    }
+    return e.json(200, { received: true, event: isOverdue ? 'overdue' : 'failed' })
   }
 
   return e.json(200, { received: true, note: 'unhandled event ' + event })
@@ -747,6 +743,174 @@ routerAdd(
  * NADA é marcado como cancelado. Sem assinatura ativa na Asaas: só desliga a
  * renovação local (plano volta a ficar sem renovação automática).
  */
+
+/**
+ * notifyPaymentFailure — e-mail de falha de pagamento (OVERDUE/FAILED) para
+ * admin(s) + usuário dono, com anti-duplicidade pela coleção payment_failure_alerts
+ * (chave única asaas_payment_id: um id de pagamento só gera UM alerta, mesmo que
+ * o webhook reenvie o evento). Usa o MailerMessage padrão da casa (violeta #7c3aed).
+ * Nunca quebra o webhook: erro de SMTP é só logado.
+ */
+function notifyPaymentFailure(
+  e,
+  paymentRecord,
+  usersCol,
+  userId,
+  asaasPaymentId,
+  event,
+  failureLabel,
+) {
+  try {
+    // Anti-duplicidade 1: flag no próprio pagamento
+    if (paymentRecord.getBool('failure_notified')) {
+      return
+    }
+
+    const amount = paymentRecord.getFloat('amount') || 0
+    const amountBRL = 'R$ ' + amount.toFixed(2).replace('.', ',')
+    const itemTitle =
+      paymentRecord.getString('item_title') ||
+      paymentRecord.getString('item_id') ||
+      'Assinatura MidiaViva'
+
+    let userEmail = ''
+    let userName = ''
+    try {
+      const owner = e.app.findRecordById(usersCol.id, userId)
+      userEmail = owner.getString('email') || ''
+      userName = owner.getString('name') || 'Cliente'
+    } catch (_) {}
+
+    // Anti-duplicidade 2: registro de alerta com chave única por pagamento
+    let alertColId = ''
+    try {
+      alertColId = e.app.findCollectionByNameOrId('payment_failure_alerts').id
+    } catch (_) {
+      console.log(
+        '[Asaas FailureEmail] Coleção payment_failure_alerts ausente — rodar a migration 0171.',
+      )
+    }
+
+    let adminEmails = []
+    try {
+      const admins = e.app.findRecordsByFilter(
+        'users',
+        'role = "admin" || email = "midiaviva@bestcontent.ai"',
+        '-created',
+        10,
+        0,
+      )
+      const seen = new Map()
+      for (let i = 0; i < admins.length; i++) {
+        const mail = String(admins[i].getString('email') || '').trim()
+        if (mail && !seen.has(mail)) {
+          seen.set(mail, true)
+          adminEmails.push(mail)
+        }
+      }
+    } catch (admErr) {
+      console.log('[Asaas FailureEmail] Erro ao buscar admins:', admErr)
+    }
+
+    const detailRows =
+      '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Pagamento (Asaas)</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;"><code>' +
+      asaasPaymentId +
+      '</code></td></tr>' +
+      '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Produto</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
+      itemTitle +
+      '</td></tr>' +
+      '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Valor</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
+      amountBRL +
+      '</td></tr>' +
+      '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Cliente</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
+      userName +
+      (userEmail ? ' &lt;' + userEmail + '&gt;' : '') +
+      '</td></tr>' +
+      '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Evento</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
+      event +
+      '</td></tr>' +
+      '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Motivo</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
+      failureLabel +
+      '</td></tr>'
+
+    const buildHtml = function (isUser) {
+      const greeting = isUser
+        ? '<p style="color:#555;font-size:13px;margin:0 0 14px;">Olá ' +
+          userName +
+          ', identificamos um problema com a cobrança da sua assinatura MidiaViva.</p>'
+        : '<p style="color:#555;font-size:13px;margin:0 0 14px;">Uma cobrança falhou ou venceu no gateway Asaas. Confira os dados abaixo para agir rápido (reenvio ou contato com o cliente).</p>'
+      const action = isUser
+        ? '<p style="color:#555;font-size:13px;margin:0;">Atualize sua forma de pagamento em <a href="https://midiaviva.ai/app/assinatura" style="color:#7c3aed;font-weight:bold;">midaviva.ai/app/assinatura</a> para manter o acesso aos recursos do plano.</p>'
+        : ''
+      return (
+        '<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">' +
+        '<h2 style="color:#7c3aed;margin:0 0 4px;">⚠️ Falha no pagamento</h2>' +
+        '<p style="color:#555;font-size:13px;margin:0 0 16px;">MidiaViva · Notificação automática</p>' +
+        greeting +
+        '<table style="border-collapse:collapse;width:100%;font-size:13px;">' +
+        '<tr style="background:#f5f3ff;"><th style="padding:6px 10px;text-align:left;">Campo</th><th style="padding:6px 10px;text-align:right;">Detalhe</th></tr>' +
+        detailRows +
+        '</table>' +
+        action +
+        '<p style="color:#999;font-size:11px;margin-top:16px;">E-mail automático do portal MidiaViva.ai — integração Asaas.</p>' +
+        '</div>'
+      )
+    }
+
+    let recipientCount = 0
+    const sendTo = function (mail, isUser) {
+      if (!mail) return
+      try {
+        const message = new MailerMessage({
+          fromMail: $app.settings().meta.senderAddress,
+          fromName: $app.settings().meta.senderName,
+          to: [{ address: mail }],
+          subject: 'MidiaViva · Falha no pagamento — ' + amountBRL + ' (' + itemTitle + ')',
+          html: buildHtml(isUser),
+        })
+        $app.newMailClient().send(message)
+        recipientCount++
+      } catch (mailErr) {
+        console.log('[Asaas FailureEmail] Erro ao enviar para ' + mail + ':', mailErr)
+      }
+    }
+
+    for (let i = 0; i < adminEmails.length; i++) {
+      sendTo(adminEmails[i], false)
+    }
+    sendTo(userEmail, true)
+
+    paymentRecord.set('failure_notified', true)
+    e.app.save(paymentRecord)
+
+    if (alertColId) {
+      try {
+        const alert = new Record(e.app.findCollectionByNameOrId('payment_failure_alerts'))
+        alert.set('asaas_payment_id', asaasPaymentId)
+        alert.set('event', event)
+        alert.set('amount', amount)
+        alert.set('user_email', userEmail)
+        alert.set(
+          'recipients',
+          adminEmails.join(', ') + (userEmail ? (adminEmails.length ? ', ' : '') + userEmail : ''),
+        )
+        e.app.save(alert)
+      } catch (aErr) {
+        console.log('[Asaas FailureEmail] Erro ao registrar alerta:', aErr)
+      }
+    }
+
+    console.log(
+      '[Asaas FailureEmail] Alerta de falha enviado para',
+      recipientCount,
+      'destinatário(s) — pagamento',
+      asaasPaymentId,
+    )
+  } catch (err) {
+    console.log('[Asaas FailureEmail] Erro geral (webhook preservado):', err)
+  }
+}
+
 routerAdd(
   'POST',
   '/backend/v1/asaas/cancel-subscription',
@@ -905,6 +1069,193 @@ routerAdd(
     } catch (err) {
       console.log('[Asaas Cancel] Erro:', err)
       return e.json(500, { error: 'Falha ao processar cancelamento' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+/**
+ * POST /backend/v1/asaas/update-subscription-plan — mudança de plano
+ * (upgrade Pro→Max ou downgrade Max→Pro, mensal↔anual). Requer auth; atualiza
+ * PRIMEIRO a assinatura ATIVA na Asaas e só depois reflete o plano localmente
+ * (padrão do cancelamento: a Asaas confirma, o local muda). Preços canônicos
+ * do checkout (src/pages/Subscription.tsx):
+ *   Pro  R$ 69,90/mês  · R$ 578,76/ano
+ *   Max  R$ 129,90/mês · R$ 1.075,56/ano
+ * Sem ASAAS_API_KEY: 400 claro, nada é alterado.
+ */
+
+const PLAN_PRICES = {
+  pro: { monthly: 69.9, yearly: 578.76 },
+  max: { monthly: 129.9, yearly: 1075.56 },
+}
+
+routerAdd(
+  'POST',
+  '/backend/v1/asaas/update-subscription-plan',
+  (e) => {
+    const authRecord = e.auth
+    if (!authRecord) {
+      return e.json(401, { error: 'Não autorizado' })
+    }
+
+    try {
+      const usersCol = e.app.findCollectionByNameOrId('_pb_users_auth_')
+      const user = e.app.findRecordById(usersCol.id, authRecord.id)
+
+      const body = e.requestInfo().body || {}
+      const targetPlan = String(body.plan || '')
+        .trim()
+        .toLowerCase()
+      const targetCycle = String(body.cycle || '')
+        .trim()
+        .toLowerCase()
+
+      if (!PLAN_PRICES[targetPlan]) {
+        return e.json(400, { error: 'Plano inválido. Opções: pro, max.' })
+      }
+      if (targetCycle !== 'monthly' && targetCycle !== 'yearly') {
+        return e.json(400, { error: 'Ciclo inválido. Opções: monthly, yearly.' })
+      }
+
+      const currentPlan = user.getString('plan') || 'free'
+      const currentCycle = user.getString('plan_cycle') || 'monthly'
+      if (currentPlan === targetPlan && currentCycle === targetCycle) {
+        return e.json(400, { error: 'Você já está neste plano e ciclo.' })
+      }
+
+      const apiKey = ($os.getenv('ASAAS_API_KEY') || '').trim()
+      if (!apiKey) {
+        return e.json(400, {
+          error:
+            'Mudança de plano indisponível: a chave ASAAS_API_KEY não está configurada nos segredos do Skip Cloud.',
+        })
+      }
+
+      const customerId = String(user.getString('asaas_customer_id') || '')
+      if (!customerId) {
+        return e.json(400, {
+          error: 'Nenhuma assinatura Asaas vinculada a esta conta para atualizar.',
+        })
+      }
+
+      const asaasEnv = ($os.getenv('ASAAS_ENV') || '').trim().toLowerCase()
+      const isLive =
+        asaasEnv === 'production' ||
+        asaasEnv === 'prd' ||
+        asaasEnv === 'live' ||
+        apiKey.startsWith('$aact_prod_')
+      const asaasBaseUrl = isLive ? 'https://api.asaas.com/v3' : 'https://sandbox.asaas.com/api/v3'
+
+      // 1) Busca a assinatura ATIVA na Asaas pelo customer do usuário logado
+      let listRes = null
+      try {
+        listRes = $http.send({
+          url:
+            asaasBaseUrl +
+            '/subscriptions?customer=' +
+            encodeURIComponent(customerId) +
+            '&limit=10',
+          method: 'GET',
+          headers: { access_token: apiKey },
+          timeout: 20,
+        })
+      } catch (listErr) {
+        console.log('[Asaas PlanChange] Falha na chamada GET subscriptions:', listErr)
+        return e.json(502, { error: 'Falha na comunicação com o gateway Asaas. Plano mantido.' })
+      }
+      if (listRes.statusCode < 200 || listRes.statusCode >= 300) {
+        console.log('[Asaas PlanChange] Asaas não listou assinaturas:', listRes.raw)
+        return e.json(502, { error: 'A Asaas não retornou as assinaturas. Plano mantido.' })
+      }
+
+      let activeSub = null
+      try {
+        const parsed = JSON.parse(listRes.raw)
+        const items = (parsed && parsed.data) || []
+        for (let i = 0; i < items.length; i++) {
+          if (String(items[i].status || '').toUpperCase() === 'ACTIVE') {
+            activeSub = items[i]
+            break
+          }
+        }
+      } catch (parseErr) {
+        console.log('[Asaas PlanChange] Resposta inválida da Asaas:', parseErr)
+        return e.json(502, { error: 'Resposta inválida do gateway Asaas. Plano mantido.' })
+      }
+
+      if (!activeSub || !activeSub.id) {
+        return e.json(400, {
+          error: 'Nenhuma assinatura ativa encontrada na Asaas para atualizar.',
+        })
+      }
+
+      // 2) Atualiza valor/ciclo na Asaas (só para a assinatura do próprio user)
+      const newValue = PLAN_PRICES[targetPlan][targetCycle]
+      const asaasCycle = targetCycle === 'yearly' ? 'YEARLY' : 'MONTHLY'
+      let updRes = null
+      try {
+        updRes = $http.send({
+          url: asaasBaseUrl + '/subscriptions/' + activeSub.id,
+          method: 'PUT',
+          headers: {
+            access_token: apiKey,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ value: newValue, cycle: asaasCycle }),
+          timeout: 20,
+        })
+      } catch (updErr) {
+        console.log('[Asaas PlanChange] Falha na chamada PUT subscription:', updErr)
+        return e.json(502, { error: 'Falha na comunicação com o gateway Asaas. Plano mantido.' })
+      }
+      if (updRes.statusCode < 200 || updRes.statusCode >= 300) {
+        console.log('[Asaas PlanChange] Asaas recusou a mudança de plano:', updRes.raw)
+        return e.json(502, {
+          error: 'A Asaas recusou a mudança de plano. Assinatura mantida como está.',
+        })
+      }
+
+      // 3) A Asaas confirmou: reflete o plano localmente
+      user.set('plan', targetPlan)
+      user.set('plan_cycle', targetCycle)
+      user.set('subscription_cancelled', false)
+      e.app.save(user)
+
+      const isUpgrade =
+        currentPlan === 'free' ||
+        (currentPlan === 'pro' && targetPlan === 'max') ||
+        (currentCycle === 'monthly' && targetCycle === 'yearly')
+
+      console.log(
+        '[Asaas PlanChange] Usuário',
+        user.id,
+        currentPlan + '/' + currentCycle,
+        '->',
+        targetPlan + '/' + targetCycle,
+        '(upgrade=' + isUpgrade + ')',
+      )
+      return e.json(200, {
+        subscription: {
+          plan: targetPlan,
+          planCycle: targetCycle,
+          planTitle: targetPlan,
+          status: 'active',
+          isActive: true,
+          cancelled: false,
+          renewsAt: String((updRes.json && updRes.json.nextDueDate) || activeSub.nextDueDate || ''),
+          lastPaidAt: '',
+          lastAmount: newValue,
+          billingType: activeSub.billingType || '',
+          asaasInvoiceUrl: '',
+          extraCredits: user.getInt('extra_credits') || 0,
+          planCredits: user.getInt('plan_credits') || 0,
+          upgrade: isUpgrade,
+        },
+      })
+    } catch (err) {
+      console.log('[Asaas PlanChange] Erro:', err)
+      return e.json(500, { error: 'Falha ao atualizar o plano' })
     }
   },
   $apis.requireAuth(),

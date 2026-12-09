@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T22:32:27.046Z",
+  "generatedAt": "2026-12-09T23:10:41.085Z",
   "collections": [
     {
       "name": "users",
@@ -2591,6 +2591,12 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "failure_notified",
+          "type": "bool",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
@@ -8268,6 +8274,59 @@
       "indexes": [
         "CREATE UNIQUE INDEX idx_saved_posts_unique ON community_saved_posts (user, topic)",
         "CREATE INDEX idx_saved_posts_user ON community_saved_posts (user, created DESC)"
+      ]
+    },
+    {
+      "name": "payment_failure_alerts",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": "",
+        "update": "",
+        "delete": ""
+      },
+      "fields": [
+        {
+          "name": "asaas_payment_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "event",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "amount",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "user_email",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "recipients",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_payment_failure_alerts_payment ON payment_failure_alerts (asaas_payment_id)"
       ]
     }
   ]

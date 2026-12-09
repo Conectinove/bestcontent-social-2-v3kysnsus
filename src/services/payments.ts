@@ -1,4 +1,4 @@
-import pb from '@/lib/pocketbase/client'
+import { pb } from '@/lib/pocketbase/client'
 
 /**
  * Serviço de leitura de cobrança (assinatura e histórico de pagamentos).

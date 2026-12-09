@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarClock, CreditCard, Loader2, Sparkles, XCircle } from 'lucide-react'
+import { ArrowLeftRight, CalendarClock, CreditCard, Loader2, Sparkles, XCircle } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
 import {
   AlertDialog,
@@ -21,6 +22,15 @@ import {
   getSubscription,
   type BillingSubscription,
 } from '@/services/payments'
+import {
+  CYCLE_LABELS,
+  PLAN_LABELS as PLAN_SERVICE_LABELS,
+  PLAN_PRICES,
+  formatBRL,
+  updateSubscriptionPlan,
+  type PlanCycle,
+  type PlanKey,
+} from '@/services/payments-plan'
 
 /**
  * Card de status da assinatura exibida na página Meu Perfil (/app/meu-perfil).
@@ -28,16 +38,13 @@ import {
  * coleção payments + plano/ciclo salvos no registro users) — plano, situação e renovação.
  */
 
-const PLAN_LABELS: Record<string, string> = {
+const LOCAL_PLAN_LABELS: Record<string, string> = {
   free: 'Grátis',
   starter: 'Starter',
   pro: 'Pro',
+  max: 'Max',
   business: 'Business',
   pro_plan: 'Pro Plan',
-}
-
-function formatBRL(value: number): string {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
 
 function formatDate(iso: string): string {
@@ -52,6 +59,10 @@ export default function SubscriptionStatusCard() {
   const [loading, setLoading] = useState(true)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  const [planChangeOpen, setPlanChangeOpen] = useState(false)
+  const [selectedPlan, setSelectedPlan] = useState<PlanKey>('max')
+  const [selectedCycle, setSelectedCycle] = useState<PlanCycle>('monthly')
+  const [changingPlan, setChangingPlan] = useState(false)
   const { toast } = useToast()
 
   useEffect(() => {
@@ -70,6 +81,33 @@ export default function SubscriptionStatusCard() {
       alive = false
     }
   }, [])
+
+  // Mudança de plano via Asaas; só atualiza o card se a API confirmar.
+  const handlePlanChange = async () => {
+    setChangingPlan(true)
+    try {
+      const updated = await updateSubscriptionPlan(selectedPlan, selectedCycle)
+      setSub(updated)
+      setPlanChangeOpen(false)
+      toast({
+        title: 'Plano atualizado!',
+        description:
+          'Sua assinatura agora é ' +
+          PLAN_SERVICE_LABELS[selectedPlan] +
+          ' (' +
+          CYCLE_LABELS[selectedCycle].toLowerCase() +
+          ') e foi atualizada na Asaas.',
+      })
+    } catch (err: any) {
+      toast({
+        title: 'Não foi possível mudar o plano',
+        description: err?.response?.error || err?.message || 'Erro inesperado. Tente novamente.',
+        variant: 'destructive',
+      })
+    } finally {
+      setChangingPlan(false)
+    }
+  }
 
   // Cancela a assinatura via Asaas; só atualiza o card se a API confirmar.
   const handleCancel = async () => {
@@ -99,7 +137,12 @@ export default function SubscriptionStatusCard() {
 
   if (!sub) return null
 
-  const planLabel = PLAN_LABELS[sub.plan?.toLowerCase()] || sub.planTitle || sub.plan || 'Grátis'
+  const planLabel =
+    LOCAL_PLAN_LABELS[sub.plan?.toLowerCase()] || sub.planTitle || sub.plan || 'Grátis'
+  const currentPlanKey = (['pro', 'max'] as PlanKey[]).includes(sub.plan?.toLowerCase() as PlanKey)
+    ? (sub.plan.toLowerCase() as PlanKey)
+    : null
+  const currentCycle: PlanCycle = sub.planCycle === 'yearly' ? 'yearly' : 'monthly'
   const statusBadge = sub.cancelled ? (
     <Badge
       variant="outline"
@@ -187,6 +230,23 @@ export default function SubscriptionStatusCard() {
           {sub.isActive && !sub.cancelled && (
             <Button
               size="sm"
+              variant="outline"
+              className="rounded-xl text-xs gap-1.5"
+              onClick={() => {
+                if (currentPlanKey) {
+                  // Pré-seleciona a outra combinação de plano/ciclo
+                  setSelectedPlan(currentPlanKey === 'pro' ? 'max' : 'pro')
+                  setSelectedCycle(currentCycle === 'monthly' ? 'yearly' : 'monthly')
+                }
+                setPlanChangeOpen(true)
+              }}
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" /> Mudar de plano
+            </Button>
+          )}
+          {sub.isActive && !sub.cancelled && (
+            <Button
+              size="sm"
               variant="ghost"
               disabled={cancelling}
               className="rounded-xl text-xs gap-1.5 text-red-600 hover:text-red-700 hover:bg-red-500/10"
@@ -203,6 +263,92 @@ export default function SubscriptionStatusCard() {
             Renovação automática desativada na Asaas.
           </p>
         )}
+
+        {/* Mudança de plano: seletor Pro/Max × mensal/anual com confirmação */}
+        <AlertDialog open={planChangeOpen} onOpenChange={setPlanChangeOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Mudar de plano</AlertDialogTitle>
+              <AlertDialogDescription>
+                Escolha o plano e o ciclo. A assinatura ativa na Asaas será atualizada com o novo
+                valor — a mudança vale a partir do próximo ciclo.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="grid gap-4 py-1">
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  Plano
+                </Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['pro', 'max'] as PlanKey[]).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      aria-pressed={selectedPlan === p}
+                      onClick={() => setSelectedPlan(p)}
+                      className={
+                        'rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ' +
+                        (selectedPlan === p
+                          ? 'border-primary bg-primary/10'
+                          : 'border-border hover:border-primary/40')
+                      }
+                    >
+                      <span className="block text-sm font-extrabold">{PLAN_SERVICE_LABELS[p]}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {formatBRL(PLAN_PRICES[p].monthly)}/mês
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  Ciclo
+                </Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['monthly', 'yearly'] as PlanCycle[]).map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-pressed={selectedCycle === c}
+                      onClick={() => setSelectedCycle(c)}
+                      className={
+                        'rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ' +
+                        (selectedCycle === c
+                          ? 'border-primary bg-primary/10'
+                          : 'border-border hover:border-primary/40')
+                      }
+                    >
+                      <span className="block text-sm font-extrabold">{CYCLE_LABELS[c]}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {formatBRL(PLAN_PRICES[selectedPlan][c])}
+                        {c === 'yearly' ? '/ano' : '/mês'}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={changingPlan}>Voltar</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={changingPlan}
+                onClick={(e) => {
+                  e.preventDefault()
+                  handlePlanChange()
+                }}
+              >
+                {changingPlan ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Atualizando…
+                  </>
+                ) : (
+                  'Confirmar mudança'
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         {/* Confirmação obrigatória antes de cancelar (passa pela Asaas) */}
         <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>

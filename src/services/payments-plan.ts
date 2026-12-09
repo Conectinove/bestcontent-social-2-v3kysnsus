@@ -1,0 +1,60 @@
+import { pb } from '@/lib/pocketbase/client'
+import type { BillingSubscription, PaymentItem } from '@/services/payments'
+
+/**
+ * Serviço de mudança de plano + analytics admin (v0.0.396).
+ * Rotas do hook pocketbase/hooks/asaas_billing.js:
+ * - POST /backend/v1/asaas/update-subscription-plan (auth)
+ * - GET  /backend/v1/asaas/admin-analytics?months=12 (admin)
+ */
+
+/** Preços canônicos do checkout (src/pages/Subscription.tsx). */
+export const PLAN_PRICES = {
+  pro: { monthly: 69.9, yearly: 578.76 },
+  max: { monthly: 129.9, yearly: 1075.56 },
+} as const
+
+export type PlanKey = keyof typeof PLAN_PRICES
+export type PlanCycle = 'monthly' | 'yearly'
+
+export const PLAN_LABELS: Record<PlanKey, string> = { pro: 'Pro', max: 'Max' }
+export const CYCLE_LABELS: Record<PlanCycle, string> = { monthly: 'Mensal', yearly: 'Anual' }
+
+export function formatBRL(value: number): string {
+  return 'R$ ' + value.toFixed(2).replace('.', ',')
+}
+
+/**
+ * Mudança de plano: o backend atualiza PRIMEIRO a assinatura ATIVA na Asaas
+ * (valor/ciclo do plano escolhido) e só depois reflete o plano localmente.
+ * Sem ASAAS_API_KEY a rota responde 400 com mensagem clara, nada muda.
+ */
+export async function updateSubscriptionPlan(
+  plan: PlanKey,
+  cycle: PlanCycle,
+): Promise<BillingSubscription> {
+  const res = await pb.send<{ subscription: BillingSubscription }>(
+    '/backend/v1/asaas/update-subscription-plan',
+    { method: 'POST', body: JSON.stringify({ plan, cycle }) },
+  )
+  return (res?.subscription as BillingSubscription) || (res as unknown as BillingSubscription)
+}
+
+export type AdminPaymentAnalytics = {
+  months: number
+  monthlyRevenue: { month: string; revenue: number; count: number }[]
+  byStatus: Record<string, number>
+  current: { revenue: number; paidCount: number; avgTicket: number; failureRate: number }
+  previous: { revenue: number; paidCount: number; avgTicket: number; failureRate: number }
+}
+
+/** Analytics de pagamentos (SÓ admin): GET /backend/v1/asaas/admin-analytics. */
+export async function getAdminPaymentAnalytics(months = 12): Promise<AdminPaymentAnalytics> {
+  const res = await pb.send<AdminPaymentAnalytics>(
+    `/backend/v1/asaas/admin-analytics?months=${encodeURIComponent(String(months))}`,
+    { method: 'GET' },
+  )
+  return res
+}
+
+export type { BillingSubscription, PaymentItem }
