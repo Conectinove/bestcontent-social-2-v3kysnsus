@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Calendar, CreditCard, Download, Loader2, Receipt, Wallet } from 'lucide-react'
+import { Calendar, CreditCard, FileText, Loader2, Receipt, Wallet } from 'lucide-react'
 import pb from '@/lib/pocketbase/client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -20,6 +20,7 @@ import {
   type PaymentItem,
   type PaymentStatus,
 } from '@/services/payments'
+import { openPaymentInvoice } from '@/services/payments-invoice'
 
 /**
  * Histórico de pagamentos do usuário logado (/app/pagamentos).
@@ -28,11 +29,14 @@ import {
  */
 
 const STATUS_OPTIONS: { value: string; label: string }[] = [
-  { value: 'all', label: 'Todos os status' },
-  { value: 'paid', label: 'Pagos' },
+  { value: 'all', label: 'Todos' },
   { value: 'confirmed', label: 'Confirmados' },
+  { value: 'paid', label: 'Pagos' },
   { value: 'pending', label: 'Pendentes' },
+  { value: 'overdue', label: 'Vencidos' },
+  { value: 'refunded', label: 'Reembolsados' },
   { value: 'failed', label: 'Falhados' },
+  { value: 'cancelled', label: 'Cancelados' },
 ]
 
 function formatBRL(value: number): string {
@@ -72,6 +76,10 @@ export default function PaymentHistoryPage() {
   const isAdmin =
     pb.authStore.record?.role === 'admin' ||
     pb.authStore.record?.email === 'midiaviva@bestcontent.ai'
+  const counts: Record<string, number> = { all: payments.length }
+  for (const p of payments) {
+    counts[p.status] = (counts[p.status] || 0) + 1
+  }
   const visible =
     statusFilter === 'all' ? payments : payments.filter((p) => p.status === statusFilter)
 
@@ -106,23 +114,38 @@ export default function PaymentHistoryPage() {
         </div>
       </div>
 
-      {/* Filtro de status (client-side, em memória) */}
-      <div className="w-full sm:w-56">
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger
-            aria-label="Filtrar por status"
-            className="h-10 rounded-xl text-xs bg-background"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUS_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      {/* Filtro por status (chips com contagem, em memória) */}
+      <div
+        className="flex flex-wrap items-center gap-1.5"
+        role="group"
+        aria-label="Filtrar pagamentos por status"
+      >
+        {STATUS_OPTIONS.map((opt) => {
+          const count = counts[opt.value] || 0
+          const active = statusFilter === opt.value
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setStatusFilter(opt.value)}
+              aria-pressed={active}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                active
+                  ? 'bg-primary text-primary-foreground border-primary'
+                  : 'bg-background text-muted-foreground border-border hover:bg-muted/50'
+              }`}
+            >
+              {opt.label}
+              <span
+                className={`text-[10px] tabular-nums px-1.5 rounded-full ${
+                  active ? 'bg-primary-foreground/20' : 'bg-muted'
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          )
+        })}
       </div>
 
       {/* Lista */}
@@ -186,18 +209,16 @@ export default function PaymentHistoryPage() {
                     >
                       {PAYMENT_STATUS_LABELS[p.status as PaymentStatus] || p.status}
                     </Badge>
-                    {(p.asaasInvoiceUrl || p.bankSlipUrl) && (
-                      <Button asChild size="sm" variant="ghost" className="h-7 w-7 p-0 rounded-lg">
-                        <a
-                          href={p.asaasInvoiceUrl || p.bankSlipUrl}
-                          target="_blank"
-                          rel="noreferrer noopener"
-                          aria-label="Abrir fatura"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                        </a>
-                      </Button>
-                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 w-7 p-0 rounded-lg text-muted-foreground hover:text-foreground"
+                      aria-label="Fatura"
+                      title="Fatura"
+                      onClick={() => openPaymentInvoice(p)}
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                    </Button>
                   </div>
                 </li>
               ))}

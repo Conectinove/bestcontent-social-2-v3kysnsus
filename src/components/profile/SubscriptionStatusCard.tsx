@@ -96,10 +96,22 @@ export default function SubscriptionStatusCard() {
               )}
             </p>
             {sub.isActive && sub.renewsAt ? (
-              <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5">
-                <CalendarClock className="w-3.5 h-3.5" />
-                Próxima renovação: {formatDate(sub.renewsAt)}
-              </p>
+              <>
+                <div className="mt-2.5 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 inline-flex items-center gap-2">
+                  <CalendarClock className="w-4 h-4 text-primary shrink-0" />
+                  <div>
+                    <p className="text-[10px] uppercase font-bold tracking-wide text-muted-foreground leading-none">
+                      Próxima renovação
+                    </p>
+                    <p className="text-xs font-extrabold leading-tight mt-0.5">
+                      {formatDate(sub.renewsAt)}
+                    </p>
+                  </div>
+                </div>
+                <p className="text-[11px] text-muted-foreground mt-1.5">
+                  A assinatura renova automaticamente nessa data.
+                </p>
+              </>
             ) : sub.lastPaidAt ? (
               <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5">
                 <CalendarClock className="w-3.5 h-3.5" />

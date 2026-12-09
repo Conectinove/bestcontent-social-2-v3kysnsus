@@ -111,8 +111,17 @@ export default function StudentProfilePage() {
         </div>
       </Card>
 
-      {/* Status da assinatura (dados reais de cobrança Asaas) */}
+      {/* Status da assinatura (dados reais de cobrança Asaas) — inclui próxima renovação */}
       <SubscriptionStatusCard />
+      {user?.plan && user.plan !== 'free' && (
+        <p className="text-xs text-muted-foreground -mt-3 px-1">
+          A renovação da assinatura é automática na data exibida acima; os pagamentos ficam em{' '}
+          <Link to="/app/pagamentos" className="underline underline-offset-2 hover:text-foreground">
+            /app/pagamentos
+          </Link>
+          .
+        </p>
+      )}
 
       {/* Certificados conquistados */}
       {loading ? (

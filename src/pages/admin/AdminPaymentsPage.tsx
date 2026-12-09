@@ -5,8 +5,10 @@ import {
   BadgeDollarSign,
   Calendar,
   CreditCard,
+  FileText,
   Loader2,
   Receipt,
+  RotateCcw,
   ShieldCheck,
   TrendingUp,
   Users,
@@ -18,6 +20,16 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -25,6 +37,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useAuth } from '@/context/AuthContext'
+import { useToast } from '@/hooks/use-toast'
 import {
   listAdminPayments,
   PAYMENT_STATUS_LABELS,
@@ -33,6 +46,7 @@ import {
   type PaymentItem,
   type PaymentStatus,
 } from '@/services/payments'
+import { openPaymentInvoice, refundPaymentAsAdmin } from '@/services/payments-invoice'
 
 /**
  * Dashboard admin de pagamentos (/app/admin/pagamentos).
@@ -100,10 +114,13 @@ function TotalsCard({ icon, label, value, hint, tone = 'default' }: TotalsCardPr
 
 export function AdminPaymentsPage() {
   const { user } = useAuth()
+  const { toast } = useToast()
   const isAdmin = user?.role === 'admin' || user?.email === 'midiaviva@bestcontent.ai'
   const [summary, setSummary] = useState<AdminBillingSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('all')
+  const [refundTarget, setRefundTarget] = useState<PaymentItem | null>(null)
+  const [refundLoading, setRefundLoading] = useState(false)
 
   const load = useCallback(async (status: string) => {
     setLoading(true)
@@ -142,6 +159,31 @@ export function AdminPaymentsPage() {
   }
 
   const totals = summary?.totals
+
+  const handleRefund = async () => {
+    if (!refundTarget) return
+    setRefundLoading(true)
+    try {
+      await refundPaymentAsAdmin(refundTarget.id)
+      toast({
+        title: 'Pagamento reembolsado',
+        description: 'A Asaas confirmou o reembolso e o status foi atualizado.',
+      })
+      setRefundTarget(null)
+      await load(statusFilter)
+    } catch (err: any) {
+      toast({
+        title: 'Não foi possível reembolsar',
+        description:
+          err?.response?.error ||
+          err?.message ||
+          'Erro inesperado. O status do pagamento foi mantido.',
+        variant: 'destructive',
+      })
+    } finally {
+      setRefundLoading(false)
+    }
+  }
 
   return (
     <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-5 pb-safe">
@@ -327,6 +369,29 @@ export function AdminPaymentsPage() {
                     >
                       {PAYMENT_STATUS_LABELS[p.status as PaymentStatus] || p.status}
                     </Badge>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 w-7 p-0 rounded-lg text-muted-foreground hover:text-foreground"
+                      aria-label="Fatura"
+                      title="Fatura"
+                      onClick={() => openPaymentInvoice(p)}
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                    </Button>
+                    {(p.status === 'confirmed' || p.status === 'paid') && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={refundLoading}
+                        className="h-7 w-7 p-0 rounded-lg text-red-500/80 hover:text-red-600 hover:bg-red-500/10"
+                        aria-label="Reembolsar"
+                        title="Reembolsar"
+                        onClick={() => setRefundTarget(p)}
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
                   </div>
                 </li>
               ))}
@@ -334,6 +399,48 @@ export function AdminPaymentsPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Confirmação de reembolso (irreversível — passa pela Asaas) */}
+      <AlertDialog
+        open={refundTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !refundLoading) setRefundTarget(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reembolsar pagamento?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {refundTarget && (
+                <>
+                  O pagamento de <b>{formatBRL(refundTarget.amount)}</b> de{' '}
+                  <b>{refundTarget.user?.name || 'usuário'}</b> será reembolsado via Asaas. Essa
+                  ação não pode ser desfeita.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={refundLoading}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={refundLoading}
+              onClick={(e) => {
+                e.preventDefault()
+                handleRefund()
+              }}
+              className="bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600"
+            >
+              {refundLoading ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Reembolsando…
+                </>
+              ) : (
+                'Confirmar reembolso'
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {loading && (
         <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">

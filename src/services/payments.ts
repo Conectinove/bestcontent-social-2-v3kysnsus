@@ -99,6 +99,14 @@ export async function listMyPayments(
   return (res?.payments as PaymentItem[]) || []
 }
 
+/** Reembolso admin: POST /asaas/refund (role admin validado server-side no hook). */
+export async function refundPaymentAdmin(paymentId: string): Promise<void> {
+  await pb.send(`/backend/v1/asaas/refund`, {
+    method: 'POST',
+    body: JSON.stringify({ paymentId }),
+  })
+}
+
 /** Dashboard consolidado (somente admin): totais + últimos pagamentos. */
 export async function listAdminPayments(
   page = 1,

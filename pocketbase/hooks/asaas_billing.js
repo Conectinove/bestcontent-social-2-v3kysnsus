@@ -731,6 +731,109 @@ routerAdd(
  * dos últimos pagamentos. `?status=` filtra apenas a lista, não os totais.
  */
 routerAdd(
+  'POST',
+  '/backend/v1/asaas/refund',
+  (e) => {
+    const authRecord = e.auth
+    if (!authRecord) {
+      return e.json(401, { error: 'Não autorizado' })
+    }
+
+    // Checagem de role admin OBRIGATÓRIA server-side (mesmo padrão de admin-summary)
+    const isAdmin =
+      authRecord.getString('role') === 'admin' ||
+      String(authRecord.getString('email') || '') === 'midiaviva@bestcontent.ai'
+    if (!isAdmin) {
+      return e.json(403, { error: 'Acesso restrito a administradores' })
+    }
+
+    const body = e.requestInfo().body || {}
+    const paymentId = String(body.paymentId || '').trim()
+    if (!paymentId) {
+      return e.json(400, { error: 'paymentId é obrigatório' })
+    }
+
+    // Segredo da Asaas: se ausente, resposta clara — sem valor no código
+    const apiKey = ($os.getenv('ASAAS_API_KEY') || '').trim()
+    if (!apiKey) {
+      return e.json(400, {
+        error:
+          'Reembolso indisponível: a chave ASAAS_API_KEY não está configurada nos segredos do Skip Cloud.',
+      })
+    }
+
+    const asaasEnv = ($os.getenv('ASAAS_ENV') || '').trim().toLowerCase()
+    const isLive =
+      asaasEnv === 'production' ||
+      asaasEnv === 'prd' ||
+      asaasEnv === 'live' ||
+      apiKey.startsWith('$aact_prod_')
+    const asaasBaseUrl = isLive ? 'https://api.asaas.com/v3' : 'https://sandbox.asaas.com/api/v3'
+
+    try {
+      const paymentsCol = e.app.findCollectionByNameOrId('payments')
+      const pay = e.app.findRecordById(paymentsCol.id, paymentId)
+
+      const status = pay.getString('status')
+      const asaasId = pay.getString('asaas_payment_id')
+      if (!asaasId) {
+        return e.json(400, {
+          error: 'Pagamento sem identificador Asaas (cobrança local/simulada) — não reembolsável.',
+        })
+      }
+      if (status !== 'paid' && status !== 'confirmed') {
+        return e.json(400, {
+          error:
+            'Somente pagamentos confirmados podem ser reembolsados (status atual: ' + status + ').',
+        })
+      }
+
+      // Chama a API da Asaas para criar o reembolso
+      let refundRes
+      try {
+        refundRes = $http.send({
+          url: asaasBaseUrl + '/payments/' + asaasId + '/refund',
+          method: 'POST',
+          headers: {
+            access_token: apiKey,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ value: pay.getFloat('amount') }),
+          timeout: 20,
+        })
+      } catch (httpErr) {
+        console.log('[Asaas Refund] Falha na chamada HTTP:', httpErr)
+        return e.json(502, { error: 'Falha na comunicação com o gateway Asaas. Status mantido.' })
+      }
+
+      if (refundRes.statusCode < 200 || refundRes.statusCode >= 300) {
+        console.log('[Asaas Refund] Asaas recusou o reembolso:', refundRes.raw)
+        // Não muda o status quando a Asaas não confirma
+        return e.json(502, {
+          error: 'A Asaas recusou o reembolso. Status do pagamento mantido em ' + status + '.',
+        })
+      }
+
+      // Asaas confirmou: marca como refundado localmente (o webhook também
+      // trata PAYMENT_REFUNDED, e este set é idempotente com ele)
+      pay.set('status', 'refunded')
+      e.app.save(pay)
+
+      console.log('[Asaas Refund] Pagamento', asaasId, 'reembolsado por admin')
+      return e.json(200, {
+        success: true,
+        paymentId: pay.id,
+        status: 'refunded',
+      })
+    } catch (err) {
+      console.log('[Asaas Refund] Erro:', err)
+      return e.json(500, { error: 'Falha ao processar reembolso' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+routerAdd(
   'GET',
   '/backend/v1/asaas/admin-summary',
   (e) => {
