@@ -4,7 +4,13 @@
  * - POST /backend/v1/asaas/webhook (recebe eventos PAYMENT_RECEIVED / PAYMENT_CONFIRMED do Asaas e credita plano ou créditos)
  * - GET /backend/v1/asaas/status (verifica se gateway está configurado)
  * - POST /backend/v1/asaas/cancel-subscription (cancela a assinatura na Asaas e marca o usuário; exige login + dono)
+ * - POST /backend/v1/asaas/update-subscription-plan (mudança de plano/ciclo na Asaas; exige login + dono)
  * - GET /backend/v1/asaas/admin-users (busca de usuários por nome/e-mail, SOMENTE admin)
+ *
+ * Regra da casa (JSVM do PocketBase): NENHUMA const/function do topo do
+ * arquivo é referenciada dentro de callbacks (routerAdd/cronAdd) — toda a
+ * lógica fica INLINE no callback. Lookups por variável usam new Map() /
+ * Object.create(null), nunca {} indexado.
  */
 
 routerAdd('GET', '/backend/v1/asaas/status', (e) => {
@@ -359,6 +365,172 @@ routerAdd('POST', '/backend/v1/asaas/webhook', (e) => {
   const itemId = paymentRecord.getString('item_id')
   const creditsAmount = paymentRecord.getInt('credits_amount') || 0
 
+  // notifyPaymentFailure — INLINE no callback (o JSVM do PocketBase não expõe
+  // funções declaradas no topo do arquivo dentro de routerAdd; causou o erro
+  // "Hook scoping error" no deploy v0.0.395). Anti-duplicidade: flag
+  // payments.failure_notified + coleção payment_failure_alerts (chave única
+  // por asaas_payment_id). MailerMessage padrão da casa (violeta #7c3aed).
+  const notifyPaymentFailure = function (
+    e,
+    paymentRecord,
+    usersCol,
+    userId,
+    asaasPaymentId,
+    event,
+    failureLabel,
+  ) {
+    try {
+      // Anti-duplicidade 1: flag no próprio pagamento
+      if (paymentRecord.getBool('failure_notified')) {
+        return
+      }
+
+      const amount = paymentRecord.getFloat('amount') || 0
+      const amountBRL = 'R$ ' + amount.toFixed(2).replace('.', ',')
+      const itemTitle =
+        paymentRecord.getString('item_title') ||
+        paymentRecord.getString('item_id') ||
+        'Assinatura MidiaViva'
+
+      let userEmail = ''
+      let userName = ''
+      try {
+        const owner = e.app.findRecordById(usersCol.id, userId)
+        userEmail = owner.getString('email') || ''
+        userName = owner.getString('name') || 'Cliente'
+      } catch (_) {}
+
+      // Anti-duplicidade 2: registro de alerta com chave única por pagamento
+      let alertColId = ''
+      try {
+        alertColId = e.app.findCollectionByNameOrId('payment_failure_alerts').id
+      } catch (_) {
+        console.log(
+          '[Asaas FailureEmail] Coleção payment_failure_alerts ausente — rodar a migration 0179.',
+        )
+      }
+
+      let adminEmails = []
+      try {
+        const admins = e.app.findRecordsByFilter(
+          'users',
+          'role = "admin" || email = "midiaviva@bestcontent.ai"',
+          '-created',
+          10,
+          0,
+        )
+        const seen = new Map()
+        for (let i = 0; i < admins.length; i++) {
+          const mail = String(admins[i].getString('email') || '').trim()
+          if (mail && !seen.has(mail)) {
+            seen.set(mail, true)
+            adminEmails.push(mail)
+          }
+        }
+      } catch (admErr) {
+        console.log('[Asaas FailureEmail] Erro ao buscar admins:', admErr)
+      }
+
+      const detailRows =
+        '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Pagamento (Asaas)</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;"><code>' +
+        asaasPaymentId +
+        '</code></td></tr>' +
+        '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Produto</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
+        itemTitle +
+        '</td></tr>' +
+        '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Valor</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
+        amountBRL +
+        '</td></tr>' +
+        '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Cliente</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
+        userName +
+        (userEmail ? ' &lt;' + userEmail + '&gt;' : '') +
+        '</td></tr>' +
+        '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Evento</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
+        event +
+        '</td></tr>' +
+        '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Motivo</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
+        failureLabel +
+        '</td></tr>'
+
+      const buildHtml = function (isUser) {
+        const greeting = isUser
+          ? '<p style="color:#555;font-size:13px;margin:0 0 14px;">Olá ' +
+            userName +
+            ', identificamos um problema com a cobrança da sua assinatura MidiaViva.</p>'
+          : '<p style="color:#555;font-size:13px;margin:0 0 14px;">Uma cobrança falhou ou venceu no gateway Asaas. Confira os dados abaixo para agir rápido (reenvio ou contato com o cliente).</p>'
+        const action = isUser
+          ? '<p style="color:#555;font-size:13px;margin:0;">Atualize sua forma de pagamento em <a href="https://midiaviva.ai/app/assinatura" style="color:#7c3aed;font-weight:bold;">midiaviva.ai/app/assinatura</a> para manter o acesso aos recursos do plano.</p>'
+          : ''
+        return (
+          '<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">' +
+          '<h2 style="color:#7c3aed;margin:0 0 4px;">⚠️ Falha no pagamento</h2>' +
+          '<p style="color:#555;font-size:13px;margin:0 0 16px;">MidiaViva · Notificação automática</p>' +
+          greeting +
+          '<table style="border-collapse:collapse;width:100%;font-size:13px;">' +
+          '<tr style="background:#f5f3ff;"><th style="padding:6px 10px;text-align:left;">Campo</th><th style="padding:6px 10px;text-align:right;">Detalhe</th></tr>' +
+          detailRows +
+          '</table>' +
+          action +
+          '<p style="color:#999;font-size:11px;margin-top:16px;">E-mail automático do portal MidiaViva.ai — integração Asaas.</p>' +
+          '</div>'
+        )
+      }
+
+      let recipientCount = 0
+      const sendTo = function (mail, isUser) {
+        if (!mail) return
+        try {
+          const message = new MailerMessage({
+            fromMail: $app.settings().meta.senderAddress,
+            fromName: $app.settings().meta.senderName,
+            to: [{ address: mail }],
+            subject: 'MidiaViva · Falha no pagamento — ' + amountBRL + ' (' + itemTitle + ')',
+            html: buildHtml(isUser),
+          })
+          $app.newMailClient().send(message)
+          recipientCount++
+        } catch (mailErr) {
+          console.log('[Asaas FailureEmail] Erro ao enviar para ' + mail + ':', mailErr)
+        }
+      }
+
+      for (let i = 0; i < adminEmails.length; i++) {
+        sendTo(adminEmails[i], false)
+      }
+      sendTo(userEmail, true)
+
+      paymentRecord.set('failure_notified', true)
+      e.app.save(paymentRecord)
+
+      if (alertColId) {
+        try {
+          const alert = new Record(e.app.findCollectionByNameOrId('payment_failure_alerts'))
+          alert.set('asaas_payment_id', asaasPaymentId)
+          alert.set('event', event)
+          alert.set('amount', amount)
+          alert.set('user_email', userEmail)
+          alert.set(
+            'recipients',
+            adminEmails.join(', ') +
+              (userEmail ? (adminEmails.length ? ', ' : '') + userEmail : ''),
+          )
+          e.app.save(alert)
+        } catch (aErr) {
+          console.log('[Asaas FailureEmail] Erro ao registrar alerta:', aErr)
+        }
+      }
+
+      console.log(
+        '[Asaas FailureEmail] Alerta de falha enviado para',
+        recipientCount,
+        'destinatário(s) — pagamento',
+        asaasPaymentId,
+      )
+    } catch (err) {
+      console.log('[Asaas FailureEmail] Erro geral (webhook preservado):', err)
+    }
+  }
+
   // 1. EVENTO: PAGAMENTO CONFIRMADO
   if (isConfirmed) {
     // IDEMPOTÊNCIA: Se já foi marcado como pago/confirmado, não credita novamente!
@@ -680,13 +852,14 @@ routerAdd(
       )
 
       // Admins veem quem pagou: resolve nome/e-mail dos usuários envolvidos
-      let usersMap = {}
+      // (new Map() — lookup por variável em {} é recusado pelo guard de deploy)
+      const usersMap = new Map()
       if (isAdmin) {
         const ids = []
         for (let i = 0; i < records.length; i++) {
           const uid = records[i].getString('user')
-          if (uid && !usersMap[uid]) {
-            usersMap[uid] = null
+          if (uid && !usersMap.has(uid)) {
+            usersMap.set(uid, null)
             ids.push(uid)
           }
         }
@@ -695,12 +868,12 @@ routerAdd(
             const orFilter = ids.map((id) => 'id = "' + id + '"').join(' || ')
             const users = e.app.findRecordsByFilter('users', orFilter, '', 100, 0)
             for (let j = 0; j < users.length; j++) {
-              usersMap[users[j].id] = {
+              usersMap.set(users[j].id, {
                 id: users[j].id,
                 name: users[j].getString('name'),
                 email: users[j].getString('email'),
                 plan: users[j].getString('plan'),
-              }
+              })
             }
           } catch (uErr) {
             console.log('[Asaas Payments] Erro ao resolver usuários:', uErr)
@@ -722,7 +895,7 @@ routerAdd(
         creditsAmount: r.getInt('credits_amount'),
         paidAt: r.getString('paid_at'),
         created: r.getString('created'),
-        user: usersMap[r.getString('user')] || null,
+        user: usersMap.get(r.getString('user')) || null,
       }))
 
       return e.json(200, { payments: items, page: page, perPage: perPage })
@@ -743,173 +916,6 @@ routerAdd(
  * NADA é marcado como cancelado. Sem assinatura ativa na Asaas: só desliga a
  * renovação local (plano volta a ficar sem renovação automática).
  */
-
-/**
- * notifyPaymentFailure — e-mail de falha de pagamento (OVERDUE/FAILED) para
- * admin(s) + usuário dono, com anti-duplicidade pela coleção payment_failure_alerts
- * (chave única asaas_payment_id: um id de pagamento só gera UM alerta, mesmo que
- * o webhook reenvie o evento). Usa o MailerMessage padrão da casa (violeta #7c3aed).
- * Nunca quebra o webhook: erro de SMTP é só logado.
- */
-function notifyPaymentFailure(
-  e,
-  paymentRecord,
-  usersCol,
-  userId,
-  asaasPaymentId,
-  event,
-  failureLabel,
-) {
-  try {
-    // Anti-duplicidade 1: flag no próprio pagamento
-    if (paymentRecord.getBool('failure_notified')) {
-      return
-    }
-
-    const amount = paymentRecord.getFloat('amount') || 0
-    const amountBRL = 'R$ ' + amount.toFixed(2).replace('.', ',')
-    const itemTitle =
-      paymentRecord.getString('item_title') ||
-      paymentRecord.getString('item_id') ||
-      'Assinatura MidiaViva'
-
-    let userEmail = ''
-    let userName = ''
-    try {
-      const owner = e.app.findRecordById(usersCol.id, userId)
-      userEmail = owner.getString('email') || ''
-      userName = owner.getString('name') || 'Cliente'
-    } catch (_) {}
-
-    // Anti-duplicidade 2: registro de alerta com chave única por pagamento
-    let alertColId = ''
-    try {
-      alertColId = e.app.findCollectionByNameOrId('payment_failure_alerts').id
-    } catch (_) {
-      console.log(
-        '[Asaas FailureEmail] Coleção payment_failure_alerts ausente — rodar a migration 0171.',
-      )
-    }
-
-    let adminEmails = []
-    try {
-      const admins = e.app.findRecordsByFilter(
-        'users',
-        'role = "admin" || email = "midiaviva@bestcontent.ai"',
-        '-created',
-        10,
-        0,
-      )
-      const seen = new Map()
-      for (let i = 0; i < admins.length; i++) {
-        const mail = String(admins[i].getString('email') || '').trim()
-        if (mail && !seen.has(mail)) {
-          seen.set(mail, true)
-          adminEmails.push(mail)
-        }
-      }
-    } catch (admErr) {
-      console.log('[Asaas FailureEmail] Erro ao buscar admins:', admErr)
-    }
-
-    const detailRows =
-      '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Pagamento (Asaas)</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;"><code>' +
-      asaasPaymentId +
-      '</code></td></tr>' +
-      '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Produto</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
-      itemTitle +
-      '</td></tr>' +
-      '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Valor</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
-      amountBRL +
-      '</td></tr>' +
-      '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Cliente</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
-      userName +
-      (userEmail ? ' &lt;' + userEmail + '&gt;' : '') +
-      '</td></tr>' +
-      '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Evento</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
-      event +
-      '</td></tr>' +
-      '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Motivo</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
-      failureLabel +
-      '</td></tr>'
-
-    const buildHtml = function (isUser) {
-      const greeting = isUser
-        ? '<p style="color:#555;font-size:13px;margin:0 0 14px;">Olá ' +
-          userName +
-          ', identificamos um problema com a cobrança da sua assinatura MidiaViva.</p>'
-        : '<p style="color:#555;font-size:13px;margin:0 0 14px;">Uma cobrança falhou ou venceu no gateway Asaas. Confira os dados abaixo para agir rápido (reenvio ou contato com o cliente).</p>'
-      const action = isUser
-        ? '<p style="color:#555;font-size:13px;margin:0;">Atualize sua forma de pagamento em <a href="https://midiaviva.ai/app/assinatura" style="color:#7c3aed;font-weight:bold;">midaviva.ai/app/assinatura</a> para manter o acesso aos recursos do plano.</p>'
-        : ''
-      return (
-        '<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">' +
-        '<h2 style="color:#7c3aed;margin:0 0 4px;">⚠️ Falha no pagamento</h2>' +
-        '<p style="color:#555;font-size:13px;margin:0 0 16px;">MidiaViva · Notificação automática</p>' +
-        greeting +
-        '<table style="border-collapse:collapse;width:100%;font-size:13px;">' +
-        '<tr style="background:#f5f3ff;"><th style="padding:6px 10px;text-align:left;">Campo</th><th style="padding:6px 10px;text-align:right;">Detalhe</th></tr>' +
-        detailRows +
-        '</table>' +
-        action +
-        '<p style="color:#999;font-size:11px;margin-top:16px;">E-mail automático do portal MidiaViva.ai — integração Asaas.</p>' +
-        '</div>'
-      )
-    }
-
-    let recipientCount = 0
-    const sendTo = function (mail, isUser) {
-      if (!mail) return
-      try {
-        const message = new MailerMessage({
-          fromMail: $app.settings().meta.senderAddress,
-          fromName: $app.settings().meta.senderName,
-          to: [{ address: mail }],
-          subject: 'MidiaViva · Falha no pagamento — ' + amountBRL + ' (' + itemTitle + ')',
-          html: buildHtml(isUser),
-        })
-        $app.newMailClient().send(message)
-        recipientCount++
-      } catch (mailErr) {
-        console.log('[Asaas FailureEmail] Erro ao enviar para ' + mail + ':', mailErr)
-      }
-    }
-
-    for (let i = 0; i < adminEmails.length; i++) {
-      sendTo(adminEmails[i], false)
-    }
-    sendTo(userEmail, true)
-
-    paymentRecord.set('failure_notified', true)
-    e.app.save(paymentRecord)
-
-    if (alertColId) {
-      try {
-        const alert = new Record(e.app.findCollectionByNameOrId('payment_failure_alerts'))
-        alert.set('asaas_payment_id', asaasPaymentId)
-        alert.set('event', event)
-        alert.set('amount', amount)
-        alert.set('user_email', userEmail)
-        alert.set(
-          'recipients',
-          adminEmails.join(', ') + (userEmail ? (adminEmails.length ? ', ' : '') + userEmail : ''),
-        )
-        e.app.save(alert)
-      } catch (aErr) {
-        console.log('[Asaas FailureEmail] Erro ao registrar alerta:', aErr)
-      }
-    }
-
-    console.log(
-      '[Asaas FailureEmail] Alerta de falha enviado para',
-      recipientCount,
-      'destinatário(s) — pagamento',
-      asaasPaymentId,
-    )
-  } catch (err) {
-    console.log('[Asaas FailureEmail] Erro geral (webhook preservado):', err)
-  }
-}
 
 routerAdd(
   'POST',
@@ -990,11 +996,11 @@ routerAdd(
       try {
         const parsed = JSON.parse(listRes.raw)
         const items = (parsed && parsed.data) || []
-        const wanted = { ACTIVE: 1, PENDING: 2 }
         for (let i = 0; i < items.length; i++) {
           const s = items[i]
           const st = String(s.status || '').toUpperCase()
-          if (wanted[st] && (!activeSub || st === 'ACTIVE')) {
+          const wanted = st === 'ACTIVE' || st === 'PENDING'
+          if (wanted && (!activeSub || st === 'ACTIVE')) {
             activeSub = s
             if (st === 'ACTIVE') break
           }
@@ -1085,11 +1091,6 @@ routerAdd(
  * Sem ASAAS_API_KEY: 400 claro, nada é alterado.
  */
 
-const PLAN_PRICES = {
-  pro: { monthly: 69.9, yearly: 578.76 },
-  max: { monthly: 129.9, yearly: 1075.56 },
-}
-
 routerAdd(
   'POST',
   '/backend/v1/asaas/update-subscription-plan',
@@ -1111,7 +1112,12 @@ routerAdd(
         .trim()
         .toLowerCase()
 
-      if (!PLAN_PRICES[targetPlan]) {
+      // Preços canônicos do checkout (src/pages/Subscription.tsx) — INLINE no
+      // callback (o JSVM do PocketBase não expõe consts de topo em routerAdd)
+      const planPrices = new Map()
+      planPrices.set('pro', { monthly: 69.9, yearly: 578.76 })
+      planPrices.set('max', { monthly: 129.9, yearly: 1075.56 })
+      if (!planPrices.has(targetPlan)) {
         return e.json(400, { error: 'Plano inválido. Opções: pro, max.' })
       }
       if (targetCycle !== 'monthly' && targetCycle !== 'yearly') {
@@ -1191,7 +1197,8 @@ routerAdd(
       }
 
       // 2) Atualiza valor/ciclo na Asaas (só para a assinatura do próprio user)
-      const newValue = PLAN_PRICES[targetPlan][targetCycle]
+      const cyclePrices = planPrices.get(targetPlan) || { monthly: 0, yearly: 0 }
+      const newValue = targetCycle === 'yearly' ? cyclePrices.yearly : cyclePrices.monthly
       const asaasCycle = targetCycle === 'yearly' ? 'YEARLY' : 'MONTHLY'
       let updRes = null
       try {
@@ -1326,9 +1333,9 @@ routerAdd(
 )
 
 /**
- * GET /backend/v1/asaas/admin-summary — dashboard consolidado (SÓ admin). * Totais globais (receita, por status, por plano), usuários pagantes e lista
- * dos últimos pagamentos. `?status=` filtra apenas a lista, não os totais.
- * `?from=YYYY-MM-DD&to=YYYY-MM-DD` filtra também a lista por período.
+ * POST /backend/v1/asaas/refund — reembolso de pagamento confirmado
+ * (SOMENTE admin). Chama a API da Asaas primeiro; só marca o status local
+ * quando a Asaas confirma (fail-closed, padrão do cancelamento).
  */
 routerAdd(
   'POST',
@@ -1433,6 +1440,12 @@ routerAdd(
   $apis.requireAuth(),
 )
 
+/**
+ * GET /backend/v1/asaas/admin-summary — dashboard consolidado (SÓ admin).
+ * Totais globais (receita, por status, por plano), usuários pagantes e lista
+ * dos últimos pagamentos. `?status=` filtra apenas a lista, não os totais.
+ * `?from=YYYY-MM-DD&to=YYYY-MM-DD` filtra também a lista por período.
+ */
 routerAdd(
   'GET',
   '/backend/v1/asaas/admin-summary',
@@ -1464,9 +1477,9 @@ routerAdd(
       let failedCount = 0
       let cancelledCount = 0
       let refundedCount = 0
-      const byStatus = {}
-      const byPlan = {}
-      const payerIds = {}
+      const byStatus = Object.create(null)
+      const byPlan = Object.create(null)
+      const payerIds = new Map()
 
       for (let i = 0; i < all.length; i++) {
         const r = all[i]
@@ -1480,7 +1493,7 @@ routerAdd(
             const key = r.getString('item_title') || r.getString('item_id') || 'plano'
             byPlan[key] = (byPlan[key] || 0) + r.getFloat('amount')
           }
-          payerIds[r.getString('user')] = true
+          payerIds.set(r.getString('user'), true)
         } else if (st === 'pending') {
           pendingCount++
         } else if (st === 'overdue') {
@@ -1511,13 +1524,14 @@ routerAdd(
       }
       const records = e.app.findRecordsByFilter('payments', listFilter, '-created', perPage, 0)
 
-      // Resolve usuários da lista
-      const usersMap = {}
+      // Resolve usuários da lista (new Map() — lookup por variável em {} é
+      // recusado pelo guard de deploy)
+      const usersMap = new Map()
       const ids = []
       for (let i = 0; i < records.length; i++) {
         const uid = records[i].getString('user')
-        if (uid && !usersMap[uid]) {
-          usersMap[uid] = null
+        if (uid && !usersMap.has(uid)) {
+          usersMap.set(uid, null)
           ids.push(uid)
         }
       }
@@ -1526,12 +1540,12 @@ routerAdd(
           const orFilter = ids.map((id) => 'id = "' + id + '"').join(' || ')
           const users = e.app.findRecordsByFilter('users', orFilter, '', 100, 0)
           for (let j = 0; j < users.length; j++) {
-            usersMap[users[j].id] = {
+            usersMap.set(users[j].id, {
               id: users[j].id,
               name: users[j].getString('name'),
               email: users[j].getString('email'),
               plan: users[j].getString('plan'),
-            }
+            })
           }
         } catch (uErr) {
           console.log('[Asaas AdminSummary] Erro ao resolver usuários:', uErr)
@@ -1552,13 +1566,10 @@ routerAdd(
         creditsAmount: r.getInt('credits_amount'),
         paidAt: r.getString('paid_at'),
         created: r.getString('created'),
-        user: usersMap[r.getString('user')] || null,
+        user: usersMap.get(r.getString('user')) || null,
       }))
 
-      let payingUsers = 0
-      for (const k in payerIds) {
-        if (Object.prototype.hasOwnProperty.call(payerIds, k)) payingUsers++
-      }
+      const payingUsers = payerIds.size
 
       return e.json(200, {
         totals: {
@@ -1625,11 +1636,11 @@ routerAdd(
       const prevStart = new Date(currentStart)
       prevStart.setMonth(prevStart.getMonth() - months)
 
-      const monthlyRevenue = {}
-      const monthlyCounts = {}
+      const monthlyRevenue = new Map()
+      const monthlyCounts = new Map()
       for (let i = 0; i < monthKeys.length; i++) {
-        monthlyRevenue[monthKeys[i]] = 0
-        monthlyCounts[monthKeys[i]] = 0
+        monthlyRevenue.set(monthKeys[i], 0)
+        monthlyCounts.set(monthKeys[i], 0)
       }
 
       let curRevenue = 0
@@ -1641,7 +1652,7 @@ routerAdd(
       let overallTotal = 0
       let curFailures = 0
       let prevFailures = 0
-      const byStatus = {}
+      const byStatus = Object.create(null)
 
       for (let i = 0; i < all.length; i++) {
         const r = all[i]
@@ -1655,9 +1666,9 @@ routerAdd(
 
         if (isPaid) {
           paidTotal++
-          if (monthlyRevenue[period] !== undefined) {
-            monthlyRevenue[period] = (monthlyRevenue[period] || 0) + amount
-            monthlyCounts[period] = (monthlyCounts[period] || 0) + 1
+          if (monthlyRevenue.has(period)) {
+            monthlyRevenue.set(period, (monthlyRevenue.get(period) || 0) + amount)
+            monthlyCounts.set(period, (monthlyCounts.get(period) || 0) + 1)
           }
           if (created >= currentStart.toISOString().slice(0, 10)) {
             curRevenue += amount
@@ -1692,8 +1703,8 @@ routerAdd(
         months: months,
         monthlyRevenue: monthKeys.map((k) => ({
           month: k,
-          revenue: Math.round((monthlyRevenue[k] || 0) * 100) / 100,
-          count: monthlyCounts[k] || 0,
+          revenue: Math.round((monthlyRevenue.get(k) || 0) * 100) / 100,
+          count: monthlyCounts.get(k) || 0,
         })),
         byStatus: byStatus,
         current: {
