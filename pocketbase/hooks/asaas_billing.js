@@ -530,3 +530,343 @@ routerAdd(
   },
   $apis.requireAuth(),
 )
+
+/**
+ * GET /backend/v1/asaas/subscription — status da assinatura do usuário logado.
+ * Lê o plano/ciclo do próprio registro users + o último pagamento pago da
+ * coleção payments para derivar situação e data de renovação. Só leitura.
+ */
+routerAdd(
+  'GET',
+  '/backend/v1/asaas/subscription',
+  (e) => {
+    const authRecord = e.auth
+    if (!authRecord) {
+      return e.json(401, { error: 'Não autorizado' })
+    }
+
+    try {
+      const usersCol = e.app.findCollectionByNameOrId('_pb_users_auth_')
+      const user = e.app.findRecordById(usersCol.id, authRecord.id)
+      const plan = user.getString('plan') || 'free'
+      const planCycle = user.getString('plan_cycle') || 'monthly'
+      const isActive = plan !== '' && plan !== 'free'
+
+      let lastPaidAt = ''
+      let lastAmount = 0
+      let billingType = ''
+      let asaasInvoiceUrl = ''
+      let renewsAt = ''
+      let lastPaidItemTitle = ''
+
+      try {
+        const paid = e.app.findRecordsByFilter(
+          'payments',
+          'user = "' + user.id + '" && status = "paid"',
+          '-paid_at',
+          1,
+          0,
+        )
+        if (paid.length > 0) {
+          const last = paid[0]
+          lastPaidAt = last.getString('paid_at')
+          lastAmount = last.getFloat('amount')
+          billingType = last.getString('billing_type')
+          asaasInvoiceUrl = last.getString('asaas_invoice_url')
+          lastPaidItemTitle = last.getString('item_title')
+
+          // Renovação: 1 ciclo após o último pagamento de PLANO pago
+          if (last.getString('type') === 'plan' && lastPaidAt) {
+            const d = new Date(lastPaidAt)
+            if (!isNaN(d.getTime())) {
+              if (planCycle === 'annual') {
+                d.setFullYear(d.getFullYear() + 1)
+              } else {
+                d.setMonth(d.getMonth() + 1)
+              }
+              renewsAt = d.toISOString()
+            }
+          }
+        }
+      } catch (payErr) {
+        console.log('[Asaas Subscription] Erro ao buscar último pagamento:', payErr)
+      }
+
+      return e.json(200, {
+        plan: plan,
+        planCycle: planCycle,
+        planTitle: lastPaidItemTitle || plan,
+        status: isActive ? 'active' : plan === 'free' ? 'free' : 'inactive',
+        isActive: isActive,
+        renewsAt: renewsAt,
+        lastPaidAt: lastPaidAt,
+        lastAmount: lastAmount,
+        billingType: billingType,
+        asaasInvoiceUrl: asaasInvoiceUrl,
+        extraCredits: user.getInt('extra_credits') || 0,
+        planCredits: user.getInt('plan_credits') || 0,
+      })
+    } catch (err) {
+      console.log('[Asaas Subscription] Erro:', err)
+      return e.json(200, {
+        plan: 'free',
+        planCycle: 'monthly',
+        planTitle: 'free',
+        status: 'free',
+        isActive: false,
+        renewsAt: '',
+        lastPaidAt: '',
+        lastAmount: 0,
+        billingType: '',
+        asaasInvoiceUrl: '',
+        extraCredits: 0,
+        planCredits: 0,
+      })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+/**
+ * GET /backend/v1/asaas/payments — histórico de pagamentos do usuário logado.
+ * Query: page, perPage, status. Admins podem passar ?userId= para ver de
+ * qualquer usuário; usuário comum SEMPRE é filtrado pelo próprio e.auth.id.
+ */
+routerAdd(
+  'GET',
+  '/backend/v1/asaas/payments',
+  (e) => {
+    const authRecord = e.auth
+    if (!authRecord) {
+      return e.json(401, { error: 'Não autorizado' })
+    }
+
+    try {
+      const q = e.requestInfo().query || {}
+      const page = Math.max(1, parseInt(String(q.page || '1'), 10) || 1)
+      const perPage = Math.min(100, Math.max(1, parseInt(String(q.perPage || '50'), 10) || 50))
+      const statusFilter = String(q.status || '').trim()
+      const wantUser = String(q.userId || '').trim()
+
+      const isAdmin =
+        authRecord.getString('role') === 'admin' ||
+        String(authRecord.getString('email') || '') === 'midiaviva@bestcontent.ai'
+
+      let targetUserId = authRecord.id
+      if (isAdmin && wantUser) {
+        targetUserId = wantUser
+      }
+
+      let filter = 'user = "' + targetUserId + '"'
+      if (statusFilter && statusFilter !== 'all') {
+        filter += ' && status = "' + statusFilter.replace(/[^a-z_]/g, '') + '"'
+      }
+
+      const records = e.app.findRecordsByFilter(
+        'payments',
+        filter,
+        '-created',
+        perPage,
+        (page - 1) * perPage,
+      )
+
+      // Admins veem quem pagou: resolve nome/e-mail dos usuários envolvidos
+      let usersMap = {}
+      if (isAdmin) {
+        const ids = []
+        for (let i = 0; i < records.length; i++) {
+          const uid = records[i].getString('user')
+          if (uid && !usersMap[uid]) {
+            usersMap[uid] = null
+            ids.push(uid)
+          }
+        }
+        if (ids.length > 0) {
+          try {
+            const orFilter = ids.map((id) => 'id = "' + id + '"').join(' || ')
+            const users = e.app.findRecordsByFilter('users', orFilter, '', 100, 0)
+            for (let j = 0; j < users.length; j++) {
+              usersMap[users[j].id] = {
+                id: users[j].id,
+                name: users[j].getString('name'),
+                email: users[j].getString('email'),
+                plan: users[j].getString('plan'),
+              }
+            }
+          } catch (uErr) {
+            console.log('[Asaas Payments] Erro ao resolver usuários:', uErr)
+          }
+        }
+      }
+
+      const items = records.map((r) => ({
+        id: r.id,
+        type: r.getString('type'),
+        itemId: r.getString('item_id'),
+        itemTitle: r.getString('item_title'),
+        amount: r.getFloat('amount'),
+        billingType: r.getString('billing_type'),
+        status: r.getString('status'),
+        asaasPaymentId: r.getString('asaas_payment_id'),
+        asaasInvoiceUrl: r.getString('asaas_invoice_url'),
+        bankSlipUrl: r.getString('bank_slip_url'),
+        creditsAmount: r.getInt('credits_amount'),
+        paidAt: r.getString('paid_at'),
+        created: r.getString('created'),
+        user: usersMap[r.getString('user')] || null,
+      }))
+
+      return e.json(200, { payments: items, page: page, perPage: perPage })
+    } catch (err) {
+      console.log('[Asaas Payments] Erro:', err)
+      return e.json(200, { payments: [], page: 1, perPage: 50 })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+/**
+ * GET /backend/v1/asaas/admin-summary — dashboard consolidado (SÓ admin).
+ * Totais globais (receita, por status, por plano), usuários pagantes e lista
+ * dos últimos pagamentos. `?status=` filtra apenas a lista, não os totais.
+ */
+routerAdd(
+  'GET',
+  '/backend/v1/asaas/admin-summary',
+  (e) => {
+    const authRecord = e.auth
+    if (!authRecord) {
+      return e.json(401, { error: 'Não autorizado' })
+    }
+
+    const isAdmin =
+      authRecord.getString('role') === 'admin' ||
+      String(authRecord.getString('email') || '') === 'midiaviva@bestcontent.ai'
+    if (!isAdmin) {
+      return e.json(403, { error: 'Acesso restrito a administradores' })
+    }
+
+    try {
+      const q = e.requestInfo().query || {}
+      const statusFilter = String(q.status || '').trim()
+      const perPage = Math.min(100, Math.max(1, parseInt(String(q.perPage || '50'), 10) || 50))
+
+      // Totais: SEMPRE sobre todos os pagamentos
+      const all = e.app.findRecordsByFilter('payments', '', '-created', 1000, 0)
+
+      let revenue = 0
+      let paidCount = 0
+      let pendingCount = 0
+      let overdueCount = 0
+      let failedCount = 0
+      let cancelledCount = 0
+      let refundedCount = 0
+      const byStatus = {}
+      const byPlan = {}
+      const payerIds = {}
+
+      for (let i = 0; i < all.length; i++) {
+        const r = all[i]
+        const st = r.getString('status')
+        byStatus[st] = (byStatus[st] || 0) + 1
+
+        if (st === 'paid' || st === 'confirmed') {
+          paidCount++
+          revenue += r.getFloat('amount')
+          if (r.getString('type') === 'plan') {
+            const key = r.getString('item_title') || r.getString('item_id') || 'plano'
+            byPlan[key] = (byPlan[key] || 0) + r.getFloat('amount')
+          }
+          payerIds[r.getString('user')] = true
+        } else if (st === 'pending') {
+          pendingCount++
+        } else if (st === 'overdue') {
+          overdueCount++
+        } else if (st === 'failed') {
+          failedCount++
+        } else if (st === 'cancelled') {
+          cancelledCount++
+        } else if (st === 'refunded') {
+          refundedCount++
+        }
+      }
+
+      // Lista paginada (com filtro opcional de status)
+      let listFilter = ''
+      if (statusFilter && statusFilter !== 'all') {
+        listFilter = 'status = "' + statusFilter.replace(/[^a-z_]/g, '') + '"'
+      }
+      const records = e.app.findRecordsByFilter('payments', listFilter, '-created', perPage, 0)
+
+      // Resolve usuários da lista
+      const usersMap = {}
+      const ids = []
+      for (let i = 0; i < records.length; i++) {
+        const uid = records[i].getString('user')
+        if (uid && !usersMap[uid]) {
+          usersMap[uid] = null
+          ids.push(uid)
+        }
+      }
+      if (ids.length > 0) {
+        try {
+          const orFilter = ids.map((id) => 'id = "' + id + '"').join(' || ')
+          const users = e.app.findRecordsByFilter('users', orFilter, '', 100, 0)
+          for (let j = 0; j < users.length; j++) {
+            usersMap[users[j].id] = {
+              id: users[j].id,
+              name: users[j].getString('name'),
+              email: users[j].getString('email'),
+              plan: users[j].getString('plan'),
+            }
+          }
+        } catch (uErr) {
+          console.log('[Asaas AdminSummary] Erro ao resolver usuários:', uErr)
+        }
+      }
+
+      const items = records.map((r) => ({
+        id: r.id,
+        type: r.getString('type'),
+        itemId: r.getString('item_id'),
+        itemTitle: r.getString('item_title'),
+        amount: r.getFloat('amount'),
+        billingType: r.getString('billing_type'),
+        status: r.getString('status'),
+        asaasPaymentId: r.getString('asaas_payment_id'),
+        asaasInvoiceUrl: r.getString('asaas_invoice_url'),
+        bankSlipUrl: r.getString('bank_slip_url'),
+        creditsAmount: r.getInt('credits_amount'),
+        paidAt: r.getString('paid_at'),
+        created: r.getString('created'),
+        user: usersMap[r.getString('user')] || null,
+      }))
+
+      let payingUsers = 0
+      for (const k in payerIds) {
+        if (Object.prototype.hasOwnProperty.call(payerIds, k)) payingUsers++
+      }
+
+      return e.json(200, {
+        totals: {
+          revenue: Math.round(revenue * 100) / 100,
+          paidCount: paidCount,
+          pendingCount: pendingCount,
+          overdueCount: overdueCount,
+          failedCount: failedCount + cancelledCount,
+          refundedCount: refundedCount,
+          byStatus: byStatus,
+          byPlan: byPlan,
+        },
+        payingUsers: payingUsers,
+        payments: items,
+        page: 1,
+        perPage: perPage,
+      })
+    } catch (err) {
+      console.log('[Asaas AdminSummary] Erro:', err)
+      return e.json(500, { error: 'Falha ao consolidar pagamentos' })
+    }
+  },
+  $apis.requireAuth(),
+)

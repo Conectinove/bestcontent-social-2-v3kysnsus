@@ -60,6 +60,8 @@ import ImportPresetPage from './pages/ImportPresetPage'
 import BrandPortalPage from './pages/BrandPortalPage'
 import OrgInviteAcceptPage from './pages/OrgInviteAcceptPage'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage'
+import PaymentHistoryPage from './pages/PaymentHistoryPage'
+import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage'
 import AdminRoute from './components/navigation/AdminRoute'
 import MasterModulePage from './components/master/MasterModulePage'
 import CoursesCatalogPage from './pages/CoursesCatalogPage'
@@ -184,6 +186,17 @@ const App = () => (
                     element={
                       <AdminRoute>
                         <AdminUsersPage />
+                      </AdminRoute>
+                    }
+                  />
+                  {/* Histórico de pagamentos do usuário logado */}
+                  <Route path="/app/pagamentos" element={<PaymentHistoryPage />} />
+                  {/* Dashboard admin de pagamentos (visão consolidada) */}
+                  <Route
+                    path="/app/admin/pagamentos"
+                    element={
+                      <AdminRoute>
+                        <AdminPaymentsPage />
                       </AdminRoute>
                     }
                   />

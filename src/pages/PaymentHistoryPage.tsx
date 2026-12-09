@@ -1,0 +1,216 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Calendar, CreditCard, Download, Loader2, Receipt, Wallet } from 'lucide-react'
+import pb from '@/lib/pocketbase/client'
+import { Card, CardContent } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  listMyPayments,
+  PAYMENT_STATUS_LABELS,
+  paymentStatusVariant,
+  type PaymentItem,
+  type PaymentStatus,
+} from '@/services/payments'
+
+/**
+ * Histórico de pagamentos do usuário logado (/app/pagamentos).
+ * Lista data, valor, status e plano de cada pagamento real da coleção
+ * `payments` (integração Asaas). Admins podem navegar para a visão consolidada.
+ */
+
+const STATUS_OPTIONS: { value: string; label: string }[] = [
+  { value: 'all', label: 'Todos os status' },
+  { value: 'paid', label: 'Pagos' },
+  { value: 'confirmed', label: 'Confirmados' },
+  { value: 'pending', label: 'Pendentes' },
+  { value: 'failed', label: 'Falhados' },
+]
+
+function formatBRL(value: number): string {
+  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
+
+function formatDate(iso: string): string {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return '—'
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+export default function PaymentHistoryPage() {
+  const [payments, setPayments] = useState<PaymentItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [statusFilter, setStatusFilter] = useState('all')
+
+  const load = async () => {
+    setLoading(true)
+    try {
+      const all = await listMyPayments(1, 50)
+      setPayments(all)
+    } catch (err: any) {
+      console.error('Erro ao carregar pagamentos:', err?.message || err)
+      setPayments([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const isAdmin =
+    pb.authStore.record?.role === 'admin' ||
+    pb.authStore.record?.email === 'midiaviva@bestcontent.ai'
+  const visible =
+    statusFilter === 'all' ? payments : payments.filter((p) => p.status === statusFilter)
+
+  return (
+    <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-5 pb-safe">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20">
+            <Receipt className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-lg sm:text-xl font-extrabold tracking-tight">Meus pagamentos</h1>
+            <p className="text-xs text-muted-foreground">
+              Histórico de cobranças da sua conta (Asaas)
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 self-start">
+          {isAdmin && (
+            <Button asChild variant="outline" className="rounded-xl text-xs gap-1.5">
+              <Link to="/app/admin/pagamentos">
+                <Wallet className="w-3.5 h-3.5" /> Painel admin
+              </Link>
+            </Button>
+          )}
+          <Button asChild variant="outline" className="rounded-xl text-xs gap-1.5">
+            <Link to="/app/assinatura">
+              <CreditCard className="w-3.5 h-3.5" /> Assinatura
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      {/* Filtro de status (client-side, em memória) */}
+      <div className="w-full sm:w-56">
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger
+            aria-label="Filtrar por status"
+            className="h-10 rounded-xl text-xs bg-background"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {STATUS_OPTIONS.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Lista */}
+      <Card className="rounded-2xl border-border/70 bg-card overflow-hidden">
+        <CardContent className="p-0">
+          {loading ? (
+            <div className="p-4 space-y-3">
+              {[1, 2, 3, 4].map((n) => (
+                <div key={n} className="flex items-center gap-3">
+                  <Skeleton className="w-9 h-9 rounded-lg" />
+                  <div className="flex-1 space-y-1.5">
+                    <Skeleton className="w-48 h-4" />
+                    <Skeleton className="w-28 h-3" />
+                  </div>
+                  <Skeleton className="w-20 h-6 rounded-full" />
+                </div>
+              ))}
+            </div>
+          ) : visible.length === 0 ? (
+            <div className="p-10 text-center">
+              <Receipt className="w-8 h-8 text-muted-foreground/50 mx-auto mb-2" />
+              <p className="text-sm font-semibold">Nenhum pagamento encontrado</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Quando você assinar um plano ou comprar créditos, a cobrança aparece aqui.
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-border/60">
+              {visible.map((p) => (
+                <li
+                  key={p.id}
+                  className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 p-4 hover:bg-muted/30 transition-colors"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    {p.type === 'credits' ? (
+                      <Wallet className="w-4 h-4" />
+                    ) : (
+                      <CreditCard className="w-4 h-4" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-sm truncate">
+                      {p.itemTitle || (p.type === 'credits' ? 'Créditos' : 'Plano')}
+                    </p>
+                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <Calendar className="w-3 h-3" />
+                      {formatDate(p.paidAt || p.created)}
+                      {p.billingType && p.billingType !== 'UNDEFINED' && (
+                        <span className="text-[10px] uppercase">
+                          {' '}
+                          · {p.billingType.replace('_', ' ')}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 sm:gap-3 sm:shrink-0">
+                    <span className="font-bold text-sm tabular-nums">{formatBRL(p.amount)}</span>
+                    <Badge
+                      variant={paymentStatusVariant(p.status as PaymentStatus)}
+                      className="text-[10px] font-bold uppercase px-2 py-0.5"
+                    >
+                      {PAYMENT_STATUS_LABELS[p.status as PaymentStatus] || p.status}
+                    </Badge>
+                    {(p.asaasInvoiceUrl || p.bankSlipUrl) && (
+                      <Button asChild size="sm" variant="ghost" className="h-7 w-7 p-0 rounded-lg">
+                        <a
+                          href={p.asaasInvoiceUrl || p.bankSlipUrl}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          aria-label="Abrir fatura"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                        </a>
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      {loading && (
+        <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+          <Loader2 className="w-3 h-3 animate-spin" /> Carregando…
+        </p>
+      )}
+    </div>
+  )
+}

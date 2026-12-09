@@ -30,6 +30,8 @@ import {
   Briefcase,
   Database,
   FileText,
+  Receipt,
+  BadgeDollarSign,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -53,6 +55,7 @@ export function Sidebar({
   const navigate = useNavigate()
   const { brands, selectedBrandId, setSelectedBrandId } = useSocial()
   const { user } = useAuth()
+  const isAdmin = user?.role === 'admin' || user?.email === 'midiaviva@bestcontent.ai'
   const [brandDropdownOpen, setBrandDropdownOpen] = useState(false)
   const [brandSearch, setBrandSearch] = useState('')
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -971,6 +974,47 @@ export function Sidebar({
             <Users className="w-4 h-4 shrink-0" />
             {!collapsed && <span>Fórum & Academy</span>}
           </Link>
+
+          {/* Pagamentos (histórico do usuário logado) */}
+          <Link
+            to="/app/pagamentos"
+            onClick={onMobileClose}
+            className={cn(
+              'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
+              location.pathname === '/app/pagamentos'
+                ? 'bg-muted text-foreground font-bold shadow-xs'
+                : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+            )}
+            title={collapsed ? 'Meus pagamentos' : undefined}
+          >
+            <Receipt className="w-4 h-4 shrink-0" />
+            {!collapsed && <span>Meus pagamentos</span>}
+          </Link>
+
+          {/* Pagamentos (admin) — só para administradores */}
+          {isAdmin && (
+            <Link
+              to="/app/admin/pagamentos"
+              onClick={onMobileClose}
+              className={cn(
+                'flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
+                location.pathname === '/app/admin/pagamentos'
+                  ? 'bg-primary/15 text-primary font-bold shadow-xs border border-primary/20'
+                  : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+              )}
+              title={collapsed ? 'Pagamentos (admin)' : undefined}
+            >
+              <div className="flex items-center gap-3">
+                <BadgeDollarSign className="w-4 h-4 shrink-0" />
+                {!collapsed && <span>Pagamentos (admin)</span>}
+              </div>
+              {!collapsed && (
+                <span className="text-[9px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded tracking-wider uppercase">
+                  ADMIN
+                </span>
+              )}
+            </Link>
+          )}
         </nav>
       </div>
 

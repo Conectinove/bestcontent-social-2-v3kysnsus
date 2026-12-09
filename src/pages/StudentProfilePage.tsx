@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useAuth } from '@/context/AuthContext'
 import { loadStudentProfile, type StudentCourseEnrollment } from '@/services/student-profile'
+import SubscriptionStatusCard from '@/components/profile/SubscriptionStatusCard'
 import { CertificateDialog, formatCertificateDate } from '@/components/courses/CertificateView'
 import type { CourseCertificate } from '@/services/course-certificates'
 
@@ -109,6 +110,9 @@ export default function StudentProfilePage() {
           </div>
         </div>
       </Card>
+
+      {/* Status da assinatura (dados reais de cobrança Asaas) */}
+      <SubscriptionStatusCard />
 
       {/* Certificados conquistados */}
       {loading ? (
