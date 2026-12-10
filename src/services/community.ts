@@ -402,6 +402,46 @@ export async function addBlockedDomain(
   })
 }
 
+/** Resultado do bloqueio EM LOTE (rota aceita array em `domains`). */
+export interface BlockedDomainsBatchResult {
+  added: string[]
+  existing: string[]
+  invalid: string[]
+}
+
+/** Bloqueia VÁRIOS domínios de uma vez, todos com as mesmas datas/observação. */
+export async function addBlockedDomainsBatch(
+  domains: string[],
+  note: string,
+  startAt?: string,
+  endAt?: string,
+): Promise<BlockedDomainsBatchResult> {
+  const res = await pb.send('/backend/v1/community/blocked-domains', {
+    method: 'POST',
+    body: JSON.stringify({ domains, note, start_at: startAt, end_at: endAt }),
+  })
+  return {
+    added: Array.isArray(res?.added) ? res.added : [],
+    existing: Array.isArray(res?.existing) ? res.existing : [],
+    invalid: Array.isArray(res?.invalid) ? res.invalid : [],
+  }
+}
+
+/** Edita início/fim/observação de um bloqueio existente (agendado, ativo ou expirado). */
+export async function updateBlockedDomain(
+  id: string,
+  data: { startAt?: string; endAt?: string; note?: string },
+): Promise<void> {
+  const payload: Record<string, string> = { id }
+  if (data.startAt !== undefined) payload.start_at = data.startAt
+  if (data.endAt !== undefined) payload.end_at = data.endAt
+  if (data.note !== undefined) payload.note = data.note
+  await pb.send('/backend/v1/community/blocked-domains/update', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
 export async function removeBlockedDomain(id: string): Promise<void> {
   await pb.send('/backend/v1/community/blocked-domains/delete', {
     method: 'POST',

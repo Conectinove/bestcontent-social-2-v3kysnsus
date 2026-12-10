@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T15:52:22.074Z",
+  "generatedAt": "2026-12-10T16:04:34.049Z",
   "collections": [
     {
       "name": "users",
@@ -4442,7 +4442,8 @@
             "new_course",
             "new_reply",
             "user_mention",
-            "new_follower"
+            "new_follower",
+            "blocked_domain_activated"
           ]
         },
         {
@@ -8989,6 +8990,12 @@
         {
           "name": "end_at",
           "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "activation_notified",
+          "type": "bool",
           "required": false,
           "system": false
         }
