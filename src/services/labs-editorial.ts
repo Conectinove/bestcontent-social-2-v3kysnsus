@@ -41,6 +41,20 @@ export interface LabsEditorialItem {
 
 export type LabsEditorialSections = Partial<Record<LabsSectionKey, LabsEditorialSection>>
 
+/** Alias consumido pelo hook use-labs-editorial (mesma forma de seção). */
+export type LabsSectionOverride = LabsEditorialSection
+
+/** Chaves de seção editoriais, na ordem de exibição na página. */
+export const LABS_SECTION_KEYS: LabsSectionKey[] = [
+  'hero',
+  'laboratorio',
+  'destaques',
+  'artigos',
+  'brandkit',
+  'seo',
+  'footer',
+]
+
 const ENDPOINT = '/backend/v1/labs/editorial'
 const MAX_SECTIONS = 50
 
@@ -60,16 +74,7 @@ const ITEM_FIELDS = [
 export function sanitizeSections(raw: unknown): LabsEditorialSections {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
   const out: LabsEditorialSections = {}
-  const allowed: LabsSectionKey[] = [
-    'hero',
-    'laboratorio',
-    'destaques',
-    'artigos',
-    'brandkit',
-    'seo',
-    'footer',
-  ]
-  for (const key of allowed) {
+  for (const key of LABS_SECTION_KEYS) {
     const s = (raw as Record<string, unknown>)[key]
     if (!s || typeof s !== 'object' || Array.isArray(s)) continue
     const src = s as Record<string, unknown>

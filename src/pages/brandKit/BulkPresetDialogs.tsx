@@ -67,17 +67,23 @@ export function ExportFormatDialog({
   )
 }
 
+export interface BulkPresetProgress {
+  done: number
+  total: number
+  currentName: string
+  ok: number
+  failed: number
+}
+
 /** Barra de progresso do preset em lote (pedido 4): "X de Y". */
 export function BulkPresetDialog({
   open,
   onOpenChange,
-  presetName,
   progress,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  presetName: string
-  progress: { done: number; total: number; currentName: string; ok: number; failed: number } | null
+  progress: BulkPresetProgress | null
 }) {
   const total = progress?.total || 0
   const done = progress?.done || 0
@@ -121,4 +127,17 @@ export function BulkPresetDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+/** Export com o nome consumido pela BrandKitPage (chamada com open/onOpenChange/progress). */
+export function BulkPresetDialogs({
+  open,
+  onOpenChange,
+  progress,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  progress: BulkPresetProgress | null
+}) {
+  return <BulkPresetDialog open={open} onOpenChange={onOpenChange} progress={progress} />
 }

@@ -49,6 +49,8 @@ export interface BrandAgentPanelProps {
   onClose?: () => void
   /** Prompt vindo de um painel de área (chip "Perguntar ao agente"). */
   seedPrompt?: string | null
+  /** Chamado quando o seedPrompt foi consumido (limpa o estado no dono). */
+  onSeedConsumed?: () => void
 }
 
 export function BrandAgentPanel({
@@ -57,6 +59,7 @@ export function BrandAgentPanel({
   onAreaChange,
   onClose,
   seedPrompt,
+  onSeedConsumed,
 }: BrandAgentPanelProps) {
   const [messages, setMessages] = useState<BrandAgentMessage[]>([])
   const [input, setInput] = useState('')
@@ -71,7 +74,12 @@ export function BrandAgentPanel({
 
   // Chip de uma área deitou um prompt no painel: preenche o campo para envio.
   useEffect(() => {
-    if (seedPrompt) setInput(seedPrompt)
+    if (seedPrompt) {
+      setInput(seedPrompt)
+      onSeedConsumed?.()
+    }
+    // onSeedConsumed intencionalmente fora das deps: só reage ao seedPrompt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seedPrompt])
 
   const send = async (raw?: string) => {
