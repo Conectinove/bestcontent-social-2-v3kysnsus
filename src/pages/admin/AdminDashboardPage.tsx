@@ -1,33 +1,66 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CreditCard, Layers, RefreshCw, ShieldCheck } from 'lucide-react'
+import {
+  CreditCard,
+  FileSpreadsheet,
+  FileText,
+  Layers,
+  Printer,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/context/AuthContext'
 import { useToast } from '@/hooks/use-toast'
-import { getAdminDashboardMetrics } from '@/services/admin-dashboard-metrics'
-import type { AdminDashboardMetrics } from '@/services/admin-dashboard-metrics'
+import {
+  getAdminDashboardMetrics,
+  resolvePresetRange,
+  type AdminDashboardMetrics,
+  type PeriodPreset,
+} from '@/services/admin-dashboard-metrics'
 import { AdminDashboardMetrics as AdminMetricsCards } from '@/components/admin/AdminDashboardMetrics'
+import { RevenueChart } from '@/components/admin/RevenueChart'
+import { PeriodFilterBar } from '@/components/admin/PeriodFilterBar'
+import {
+  downloadFile,
+  metricsToCsv,
+  metricsToHtml,
+  printMetricsPdf,
+} from '@/lib/admin-metrics-export'
 
 /**
  * Dashboard admin (/app/admin) — página inicial do painel admin do MidiaViva.
- * Exibe métricas consolidadas do portal (rota /backend/v1/admin/metrics) e
- * atalhos para as seções admin já existentes (pagamentos, planos, usuários).
+ * Métricas consolidadas do portal (GET /backend/v1/admin/metrics) com filtro
+ * de período, gráfico de receita dos últimos 12 meses, exportações CSV/HTML/PDF
+ * (geradas no frontend) e variação vs. mês anterior nos cards comparáveis.
  */
 export default function AdminDashboardPage() {
   const { user } = useAuth()
   const { toast } = useToast()
+  const [preset, setPreset] = useState<PeriodPreset>('30d')
+  const [customRange, setCustomRange] = useState<{ from: string; to: string } | null>(null)
   const [metrics, setMetrics] = useState<AdminDashboardMetrics | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  const effectiveRange = useMemo(() => {
+    if (preset === 'custom') return customRange
+    return resolvePresetRange(preset)
+  }, [preset, customRange])
 
   const loadMetrics = useCallback(
     async (silent = false) => {
       if (!silent) setLoading(true)
       setError(null)
       try {
-        setMetrics(await getAdminDashboardMetrics(30))
+        const range = preset === 'custom' ? customRange : resolvePresetRange(preset)
+        if (!range?.from || !range?.to) {
+          setMetrics(null)
+          setError('Escolha as datas inicial e final do período.')
+          return
+        }
+        setMetrics(await getAdminDashboardMetrics(range.from, range.to))
       } catch (err: unknown) {
         const msg =
           err && typeof err === 'object' && 'message' in err
@@ -45,12 +78,51 @@ export default function AdminDashboardPage() {
         setLoading(false)
       }
     },
-    [toast],
+    [preset, customRange, toast],
   )
 
   useEffect(() => {
     loadMetrics()
-  }, [loadMetrics])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preset, customRange])
+
+  const fileStamp = metrics?.period
+    ? `${metrics.period.from}_${metrics.period.to}`
+    : new Date().toISOString().slice(0, 10)
+
+  const handleExport = (kind: 'csv' | 'html' | 'pdf') => {
+    if (!metrics) {
+      toast({
+        title: 'Nada para exportar ainda',
+        description: 'As métricas do período ainda não carregaram.',
+        variant: 'destructive',
+      })
+      return
+    }
+    try {
+      if (kind === 'csv') {
+        downloadFile(
+          metricsToCsv(metrics),
+          'text/csv;charset=utf-8;',
+          `metricas-admin-${fileStamp}.csv`,
+        )
+      } else if (kind === 'html') {
+        downloadFile(
+          metricsToHtml(metrics),
+          'text/html;charset=utf-8;',
+          `metricas-admin-${fileStamp}.html`,
+        )
+      } else {
+        printMetricsPdf(metrics)
+      }
+    } catch (err: unknown) {
+      toast({
+        title: 'Falha na exportação',
+        description: err instanceof Error ? err.message : 'Erro ao gerar o arquivo.',
+        variant: 'destructive',
+      })
+    }
+  }
 
   const links = [
     {
@@ -96,12 +168,27 @@ export default function AdminDashboardPage() {
           </Button>
         </header>
 
+        <PeriodFilterBar
+          preset={preset}
+          customRange={customRange}
+          loading={loading}
+          onPreset={(p) => setPreset(p)}
+          onCustom={(r) => {
+            setPreset('custom')
+            setCustomRange(r)
+          }}
+          onExport={handleExport}
+          exportDisabled={!metrics}
+        />
+
         <AdminMetricsCards
           metrics={metrics}
           loading={loading}
           error={error}
           onRetry={() => loadMetrics()}
         />
+
+        <RevenueChart series={metrics?.monthly || []} loading={loading} />
 
         <section aria-label="Atalhos do painel admin" className="space-y-2">
           <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
@@ -127,7 +214,8 @@ export default function AdminDashboardPage() {
         </section>
 
         <p className="text-[11px] text-muted-foreground">
-          Métricas consolidadas de todos os usuários — nenhum dado pessoal é exibido aqui.
+          Métricas consolidadas de todos os usuários — nenhum dado pessoal é exibido ou exportado
+          aqui. Exportações geradas no seu navegador (CSV, HTML e PDF).
         </p>
       </div>
     </div>

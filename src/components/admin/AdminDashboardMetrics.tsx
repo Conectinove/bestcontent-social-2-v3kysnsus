@@ -14,39 +14,15 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import type { AdminDashboardMetrics as AdminDashboardMetricsData } from '@/services/admin-dashboard-metrics'
+import { DeltaBadge, deltaInfo } from '@/components/admin/DeltaBadge'
+import { formatBRL } from '@/lib/admin-metrics-export'
 
 /**
- * Cards de métricas do dashboard admin (/app/admin) — v0.0.403.
- * Grid 2 colunas no mobile, 4 no desktop; número grande + delta/legenda;
- * loading com skeletons e estado vazio amigável (sem dados no banco).
+ * Cards de métricas do dashboard admin (/app/admin) — v0.0.405.
+ * Grid 2 colunas no mobile, 4 no desktop; número grande + badge de variação
+ * vs. mês anterior (calendário) nas métricas comparáveis; valores do período
+ * escolhido no filtro (from/to), calculados no servidor a partir do banco local.
  */
-
-function formatBRL(value: number): string {
-  return 'R$ ' + (Number(value) || 0).toFixed(2).replace('.', ',')
-}
-
-function formatDelta(current: number, previous: number): { text: string; up: boolean } | null {
-  if (!previous && !current) return null
-  if (!previous) return { text: 'novo', up: current > 0 }
-  const pctVal = ((current - previous) / previous) * 100
-  const sign = pctVal >= 0 ? '+' : ''
-  return { text: `${sign}${pctVal.toFixed(0)}%`, up: pctVal >= 0 }
-}
-
-function DeltaBadge({ current, previous }: { current: number; previous: number }) {
-  const d = formatDelta(current, previous)
-  if (!d) return <span className="text-[11px] text-muted-foreground">sem base de comparação</span>
-  const Icon = d.up ? TrendingUp : TrendingDown
-  return (
-    <span
-      className={`inline-flex items-center gap-1 text-[11px] font-bold ${
-        d.up ? 'text-emerald-600' : 'text-red-500'
-      }`}
-    >
-      <Icon className="w-3 h-3" /> {d.text} vs período anterior
-    </span>
-  )
-}
 
 type Props = {
   metrics: AdminDashboardMetricsData | null
@@ -133,10 +109,10 @@ export const AdminDashboardMetrics = memo(function AdminDashboardMetrics({
     {
       icon: Users,
       iconClass: 'bg-primary/10 text-primary',
-      label: 'Usuários',
+      label: 'Usuários (total)',
       value: String(metrics.users.total),
       footer: (
-        <DeltaBadge current={metrics.users.newInPeriod} previous={metrics.users.prevPeriod} />
+        <DeltaBadge delta={deltaInfo(metrics.users.thisMonth || 0, metrics.users.prevMonth || 0)} />
       ),
     },
     {
@@ -145,40 +121,50 @@ export const AdminDashboardMetrics = memo(function AdminDashboardMetrics({
       label: `Novos usuários (${metrics.users.periodDays}d)`,
       value: String(metrics.users.newInPeriod),
       footer: (
-        <span className="text-[11px] text-muted-foreground">
-          {metrics.users.payingCustomers} pagante(s) na história
-        </span>
+        <DeltaBadge
+          delta={deltaInfo(metrics.users.newInPeriod || 0, metrics.users.prevPeriod || 0)}
+        />
       ),
     },
     {
       icon: Wallet,
       iconClass: 'bg-emerald-500/10 text-emerald-600',
-      label: 'Receita total paga',
-      value: formatBRL(metrics.revenue.total),
+      label: 'Receita do período',
+      value: formatBRL(metrics.revenue.period || 0),
       footer: (
-        <DeltaBadge current={metrics.revenue.thisMonth} previous={metrics.revenue.prevMonth} />
+        <DeltaBadge
+          delta={deltaInfo(metrics.revenue.period || 0, metrics.revenue.prevWindow || 0)}
+        />
       ),
     },
     {
       icon: TrendingUp,
       iconClass: 'bg-teal-500/10 text-teal-600',
-      label: 'Receita deste mês',
-      value: formatBRL(metrics.revenue.thisMonth),
+      label: 'Ticket médio do período',
+      value: formatBRL(metrics.revenue.periodAvgTicket || 0),
       footer: (
-        <span className="text-[11px] text-muted-foreground">
-          ticket médio: {formatBRL(metrics.revenue.avgTicket)}
-        </span>
+        <DeltaBadge
+          delta={
+            deltaInfo(
+              metrics.revenue.periodAvgTicket || 0,
+              metrics.revenue.prevWindowAvgTicket || 0,
+            ) || undefined
+          }
+        />
       ),
     },
     {
       icon: CreditCard,
       iconClass: 'bg-cyan-500/10 text-cyan-600',
       label: 'MRR (receita recorrente)',
-      value: formatBRL(metrics.mrr.total),
+      value: formatBRL(metrics.mrr.total || 0),
       footer: (
-        <span className="text-[11px] text-muted-foreground">
-          {metrics.subscriptions.active} assinatura(s) ativa(s)
-        </span>
+        <div className="space-y-0.5">
+          <DeltaBadge delta={deltaInfo(metrics.mrr.total || 0, metrics.mrr.prevProxy || 0)} />
+          <span className="block text-[11px] text-muted-foreground">
+            {metrics.subscriptions.active} assinatura(s) ativa(s)
+          </span>
+        </div>
       ),
     },
     {
@@ -228,7 +214,7 @@ export const AdminDashboardMetrics = memo(function AdminDashboardMetrics({
               <span
                 className={`w-9 h-9 rounded-xl ${c.iconClass} flex items-center justify-center shrink-0`}
               >
-                <c.icon className="w-4 h-4" />
+                <c.icon className="w-4 h-4" aria-hidden />
               </span>
               <div className="min-w-0">
                 <p className="text-[10px] uppercase font-bold tracking-wide text-muted-foreground">
