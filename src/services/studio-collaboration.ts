@@ -3,6 +3,7 @@
  * - variações: gera novas versões a partir de uma criação existente
  * - compartilhamento: publica no feed da comunidade (rota server-side) e
  *   salva na biblioteca via coleção posts com origin='studio' (padrão 0077)
+ * - agendamento de compartilhamento: rota server-side + cron, com e-mail ao dono
  * - histórico de versões: lista, visualiza e restaura versões anteriores
  * - comentários ao vivo: realtime do PocketBase sobre studio_creation_comments
  * - projetos de colaboração: studio_projects (canvas compartilhado com a equipe)
@@ -128,7 +129,7 @@ export async function restoreStudioCreationVersion(
     output_content: version.output_content ?? creation.output_content,
     model_id: version.model_id ?? creation.model_id,
     model_name: version.model_name ?? creation.model_name,
-    aspect_ratio: version.aspect_ratio ?? creation.aspect_ratio,
+    aspect_ratio: creation.aspect_ratio,
     style_preset: version.style_preset ?? creation.style_preset,
   })
 }
@@ -207,14 +208,58 @@ export async function scheduleStudioShare(
       recurrence: recurrence,
     }),
   })
+  notifyStudioShareEvent(creation.id, 'scheduled', {
+    scheduleAt: when,
+    targets: targets,
+    recurrence: recurrence,
+  })
   return res as { scheduled: boolean; scheduledAt: string; message: string }
+}
+
+/**
+ * Notificação por e-mail ao dono sobre o agendamento do compartilhamento.
+ * Chama a rota server-side /backend/v1/studio/share-notify (hook
+ * pocketbase/hooks/studio_share_notify.js) em FIRE-AND-FORGET: qualquer erro
+ * é silencioso e NUNCA derruba o agendamento que acabou de ser gravado —
+ * e-mail é um extra, não parte da transação.
+ */
+export type StudioShareNotifyEvent = 'scheduled' | 'rescheduled' | 'canceled'
+
+export function notifyStudioShareEvent(
+  creationId: string,
+  event: StudioShareNotifyEvent,
+  data?: {
+    scheduleAt?: Date
+    targets?: { toFeed: boolean; toLibrary: boolean }
+    recurrence?: StudioShareRecurrence
+  },
+): void {
+  try {
+    void pb
+      .send('/backend/v1/studio/share-notify', {
+        method: 'POST',
+        body: JSON.stringify({
+          creationId,
+          event,
+          scheduleAt: data?.scheduleAt ? data.scheduleAt.toISOString() : '',
+          targets: data?.targets,
+          recurrence: data?.recurrence || '',
+        }),
+      })
+      .catch(() => {
+        /* e-mail é best-effort — falha silenciosa */
+      })
+  } catch {
+    /* idem — nunca propaga */
+  }
 }
 
 /**
  * Edita ou cancela um compartilhamento agendado. Sempre pela rota server-side
  * /backend/v1/studio/share-schedule-update (hooks/studio_share_schedule_update.js):
  * valida o dono, grava a nova data/hora/alvos/recorrência ou limpa o
- * agendamento atomicamente.
+ * agendamento atomicamente. Ao sair com sucesso, dispara o e-mail de
+ * notificação (reagendado ou cancelado) em fire-and-forget.
  */
 export async function updateScheduledStudioShare(
   creationId: string,
@@ -237,12 +282,24 @@ export async function updateScheduledStudioShare(
       recurrence: data.recurrence || '',
     }),
   })
+  const isCanceled = data.cancel === true
+  const wasRescheduled = !isCanceled && !!data.scheduleAt
+  notifyStudioShareEvent(
+    creationId,
+    isCanceled ? 'canceled' : wasRescheduled ? 'rescheduled' : 'scheduled',
+    {
+      scheduleAt: data.scheduleAt,
+      targets: data.targets,
+      recurrence: data.recurrence,
+    },
+  )
   return res as { scheduled?: boolean; canceled?: boolean; message: string }
 }
 
 /** Cancela um compartilhamento agendado (rota server-side, dono apenas). */
 export async function cancelScheduledStudioShare(creationId: string) {
   await updateScheduledStudioShare(creationId, { cancel: true })
+  notifyStudioShareEvent(creationId, 'canceled')
 }
 
 /**
