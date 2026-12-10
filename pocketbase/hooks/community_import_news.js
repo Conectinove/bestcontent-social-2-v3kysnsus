@@ -6,6 +6,10 @@
 // POST /backend/v1/community/import-news { url }
 // -> { success: true, title: "...", content: "texto puro ou HTML" }
 //
+// Cada recusa (endereço interno, próprio servidor, domínio bloqueado, host
+// inválido) grava um registro em community_import_rejections antes de
+// responder 400 com o motivo. Falha ao gravar o registro não quebra a resposta.
+//
 // Padrão da casa: handler com await e.next() antes da lógica, checagem
 // admin server-side (users.role = 'admin'), lógica inline no callback
 // (callbacks do JSVM não veem funções de top-level).
@@ -37,11 +41,6 @@ routerAdd(
       return e.badRequestError('URL inválida: use o formato https://exemplo.com/noticia.')
     }
 
-    // Bloqueio SSRF antes de qualquer busca. O JSVM do PocketBase não expõe
-    // resolução DNS, então a validação é textual: host literal nas faixas
-    // privadas/reservadas, formas numéricas alternativas de IP, localhost e o
-    // próprio servidor (SITE_URL / PB_INSTANCE_URL). Fail-closed: se o host
-    // não puder ser lido, a busca é bloqueada.
     const hostOf = (u) => {
       const m = String(u || '').match(/^https?:\/\/(?:[^@\/]*@)?(\[[^\]]+\]|[^:\/?#]+)/i)
       return m
@@ -52,56 +51,107 @@ routerAdd(
         : ''
     }
     const targetHost = hostOf(url)
-    let blockedHost = !targetHost
-    if (!blockedHost) {
-      const v4 = targetHost.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
-      if (v4) {
-        const a = Number(v4[1])
-        const b = Number(v4[2])
-        if (
-          a === 0 ||
-          a === 10 ||
-          a === 127 ||
-          (a === 169 && b === 254) ||
-          (a === 172 && b >= 16 && b <= 31) ||
-          (a === 192 && b === 168) ||
-          a >= 224
-        ) {
-          blockedHost = true
-        }
-      } else if (/^(0x[0-9a-f.]+|[0-9.]+)$/i.test(targetHost)) {
-        // IP em forma numérica alternativa (decimal/hex/octal) ou malformado.
-        blockedHost = true
-      } else if (targetHost.indexOf(':') !== -1) {
-        // IPv6: loopback, não especificado, link-local, unique-local e mapeado em IPv4.
-        if (
-          targetHost === '::1' ||
-          targetHost === '::' ||
-          targetHost.indexOf('fe80') === 0 ||
-          targetHost.indexOf('fc') === 0 ||
-          targetHost.indexOf('fd') === 0 ||
-          targetHost.indexOf('::ffff:') !== -1
-        ) {
-          blockedHost = true
-        }
-      } else if (
-        targetHost === 'localhost' ||
-        targetHost.slice(-10) === '.localhost' ||
-        targetHost === 'metadata.google.internal'
-      ) {
-        blockedHost = true
-      }
-      // Próprio servidor: compara com o host público e o host da instância.
-      const selfUrls = [$os.getenv('SITE_URL'), $os.getenv('PB_INSTANCE_URL')]
-      for (let i = 0; i < selfUrls.length; i++) {
-        const selfHost = hostOf(selfUrls[i])
-        if (selfHost && selfHost === targetHost) blockedHost = true
+
+    // Registro da recusa no histórico. Nunca lança: falha ao gravar só loga.
+    const recordRejection = (reason) => {
+      try {
+        const rejCol = $app.findCollectionByNameOrId('community_import_rejections')
+        const rej = new Record(rejCol)
+        rej.set('user', userId)
+        rej.set('user_name', adminUser.getString('name') || '')
+        rej.set('url', url.slice(0, 2000))
+        rej.set('host', targetHost.slice(0, 255))
+        rej.set('reason', reason)
+        $app.save(rej)
+      } catch (recErr) {
+        console.log('[CommunityImportNews] Falha ao gravar recusa:', recErr)
       }
     }
-    if (blockedHost) {
-      return e.badRequestError(
-        'Este endereço aponta para a rede interna ou para o próprio servidor e não pode ser importado.',
+    const refuse = (reason, message) => {
+      recordRejection(reason)
+      return e.badRequestError(message)
+    }
+
+    if (!targetHost) {
+      return refuse('invalid_host', 'Endereço inválido: não foi possível ler o host do link.')
+    }
+
+    // Bloqueio SSRF antes de qualquer busca. O JSVM do PocketBase não expõe
+    // resolução DNS, então a validação é textual: host literal nas faixas
+    // privadas/reservadas, formas numéricas alternativas de IP, localhost.
+    let internal = false
+    const v4 = targetHost.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
+    if (v4) {
+      const a = Number(v4[1])
+      const b = Number(v4[2])
+      if (
+        a === 0 ||
+        a === 10 ||
+        a === 127 ||
+        (a === 169 && b === 254) ||
+        (a === 172 && b >= 16 && b <= 31) ||
+        (a === 192 && b === 168) ||
+        a >= 224
+      ) {
+        internal = true
+      }
+    } else if (/^(0x[0-9a-f.]+|[0-9.]+)$/i.test(targetHost)) {
+      // IP em forma numérica alternativa (decimal/hex/octal) ou malformado.
+      internal = true
+    } else if (targetHost.indexOf(':') !== -1) {
+      // IPv6: loopback, não especificado, link-local, unique-local e mapeado em IPv4.
+      if (
+        targetHost === '::1' ||
+        targetHost === '::' ||
+        targetHost.indexOf('fe80') === 0 ||
+        targetHost.indexOf('fc') === 0 ||
+        targetHost.indexOf('fd') === 0 ||
+        targetHost.indexOf('::ffff:') !== -1
+      ) {
+        internal = true
+      }
+    } else if (
+      targetHost === 'localhost' ||
+      targetHost.slice(-10) === '.localhost' ||
+      targetHost === 'metadata.google.internal'
+    ) {
+      internal = true
+    }
+    if (internal) {
+      return refuse(
+        'internal_address',
+        'Endereço interno não é permitido. Use o link público da notícia.',
       )
+    }
+
+    // Próprio servidor: compara com o host público e o host da instância.
+    const selfUrls = [$os.getenv('SITE_URL'), $os.getenv('PB_INSTANCE_URL')]
+    for (let i = 0; i < selfUrls.length; i++) {
+      const selfHost = hostOf(selfUrls[i])
+      if (selfHost && selfHost === targetHost) {
+        return refuse('self_server', 'Endereço do próprio servidor não é permitido.')
+      }
+    }
+
+    // Domínios bloqueados pelo admin: o host e cada sufixo com pelo menos
+    // dois rótulos (ex.: a.b.site.com → a.b.site.com, b.site.com, site.com).
+    const hostParts = targetHost.split('.')
+    for (let i = 0; i < hostParts.length - 1; i++) {
+      const candidate = hostParts.slice(i).join('.')
+      const hits = $app.findRecordsByFilter(
+        'community_blocked_domains',
+        'domain = {:d}',
+        '',
+        1,
+        0,
+        { d: candidate },
+      )
+      if (hits && hits.length > 0) {
+        return refuse(
+          'blocked_domain',
+          'Domínio bloqueado pelo administrador. Esta notícia não pode ser importada deste site.',
+        )
+      }
     }
 
     let html = ''

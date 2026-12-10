@@ -341,14 +341,63 @@ export async function updateCommunityTopic(
  * título/conteúdo — o navegador não consegue baixar a página por CORS).
  */
 export async function importNewsFromLink(url: string): Promise<{ title: string; content: string }> {
-  const res = await pb.send('/backend/v1/community/import-news', {
-    method: 'POST',
-    body: JSON.stringify({ url }),
-  })
-  return {
-    title: String(res?.title || ''),
-    content: String(res?.content || ''),
+  try {
+    const res = await pb.send('/backend/v1/community/import-news', {
+      method: 'POST',
+      body: JSON.stringify({ url }),
+    })
+    return {
+      title: String(res?.title || ''),
+      content: String(res?.content || ''),
+    }
+  } catch (err: any) {
+    // Recusa do servidor (SSRF, domínio bloqueado...) chega com o motivo em response.message.
+    const reason = err?.response?.message
+    if (typeof reason === 'string' && reason) throw new Error(reason)
+    throw err
   }
+}
+
+export interface CommunityImportRejection {
+  id: string
+  url: string
+  host: string
+  reason: string
+  user_name: string
+  created: string
+}
+
+export interface CommunityBlockedDomain {
+  id: string
+  domain: string
+  note: string
+  created: string
+}
+
+/** Histórico de importações recusadas (somente admin; rota fail-closed no servidor). */
+export async function listImportRejections(): Promise<CommunityImportRejection[]> {
+  const res = await pb.send('/backend/v1/community/import-rejections', { method: 'GET' })
+  return Array.isArray(res?.items) ? res.items : []
+}
+
+/** Domínios bloqueados para importação de notícias (somente admin). */
+export async function listBlockedDomains(): Promise<CommunityBlockedDomain[]> {
+  const res = await pb.send('/backend/v1/community/blocked-domains', { method: 'GET' })
+  return Array.isArray(res?.items) ? res.items : []
+}
+
+export async function addBlockedDomain(domain: string, note: string): Promise<void> {
+  await pb.send('/backend/v1/community/blocked-domains', {
+    method: 'POST',
+    body: JSON.stringify({ domain, note }),
+  })
+}
+
+export async function removeBlockedDomain(id: string): Promise<void> {
+  await pb.send('/backend/v1/community/blocked-domains/delete', {
+    method: 'POST',
+    body: JSON.stringify({ id }),
+  })
 }
 
 /**
