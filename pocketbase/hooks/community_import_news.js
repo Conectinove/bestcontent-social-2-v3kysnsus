@@ -37,6 +37,73 @@ routerAdd(
       return e.badRequestError('URL inválida: use o formato https://exemplo.com/noticia.')
     }
 
+    // Bloqueio SSRF antes de qualquer busca. O JSVM do PocketBase não expõe
+    // resolução DNS, então a validação é textual: host literal nas faixas
+    // privadas/reservadas, formas numéricas alternativas de IP, localhost e o
+    // próprio servidor (SITE_URL / PB_INSTANCE_URL). Fail-closed: se o host
+    // não puder ser lido, a busca é bloqueada.
+    const hostOf = (u) => {
+      const m = String(u || '').match(/^https?:\/\/(?:[^@\/]*@)?(\[[^\]]+\]|[^:\/?#]+)/i)
+      return m
+        ? m[1]
+            .toLowerCase()
+            .replace(/^\[|\]$/g, '')
+            .replace(/\.$/, '')
+        : ''
+    }
+    const targetHost = hostOf(url)
+    let blockedHost = !targetHost
+    if (!blockedHost) {
+      const v4 = targetHost.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
+      if (v4) {
+        const a = Number(v4[1])
+        const b = Number(v4[2])
+        if (
+          a === 0 ||
+          a === 10 ||
+          a === 127 ||
+          (a === 169 && b === 254) ||
+          (a === 172 && b >= 16 && b <= 31) ||
+          (a === 192 && b === 168) ||
+          a >= 224
+        ) {
+          blockedHost = true
+        }
+      } else if (/^(0x[0-9a-f.]+|[0-9.]+)$/i.test(targetHost)) {
+        // IP em forma numérica alternativa (decimal/hex/octal) ou malformado.
+        blockedHost = true
+      } else if (targetHost.indexOf(':') !== -1) {
+        // IPv6: loopback, não especificado, link-local, unique-local e mapeado em IPv4.
+        if (
+          targetHost === '::1' ||
+          targetHost === '::' ||
+          targetHost.indexOf('fe80') === 0 ||
+          targetHost.indexOf('fc') === 0 ||
+          targetHost.indexOf('fd') === 0 ||
+          targetHost.indexOf('::ffff:') !== -1
+        ) {
+          blockedHost = true
+        }
+      } else if (
+        targetHost === 'localhost' ||
+        targetHost.slice(-10) === '.localhost' ||
+        targetHost === 'metadata.google.internal'
+      ) {
+        blockedHost = true
+      }
+      // Próprio servidor: compara com o host público e o host da instância.
+      const selfUrls = [$os.getenv('SITE_URL'), $os.getenv('PB_INSTANCE_URL')]
+      for (let i = 0; i < selfUrls.length; i++) {
+        const selfHost = hostOf(selfUrls[i])
+        if (selfHost && selfHost === targetHost) blockedHost = true
+      }
+    }
+    if (blockedHost) {
+      return e.badRequestError(
+        'Este endereço aponta para a rede interna ou para o próprio servidor e não pode ser importado.',
+      )
+    }
+
     let html = ''
     try {
       const res = $http.fetch(url, {
