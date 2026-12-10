@@ -1,8 +1,10 @@
 /**
- * Relatório e filtros de período dos compartilhamentos do Studio (/app/studio):
+ * Relatório e filtros de período/destino dos compartilhamentos do Studio (/app/studio):
  * - presets de período (7/30/90 dias, mês atual, tudo) no padrão do painel admin
- * - cálculo das métricas de compartilhamento para o período escolhido
+ * - filtro por destino ('all' | 'feed' | 'library') aplicado às métricas e ao CSV
+ * - cálculo das métricas de compartilhamento para o período/destino escolhidos
  * - exportação CSV no padrão da casa (ponto-e-vírgula, BOM UTF-8, datas pt-BR)
+ * - envio do relatório por e-mail (rota dono-only POST /backend/v1/studio/share-report-email)
  *
  * Semântica do período:
  * - compartilhamentos concluídos (feed/biblioteca) entram pela data do evento —
@@ -14,8 +16,12 @@
  */
 import type { StudioCreationRecord } from './ai-studio'
 import type { StudioUsageMetrics } from './studio-metrics'
+import pb from '@/lib/pocketbase/client'
 
 export type StudioSharesRangeId = 'all' | '7d' | '30d' | '90d' | 'month'
+
+/** Destino do compartilhamento: todos, só feed ou só biblioteca. */
+export type StudioSharesTargetId = 'all' | 'feed' | 'library'
 
 export const STUDIO_SHARES_RANGES: { id: StudioSharesRangeId; label: string }[] = [
   { id: '7d', label: 'Últimos 7 dias' },
@@ -23,6 +29,12 @@ export const STUDIO_SHARES_RANGES: { id: StudioSharesRangeId; label: string }[] 
   { id: '90d', label: 'Últimos 90 dias' },
   { id: 'month', label: 'Mês atual' },
   { id: 'all', label: 'Todo o período' },
+]
+
+export const STUDIO_SHARES_TARGETS: { id: StudioSharesTargetId; label: string }[] = [
+  { id: 'all', label: 'Todos os destinos' },
+  { id: 'feed', label: 'Só feed' },
+  { id: 'library', label: 'Só biblioteca' },
 ]
 
 export interface StudioSharesRange {
@@ -46,6 +58,24 @@ export function studioSharesRangeLabel(id: StudioSharesRangeId): string {
   return found ? found.label : 'Todo o período'
 }
 
+/** Label do destino (usado no badge do painel, no assunto do e-mail e no nome do arquivo). */
+export function studioSharesTargetLabel(id: StudioSharesTargetId): string {
+  const found = STUDIO_SHARES_TARGETS.find((t) => t.id === id)
+  return found ? found.label : 'Todos os destinos'
+}
+
+/** O item atende ao filtro de destino? (feed / biblioteca / ambos) */
+export function matchesSharesTarget(
+  item: StudioCreationRecord,
+  targetId: StudioSharesTargetId,
+): boolean {
+  if (targetId === 'all') return true
+  const hasFeed = Boolean(item.shared_to_feed || item.feed_topic_id)
+  const hasLibrary = Boolean(item.shared_to_library)
+  if (targetId === 'feed') return hasFeed
+  return hasLibrary
+}
+
 /**
  * Data associada ao compartilhamento de uma criação:
  * agendamento futuro usa a data marcada; caso concluído usa `updated`
@@ -66,12 +96,13 @@ export function studioShareTimestamp(item: StudioCreationRecord): Date {
 }
 
 /**
- * Métricas de compartilhamento para o período. Com 'all' devolve exatamente
- * os mesmos números de calculateStudioUsageMetrics(...).shares.
+ * Métricas de compartilhamento para o período + destino. Com 'all'/'all'
+ * devolve exatamente os mesmos números de calculateStudioUsageMetrics(...).shares.
  */
 export function calculateSharesMetrics(
   creations: StudioCreationRecord[],
   rangeId: StudioSharesRangeId,
+  targetId: StudioSharesTargetId = 'all',
 ): StudioUsageMetrics['shares'] {
   const range = resolveStudioSharesRange(rangeId)
   const from = range?.from?.getTime() ?? null
@@ -86,8 +117,9 @@ export function calculateSharesMetrics(
   creations.forEach((item) => {
     const hasFeed = Boolean(item.shared_to_feed || item.feed_topic_id)
     const hasLibrary = Boolean(item.shared_to_library)
+    const targetOk = matchesSharesTarget(item, targetId)
 
-    if (item.share_status === 'scheduled' && item.scheduled_share_at) {
+    if (item.share_status === 'scheduled' && item.scheduled_share_at && targetOk) {
       scheduledPending++
       if (item.share_recurrence === 'weekly' || item.share_recurrence === 'monthly') {
         recurringActive++
@@ -96,7 +128,7 @@ export function calculateSharesMetrics(
 
     const t = studioShareTimestamp(item).getTime()
     const inRange = (from === null || t >= from) && (to === null || t <= to)
-    if ((hasFeed || hasLibrary) && inRange) {
+    if ((hasFeed || hasLibrary) && targetOk && inRange) {
       totalShared++
       if (hasFeed) toFeed++
       if (hasLibrary) toLibrary++
@@ -148,10 +180,11 @@ export interface SharesCsvRow {
   creation: StudioCreationRecord
 }
 
-/** Linhas do CSV: somente criações com algum compartilhamento/agendamento. */
+/** Linhas do CSV: somente criações com algum compartilhamento/agendamento, no período e destino. */
 export function buildSharesCsvRows(
   creations: StudioCreationRecord[],
   rangeId: StudioSharesRangeId,
+  targetId: StudioSharesTargetId = 'all',
 ): StudioCreationRecord[] {
   const range = resolveStudioSharesRange(rangeId)
   const from = range?.from?.getTime() ?? null
@@ -164,6 +197,7 @@ export function buildSharesCsvRows(
         item.share_status === 'scheduled' ||
         item.share_status === 'failed'
       if (!hasAny) return false
+      if (!matchesSharesTarget(item, targetId)) return false
       const t = studioShareTimestamp(item).getTime()
       return (from === null || t >= from) && (to === null || t <= to)
     })
@@ -219,18 +253,59 @@ export function buildSharesCsv(rows: StudioCreationRecord[]): string {
 export function downloadSharesCsv(
   creations: StudioCreationRecord[],
   rangeId: StudioSharesRangeId,
+  targetId: StudioSharesTargetId = 'all',
 ): number {
-  const rows = buildSharesCsvRows(creations, rangeId)
+  const rows = buildSharesCsvRows(creations, rangeId, targetId)
   const csv = buildSharesCsv(rows)
   const suffix = rangeId === 'all' ? 'todo-periodo' : rangeId
+  const targetSuffix = targetId === 'all' ? '' : '-' + targetId
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = 'compartilhamentos-studio-' + suffix + '.csv'
+  a.download = 'compartilhamentos-studio-' + suffix + targetSuffix + '.csv'
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
   URL.revokeObjectURL(url)
   return rows.length
+}
+
+// ------------------------------------------------- Envio por e-mail (rota)
+
+export interface ShareReportEmailResult {
+  sent: boolean
+  recipient?: string
+  rows?: number
+  error?: string | null
+}
+
+/**
+ * Envia o relatório de compartilhamentos por e-mail para o próprio usuário
+ * (dono), respeitando período + destino ativos. A composição do CSV é
+ * idêntica à do download (server-side, hooks/studio_share_report_email.js).
+ */
+export async function sendSharesReportEmail(
+  rangeId: StudioSharesRangeId,
+  targetId: StudioSharesTargetId = 'all',
+): Promise<ShareReportEmailResult> {
+  try {
+    const res = await pb.send<ShareReportEmailResult>('/backend/v1/studio/share-report-email', {
+      method: 'POST',
+      body: JSON.stringify({ range: rangeId, target: targetId }),
+      headers: { 'Content-Type': 'application/json' },
+    })
+    return {
+      sent: Boolean(res?.sent),
+      recipient: res?.recipient,
+      rows: res?.rows,
+      error: res?.error ?? null,
+    }
+  } catch (err: unknown) {
+    const msg =
+      err && typeof err === 'object' && 'message' in err
+        ? String((err as { message: unknown }).message)
+        : 'Falha ao enviar o relatório por e-mail.'
+    return { sent: false, error: msg }
+  }
 }

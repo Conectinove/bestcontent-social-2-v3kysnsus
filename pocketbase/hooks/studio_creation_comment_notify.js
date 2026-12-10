@@ -30,6 +30,8 @@ onRecordAfterCreateSuccess((e) => {
   let ownerPhone = ''
   let waText = ''
   let waUserId = ''
+  let ownerEmail = ''
+  let ownerName = ''
   try {
     const creationId = String(e.record.getString('creation') || '')
     const authorId = String(e.record.getString('user') || '')
@@ -52,6 +54,16 @@ onRecordAfterCreateSuccess((e) => {
     // Sem dono identificável, ou o comentário é do próprio dono: nada a fazer.
     if (!ownerUserId || ownerUserId === authorId) {
       return e.next()
+    }
+
+    // E-mail/nome do dono (p/ e-mail e fallback do nome do autor).
+    try {
+      const ownerRec0 = $app.findRecordById('users', ownerUserId)
+      ownerEmail = String(ownerRec0.getString('email') || '').trim()
+      ownerName = String(ownerRec0.getString('name') || '')
+    } catch (_) {
+      ownerEmail = ''
+      ownerName = ''
     }
 
     // Nome do autor: do users (para notificação in-app e WhatsApp).
@@ -77,6 +89,41 @@ onRecordAfterCreateSuccess((e) => {
     )
     notif.set('is_read', false)
     $app.save(notif)
+
+    // ---- E-MAIL ao dono (padrão da casa: MailerMessage + newMailClient,
+    // fromMail/fromName de $app.settings().meta — mesmo visual de
+    // studio_share_notify.js). Falha NUNCA interrompe in-app/WhatsApp.
+    try {
+      if (ownerEmail) {
+        const meta = $app.settings().meta
+        const mailMsg = new MailerMessage({
+          fromMail: meta.senderAddress,
+          fromName: meta.senderName,
+          to: [{ address: ownerEmail }],
+          subject: 'MidiaViva · Novo comentário no Studio — ' + (creationTitle || 'sua criação'),
+          html:
+            '<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">' +
+            '<h2 style="color:#7c3aed;margin:0 0 4px;">💬 Novo comentário no Studio</h2>' +
+            '<p style="color:#555;font-size:13px;margin:0 0 16px;">MidiaViva · Studio de Mídia</p>' +
+            '<p style="color:#555;font-size:13px;margin:0 0 14px;">Olá ' +
+            (ownerName || 'Criador') +
+            ', ' +
+            (authorName || 'Um colaborador') +
+            ' comentou em <strong>"' +
+            (creationTitle || 'sua criação') +
+            '"</strong>:</p>' +
+            '<div style="background:#f5f3ff;border-left:3px solid #7c3aed;padding:10px 14px;border-radius:6px;font-size:13px;color:#333;">' +
+            String(content || '(sem texto)') +
+            '</div>' +
+            '<p style="color:#555;font-size:13px;margin:14px 0 0;">Abra o Studio para responder: <a href="https://midiaviva.ai/app/studio" style="color:#7c3aed;font-weight:bold;">midiaviva.ai/app/studio</a>.</p>' +
+            '<p style="color:#999;font-size:11px;margin-top:16px;">E-mail automático do portal MidiaViva.ai — Studio.</p>' +
+            '</div>',
+        })
+        $app.newMailClient().send(mailMsg)
+      }
+    } catch (mailErr) {
+      $app.logger().error('studio_creation_comment_notify: erro no e-mail: ' + String(mailErr))
+    }
 
     // ---- WhatsApp ao dono (conta do dono, owner_toolkits) ------------------
     // Resolvido dentro do MESMO try que já carregou a criação: phone/name do

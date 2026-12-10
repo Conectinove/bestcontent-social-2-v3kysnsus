@@ -7,6 +7,14 @@ import pb from '@/lib/pocketbase/client'
 
 export type ChurnAlertReason = 'pagamento_falhou' | 'pagamento_vencido' | 'vencimento_proximo'
 
+export type ChurnWaStatus =
+  | 'sent'
+  | 'failed'
+  | 'skipped_no_phone'
+  | 'skipped_no_phone_number_id'
+  | 'skipped_opt_out'
+  | ''
+
 export interface ChurnAlert {
   id: string
   userId: string
@@ -18,6 +26,10 @@ export interface ChurnAlert {
   amountCents: number
   asaasPaymentId: string
   nextDueDate: string
+  /** Status do envio de WhatsApp do alerta (migration 0191; '' = antigo). */
+  waStatus: ChurnWaStatus
+  /** Status do envio de e-mail do alerta (migration 0191; '' = antigo). */
+  emailStatus: '' | 'sent' | 'failed'
   created: string
 }
 
@@ -25,6 +37,40 @@ export const CHURN_REASON_LABELS: Record<string, string> = {
   pagamento_falhou: 'Pagamento falhou',
   pagamento_vencido: 'Pagamento vencido',
   vencimento_proximo: 'Vencimento próximo',
+}
+
+/** Rótulo + variante de badge do status do WhatsApp de cada alerta. */
+export const CHURN_WA_STATUS_META: Record<
+  string,
+  { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline'; title?: string }
+> = {
+  sent: { label: 'WhatsApp enviado', variant: 'default' },
+  failed: { label: 'WhatsApp falhou', variant: 'destructive' },
+  skipped_no_phone: {
+    label: 'WhatsApp pulado · sem telefone',
+    variant: 'outline',
+    title: 'O assinante não tem users.phone preenchido.',
+  },
+  skipped_no_phone_number_id: {
+    label: 'WhatsApp pulado · sem phone_number_id',
+    variant: 'outline',
+    title:
+      'O segredo WHATSAPP_PHONE_NUMBER_ID não está configurado no servidor — configure o número em Conectores.',
+  },
+  skipped_opt_out: {
+    label: 'WhatsApp pulado · opt-out',
+    variant: 'outline',
+    title: 'O assinante desativou notificações por WhatsApp (preferência notify_whatsapp).',
+  },
+}
+
+/** Rótulo + variante de badge do status do e-mail de cada alerta. */
+export const CHURN_EMAIL_STATUS_META: Record<
+  string,
+  { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline'; title?: string }
+> = {
+  sent: { label: 'E-mail enviado', variant: 'default' },
+  failed: { label: 'E-mail falhou', variant: 'destructive' },
 }
 
 export function formatChurnAmount(cents: number): string {

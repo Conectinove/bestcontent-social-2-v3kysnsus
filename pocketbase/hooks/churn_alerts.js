@@ -146,13 +146,19 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
         userId + '|' + risk.paymentId + '|' + risk.reason + '|' + (risk.dueDate || '')
 
       // Camada 1: pre-check no ledger (reexecução do cron não reenvia).
+      // Registros com email_status = 'failed' NÃO bloqueiam: a tentativa
+      // falhada é atualizada (não duplicada) na reexecução.
       if (alertsColId) {
         try {
-          e.app.findFirstRecordByFilter('churn_alerts', 'dedup_key = {:k}', { k: dedupKey })
+          e.app.findFirstRecordByFilter(
+            'churn_alerts',
+            'dedup_key = {:k} && email_status != "failed"',
+            { k: dedupKey },
+          )
           skippedCount++
           continue
         } catch (_) {
-          // não existe ainda → pode enviar
+          // não existe (ou só existe tentativa falhada) → pode enviar
         }
       }
 
@@ -187,6 +193,15 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
         waOptIn = true
       }
       if (!waOptIn) userPhone = ''
+      // Status do WhatsApp deste alerta (exibido no painel admin):
+      // 'sent' | 'failed' | 'skipped_no_phone' | 'skipped_no_phone_number_id'
+      // | 'skipped_opt_out' | '' (registros antigos, migration 0191).
+      let waStatus = ''
+      if (!waOptIn) {
+        waStatus = 'skipped_opt_out'
+      } else if (!userPhone) {
+        waStatus = 'skipped_no_phone'
+      }
       // Normaliza para formato internacional: só dígitos; BR sem DDI
       // (10-11 dígitos) ganha prefixo 55 — Meta API exige E.164 completo.
       if (userPhone) {
@@ -253,6 +268,7 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
       // ---- WhatsApp (conta do dono, owner_toolkits) -------------------------
       // Só quando há phone preenchido e o Phone Number ID está no env.
       // Dedup próprio (sufixo |wa) + ledger após sucesso; erro isolado.
+      // O desfecho fica em waStatus (lido pelo ledger e pela rota admin).
       try {
         const waDedupKey = dedupKey + '|wa'
         let waAlreadySent = false
@@ -265,9 +281,14 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
           }
         }
 
+        if (userPhone && waAlreadySent) {
+          waStatus = 'sent' // já enviado em execução anterior
+        }
+
         if (userPhone && !waAlreadySent) {
           const phoneNumberId = ($os.getenv('WHATSAPP_PHONE_NUMBER_ID') || '').trim()
           if (!phoneNumberId) {
+            waStatus = 'skipped_no_phone_number_id'
             console.log(LOG + ' WHATSAPP_PHONE_NUMBER_ID ausente — WhatsApp pulado para ' + userId)
           } else {
             const waText =
@@ -295,10 +316,16 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
               if (waRes && waRes.successful) {
                 waOk = true
               } else {
+                waStatus = 'failed'
                 console.log(LOG + ' WhatsApp falhou p/ ' + userId + ':', waRes && waRes.error)
               }
             } catch (waErr) {
+              waStatus = 'failed'
               console.log(LOG + ' Erro de conector WhatsApp p/ ' + userId + ':', waErr)
+            }
+
+            if (waOk) {
+              waStatus = 'sent'
             }
 
             if (waOk && alertsColId) {
@@ -314,6 +341,8 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
                 waEntry.set('amount_cents', risk.amountCents)
                 waEntry.set('asaas_payment_id', risk.paymentId)
                 waEntry.set('next_due_date', risk.dueDate)
+                waEntry.set('wa_status', 'sent')
+                waEntry.set('email_status', '')
                 e.app.save(waEntry)
               } catch (waLErr) {
                 console.log(LOG + ' Erro no ledger WhatsApp (dedup |wa):', waLErr)
@@ -325,25 +354,47 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
         console.log(LOG + ' Erro inesperado no bloco WhatsApp p/ ' + userId + ':', waOuterErr)
       }
 
-      // Ledger SÓ depois de enviar com sucesso (mesmo padrão da fatura).
-      if (sent && alertsColId) {
+      // Ledger: grava após o envio. Sucesso cria o registro; falha de e-mail
+      // TAMBÉM grava (email_status = 'failed', wa_status do WhatsApp) para o
+      // admin ver — e a reexecução do cron ATUALIZA esse registro em vez de
+      // duplicar (chave única da 0185).
+      if (alertsColId) {
         try {
-          const entry = new Record(e.app.findCollectionByNameOrId('churn_alerts'))
-          entry.set('dedup_key', dedupKey)
-          entry.set('user_id', userId)
-          entry.set('user_email', userEmail)
-          entry.set('user_name', userName)
-          entry.set('reason', risk.reason)
-          entry.set('reason_detail', risk.detail)
-          entry.set('plan_slug', risk.itemTitle)
-          entry.set('amount_cents', risk.amountCents)
-          entry.set('asaas_payment_id', risk.paymentId)
-          entry.set('next_due_date', risk.dueDate)
-          e.app.save(entry)
+          let entry = null
+          let hadFailedAttempt = false
+          try {
+            entry = e.app.findFirstRecordByFilter(
+              'churn_alerts',
+              'dedup_key = {:k} && email_status = "failed"',
+              { k: dedupKey },
+            )
+            hadFailedAttempt = true
+          } catch (_) {
+            entry = null
+          }
+          if (!entry && sent) {
+            entry = new Record(e.app.findCollectionByNameOrId('churn_alerts'))
+            entry.set('dedup_key', dedupKey)
+            entry.set('user_id', userId)
+            entry.set('user_email', userEmail)
+            entry.set('user_name', userName)
+            entry.set('reason', risk.reason)
+            entry.set('reason_detail', risk.detail)
+            entry.set('plan_slug', risk.itemTitle)
+            entry.set('amount_cents', risk.amountCents)
+            entry.set('asaas_payment_id', risk.paymentId)
+            entry.set('next_due_date', risk.dueDate)
+          }
+          if (entry) {
+            entry.set('email_status', sent ? 'sent' : 'failed')
+            entry.set('wa_status', waStatus || '')
+            e.app.save(entry)
+            if (!sent) hadFailedAttempt = true
+          }
+          if (!hadFailedAttempt) sentCount++
         } catch (lErr) {
           console.log(LOG + ' Erro no ledger (dedup key):', lErr)
         }
-        sentCount++
       }
     }
 
@@ -477,6 +528,8 @@ routerAdd(
           amountCents: r.getInt('amount_cents') || 0,
           asaasPaymentId: String(r.getString('asaas_payment_id') || ''),
           nextDueDate: String(r.getString('next_due_date') || ''),
+          waStatus: String(r.getString('wa_status') || ''),
+          emailStatus: String(r.getString('email_status') || ''),
           created: String(r.getString('created') || ''),
         })
       }

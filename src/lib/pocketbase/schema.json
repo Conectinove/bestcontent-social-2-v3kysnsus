@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T13:19:45.688Z",
+  "generatedAt": "2026-12-10T13:56:19.224Z",
   "collections": [
     {
       "name": "users",
@@ -8699,6 +8699,18 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "wa_status",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "email_status",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": ["CREATE UNIQUE INDEX idx_churn_alerts_dedup ON churn_alerts (dedup_key)"]

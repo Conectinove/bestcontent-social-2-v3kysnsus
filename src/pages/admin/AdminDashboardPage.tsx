@@ -25,7 +25,7 @@ import { NewUsersChart } from '@/components/admin/NewUsersChart'
 import { RetentionChart } from '@/components/admin/RetentionChart'
 import { RevenueByProduct, type RevenueBreakdown } from '@/components/admin/RevenueByProduct'
 import { CancelReasonsBlock } from '@/components/admin/CancelReasonsBlock'
-import { ChurnAlertsBlock } from '@/components/admin/ChurnAlertsBlock'
+import ChurnAlertsBlock from '@/components/admin/ChurnAlertsBlock'
 import { PeriodFilterBar } from '@/components/admin/PeriodFilterBar'
 import {
   downloadFile,

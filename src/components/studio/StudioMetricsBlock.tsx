@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   Cpu,
   Download,
+  Mail,
   Send,
   Clock,
   Repeat,
@@ -26,9 +27,13 @@ import { StudioUsageMetrics } from '@/services/studio-metrics'
 import {
   calculateSharesMetrics,
   downloadSharesCsv,
+  sendSharesReportEmail,
   studioSharesRangeLabel,
+  studioSharesTargetLabel,
   STUDIO_SHARES_RANGES,
+  STUDIO_SHARES_TARGETS,
   type StudioSharesRangeId,
+  type StudioSharesTargetId,
 } from '@/services/studio-share-export'
 import type { StudioCreationRecord } from '@/services/ai-studio'
 import { Button } from '@/components/ui/button'
@@ -55,14 +60,16 @@ export const StudioMetricsBlock: React.FC<StudioMetricsBlockProps> = ({
   loading = false,
   externalStatusBadge,
 }) => {
-  // Período do bloco "Compartilhamentos & Agendamentos" (padrão do painel admin).
+  // Período + destino do bloco "Compartilhamentos & Agendamentos" (padrão do painel admin).
   const [rangeId, setRangeId] = useState<StudioSharesRangeId>('all')
+  const [targetId, setTargetId] = useState<StudioSharesTargetId>('all')
+  const [sendingEmail, setSendingEmail] = useState(false)
   const { toast } = useToast()
 
   const shares =
-    !creations || rangeId === 'all'
+    !creations || (rangeId === 'all' && targetId === 'all')
       ? metrics?.shares
-      : (calculateSharesMetrics(creations, rangeId) ?? {
+      : (calculateSharesMetrics(creations, rangeId, targetId) ?? {
           totalShared: 0,
           toFeed: 0,
           toLibrary: 0,
@@ -72,18 +79,52 @@ export const StudioMetricsBlock: React.FC<StudioMetricsBlockProps> = ({
 
   const handleExportSharesCsv = () => {
     if (!creations || creations.length === 0) return
-    const rows = downloadSharesCsv(creations, rangeId)
+    const rows = downloadSharesCsv(creations, rangeId, targetId)
     if (rows === 0) {
       toast({
         title: 'Nada para exportar',
-        description: 'Nenhum compartilhamento ou agendamento no período selecionado.',
+        description: 'Nenhum compartilhamento ou agendamento no período/destino selecionado.',
       })
       return
     }
     toast({
       title: 'Relatório exportado',
-      description: rows + ' linha(s) — ' + studioSharesRangeLabel(rangeId) + '.',
+      description:
+        rows +
+        ' linha(s) — ' +
+        studioSharesRangeLabel(rangeId) +
+        ' · ' +
+        studioSharesTargetLabel(targetId) +
+        '.',
     })
+  }
+
+  const handleSendSharesEmail = async () => {
+    if (sendingEmail) return
+    setSendingEmail(true)
+    const res = await sendSharesReportEmail(rangeId, targetId)
+    setSendingEmail(false)
+    if (res.sent) {
+      toast({
+        title: 'Relatório enviado',
+        description:
+          'E-mail a caminho de ' +
+          (res.recipient || 'seu e-mail') +
+          ' (' +
+          (res.rows ?? 0) +
+          ' registro(s) — ' +
+          studioSharesRangeLabel(rangeId) +
+          ' · ' +
+          studioSharesTargetLabel(targetId) +
+          ').',
+      })
+    } else {
+      toast({
+        title: 'Não foi possível enviar',
+        description: res.error || 'Tente novamente em instantes.',
+        variant: 'destructive',
+      })
+    }
   }
 
   if (loading) {
@@ -507,6 +548,24 @@ export const StudioMetricsBlock: React.FC<StudioMetricsBlockProps> = ({
                   ))}
                 </SelectContent>
               </Select>
+              <Select
+                value={targetId}
+                onValueChange={(v) => setTargetId(v as StudioSharesTargetId)}
+              >
+                <SelectTrigger
+                  aria-label="Destino dos compartilhamentos"
+                  className="h-7 w-[130px] px-2 text-[11px]"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STUDIO_SHARES_TARGETS.map((t) => (
+                    <SelectItem key={t.id} value={t.id} className="text-[11px]">
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Button
                 type="button"
                 variant="outline"
@@ -518,6 +577,18 @@ export const StudioMetricsBlock: React.FC<StudioMetricsBlockProps> = ({
               >
                 <Download className="w-3 h-3" />
                 CSV
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 gap-1 px-2 text-[11px] border-purple-500/40 text-purple-300 hover:bg-purple-500/10"
+                disabled={!creations || creations.length === 0 || sendingEmail}
+                onClick={handleSendSharesEmail}
+                aria-label="Enviar relatório de compartilhamentos por e-mail"
+              >
+                <Mail className="w-3 h-3" />
+                {sendingEmail ? 'Enviando…' : 'Enviar por e-mail'}
               </Button>
             </div>
           </div>
