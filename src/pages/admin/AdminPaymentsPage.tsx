@@ -6,6 +6,7 @@ import {
   Calendar,
   CreditCard,
   Download,
+  FileDown,
   FileText,
   Loader2,
   Receipt,
@@ -54,8 +55,16 @@ import {
   type PaymentStatus,
 } from '@/services/payments'
 import PaymentDetailsModal from '@/components/payments/PaymentDetailsModal'
-import { openPaymentInvoice, refundPaymentAsAdmin } from '@/services/payments-invoice'
-import { getAdminPaymentAnalytics, type AdminPaymentAnalytics } from '@/services/payments-plan'
+import {
+  openPaymentInvoice,
+  printAdminAnalyticsPdf,
+  refundPaymentAsAdmin,
+} from '@/services/payments-invoice'
+import {
+  adminCancelUserSubscription,
+  getAdminPaymentAnalytics,
+  type AdminPaymentAnalytics,
+} from '@/services/payments-plan'
 import { PaymentAnalyticsSection } from '@/components/payments/PaymentAnalyticsSection'
 
 /**
@@ -147,6 +156,8 @@ export function AdminPaymentsPage() {
   } | null>(null)
   const [userPayments, setUserPayments] = useState<PaymentItem[] | null>(null)
   const [userPaymentsLoading, setUserPaymentsLoading] = useState(false)
+  const [cancelTarget, setCancelTarget] = useState<{ id: string; name: string } | null>(null)
+  const [cancelLoading, setCancelLoading] = useState(false)
   const [analytics, setAnalytics] = useState<AdminPaymentAnalytics | null>(null)
   const [analyticsLoading, setAnalyticsLoading] = useState(false)
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -276,6 +287,31 @@ export function AdminPaymentsPage() {
       })
     } finally {
       setRefundLoading(false)
+    }
+  }
+
+  const handleCancelSubscription = async () => {
+    if (!cancelTarget) return
+    setCancelLoading(true)
+    try {
+      await adminCancelUserSubscription(cancelTarget.id)
+      toast({
+        title: 'Assinatura cancelada',
+        description: 'A Asaas confirmou o cancelamento e o plano do usuário foi atualizado.',
+      })
+      setCancelTarget(null)
+      await load(statusFilter)
+    } catch (err: any) {
+      toast({
+        title: 'Não foi possível cancelar',
+        description:
+          err?.response?.error ||
+          err?.message ||
+          'Erro inesperado. A assinatura foi mantida ativa.',
+        variant: 'destructive',
+      })
+    } finally {
+      setCancelLoading(false)
     }
   }
 
@@ -475,6 +511,16 @@ export function AdminPaymentsPage() {
               )}
               <Button
                 size="sm"
+                variant="outline"
+                disabled={cancelLoading}
+                className="h-8 rounded-lg text-xs gap-1 shrink-0 text-red-600 border-red-500/30 hover:bg-red-500/10"
+                aria-label={`Cancelar assinatura de ${selectedUser.name}`}
+                onClick={() => setCancelTarget({ id: selectedUser.id, name: selectedUser.name })}
+              >
+                <X className="w-3 h-3" /> Cancelar assinatura
+              </Button>
+              <Button
+                size="sm"
                 variant="ghost"
                 className="h-8 rounded-lg text-xs shrink-0"
                 onClick={() => {
@@ -554,6 +600,21 @@ export function AdminPaymentsPage() {
           }
         >
           <Download className="w-3.5 h-3.5" /> Exportar CSV
+        </Button>
+        <Button
+          variant="outline"
+          className="rounded-xl text-xs gap-1.5"
+          disabled={!analytics}
+          onClick={() =>
+            analytics &&
+            printAdminAnalyticsPdf(
+              analytics,
+              summary,
+              STATUS_OPTIONS.find((o) => o.value === statusFilter)?.label || 'Todos',
+            )
+          }
+        >
+          <FileDown className="w-3.5 h-3.5" /> Exportar PDF
         </Button>
       </div>
 
@@ -714,6 +775,43 @@ export function AdminPaymentsPage() {
                 </>
               ) : (
                 'Confirmar reembolso'
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Confirmação de cancelamento da assinatura do usuário (irreversível — passa pela Asaas) */}
+      <AlertDialog
+        open={cancelTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !cancelLoading) setCancelTarget(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancelar assinatura de {cancelTarget?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A assinatura ATIVA do usuário será cancelada na Asaas e o plano local mudará para
+              free. Essa ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={cancelLoading}>Voltar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={cancelLoading}
+              onClick={(e) => {
+                e.preventDefault()
+                handleCancelSubscription()
+              }}
+              className="bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600"
+            >
+              {cancelLoading ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Cancelando…
+                </>
+              ) : (
+                'Confirmar cancelamento'
               )}
             </AlertDialogAction>
           </AlertDialogFooter>

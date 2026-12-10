@@ -46,6 +46,18 @@ export type AdminPaymentAnalytics = {
   byStatus: Record<string, number>
   current: { revenue: number; paidCount: number; avgTicket: number; failureRate: number }
   previous: { revenue: number; paidCount: number; avgTicket: number; failureRate: number }
+  /** Assinaturas: MRR = soma do valor mensal equivalente (anual/12). */
+  mrr?: {
+    total: number
+    activeSubscriptions: number
+    byPlan: Record<string, number>
+  }
+  /** Churn = canceladas / (ativas + canceladas), em % (0–100). */
+  churn?: {
+    activeSubscriptions: number
+    cancelledSubscriptions: number
+    churnRate: number
+  }
 }
 
 /** Analytics de pagamentos (SÓ admin): GET /backend/v1/asaas/admin-analytics. */
@@ -58,3 +70,16 @@ export async function getAdminPaymentAnalytics(months = 12): Promise<AdminPaymen
 }
 
 export type { BillingSubscription, PaymentItem }
+
+/**
+ * Admin cancela a assinatura de QUALQUER usuário (role admin validado no
+ * servidor): POST /backend/v1/asaas/admin-cancel-subscription. O backend chama
+ * a Asaas primeiro e só marca cancelado localmente se ela confirmar; sem
+ * ASAAS_API_KEY responde 400 com mensagem clara e nada é alterado.
+ */
+export async function adminCancelUserSubscription(userId: string): Promise<void> {
+  await pb.send('/backend/v1/asaas/admin-cancel-subscription', {
+    method: 'POST',
+    body: JSON.stringify({ userId }),
+  })
+}

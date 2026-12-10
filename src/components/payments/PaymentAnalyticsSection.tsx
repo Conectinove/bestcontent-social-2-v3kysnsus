@@ -1,5 +1,13 @@
 import { memo } from 'react'
-import { BarChart3, CheckCircle2, TrendingUp, Wallet, XCircle } from 'lucide-react'
+import {
+  BarChart3,
+  CheckCircle2,
+  CreditCard,
+  TrendingUp,
+  UserMinus,
+  Wallet,
+  XCircle,
+} from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
@@ -155,6 +163,56 @@ export const PaymentAnalyticsSection = memo(function PaymentAnalyticsSection({
               </p>
               <p className="text-[11px] text-muted-foreground">
                 mês anterior: {formatBRL(analytics.previous?.avgTicket || 0)}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* MRR e churn (assinaturas) — rota /asaas/admin-analytics */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Card className="rounded-2xl border-border/70">
+          <CardContent className="p-4 flex items-start gap-3">
+            <span className="w-9 h-9 rounded-xl bg-teal-500/10 text-teal-600 flex items-center justify-center shrink-0">
+              <CreditCard className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase font-bold tracking-wide text-muted-foreground">
+                MRR (receita recorrente)
+              </p>
+              <p className="text-lg font-extrabold tabular-nums leading-tight">
+                {formatBRL(analytics.mrr?.total || 0)}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {analytics.mrr?.activeSubscriptions || 0} assinatura(s) ativa(s)
+                {analytics.mrr?.byPlan && Object.keys(analytics.mrr.byPlan).length > 0
+                  ? ' · ' +
+                    Object.entries(analytics.mrr.byPlan)
+                      .map(([plan, val]) => `${plan}: ${formatBRL(val)}`)
+                      .join(' · ')
+                  : ''}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-2xl border-border/70">
+          <CardContent className="p-4 flex items-start gap-3">
+            <span className="w-9 h-9 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
+              <UserMinus className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase font-bold tracking-wide text-muted-foreground">
+                Churn de assinaturas
+              </p>
+              <p className="text-lg font-extrabold tabular-nums leading-tight">
+                {analytics.churn
+                  ? analytics.churn.churnRate.toFixed(1).replace('.', ',') + '%'
+                  : '—'}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {analytics.churn?.cancelledSubscriptions || 0} cancelada(s) ·{' '}
+                {analytics.churn?.activeSubscriptions || 0} ativa(s)
               </p>
             </div>
           </CardContent>
