@@ -12,6 +12,8 @@ import {
   type LabsScheduleItem,
 } from '@/services/labs-schedule'
 import { LabsScheduleDialog } from './LabsScheduleDialog'
+import { useLabsCalendarDrag } from './use-labs-calendar-drag'
+import { useLabsOutlookSync } from './use-labs-outlook-sync'
 
 // =========================================================================
 // Aba Calendário dos Labs (/app/labs, só admin).
@@ -75,6 +77,16 @@ const timeLabel = (value: string): string => {
   return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 }
 
+/** Move scheduledAt para o dia dayKey mantendo o horário (movimento otimista). */
+const optimisticScheduledAt = (scheduledAt: string, dayKeyValue: string): string => {
+  const d = new Date(scheduledAt)
+  const [, y, m, dd] = dayKeyValue.match(/^(\d{4})-(\d{2})-(\d{2})$/)?.map(Number) || []
+  if (isNaN(d.getTime()) || !y || !m || !dd) return scheduledAt
+  d.setFullYear(y, m - 1, dd)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 /** Entrada unificada da lista do dia (agendamento do Labs, evento GCal ou Outlook). */
 interface DayEntry {
   kind: 'labs' | 'gcal' | 'outlook'
@@ -102,7 +114,18 @@ export function LabsCalendarTab() {
     handleDragLeave,
     handleDrop,
     handleDragEnd,
-  } = useLabsCalendarDrag(() => void load())
+  } = useLabsCalendarDrag({
+    // Otimista: muda o card de dia no estado local antes da chamada ao servidor.
+    onOptimisticMove: (id, nextDayKey) =>
+      setItems((prev) =>
+        prev.map((it) =>
+          it.id === id
+            ? { ...it, scheduledAt: optimisticScheduledAt(it.scheduledAt, nextDayKey) }
+            : it,
+        ),
+      ),
+    onReload: () => void load(),
+  })
   const [loading, setLoading] = useState(false)
   const [cursor, setCursor] = useState(() => {
     const now = new Date()
