@@ -406,6 +406,85 @@ routerAdd('GET', '/backend/v1/admin/metrics', async (e) => {
     // (proxy de banco local — MRR real é um instantâneo atual, não histórico).
     const mrrPrevProxy = Math.round(revenuePrevMonth * 100) / 100
 
+    // ---- Retenção mensal de assinantes (coorte, 100% banco local) ----
+    // Ativo no mês M = usuário pagou ao menos 1x até o fim de M E (não
+    // cancelou OU cancelou depois do início de M). Retenção de M = % dos
+    // ativos em M que seguem ativos em M+1. Mês corrente: null (mês seguinte
+    // ainda não existe — o gráfico mostra a barra sem valor).
+    const retentionByMonth = new Map()
+    try {
+      const firstPaid = new Map() // userId -> mês (YYYY-MM) do 1º pagamento pago
+      try {
+        const ascRows = e.app.findRecordsByFilter(
+          'payments',
+          'status = "paid" || status = "confirmed"',
+          'created',
+          2000,
+          0,
+        )
+        for (let i = 0; i < ascRows.length; i++) {
+          const uid = String(ascRows[i].getString('user') || '')
+          const mk = String(ascRows[i].getString('created') || '').slice(0, 7)
+          if (uid && mk && !firstPaid.has(uid)) firstPaid.set(uid, mk)
+        }
+      } catch (fpErr) {
+        console.log('[AdminMetrics] Erro mapeando primeiro pagamento:', fpErr)
+      }
+      const cancelAt = new Map() // userId -> data de cancelamento (YYYY-MM-DD)
+      try {
+        const cancelledRows2 = e.app.findRecordsByFilter(
+          'users',
+          'subscription_cancelled = true',
+          '',
+          1000,
+          0,
+        )
+        for (let i = 0; i < cancelledRows2.length; i++) {
+          let cDate = ''
+          try {
+            cDate = String(cancelledRows2[i].getString('subscription_cancelled_at') || '')
+          } catch (_) {
+            cDate = ''
+          }
+          if (!cDate) {
+            try {
+              cDate = String(cancelledRows2[i].getString('cancel_reason_at') || '')
+            } catch (_) {
+              cDate = ''
+            }
+          }
+          cancelAt.set(String(cancelledRows2[i].id), String(cDate || '').slice(0, 10))
+        }
+      } catch (c2Err) {
+        console.log('[AdminMetrics] Erro mapeando cancelamentos:', c2Err)
+      }
+      for (let k = 0; k < monthKeys.length; k++) {
+        const mk = monthKeys[k]
+        const nk = monthKeys[k + 1]
+        if (!nk) {
+          retentionByMonth.set(mk, null)
+          continue
+        }
+        let active = 0
+        let retained = 0
+        const ruids = Array.from(firstPaid.keys())
+        for (let u = 0; u < ruids.length; u++) {
+          const uid = ruids[u]
+          const start = firstPaid.get(uid) || ''
+          const cAt = cancelAt.get(uid) || ''
+          // Ativo em mk: começou a pagar até mk e não cancelou antes de mk.
+          if (!start || start > mk) continue
+          if (cAt && cAt <= mk + '-01') continue
+          active++
+          // Retido em nk: segue ativo no mês seguinte.
+          if (!cAt || cAt > nk + '-01') retained++
+        }
+        retentionByMonth.set(mk, active > 0 ? Math.round((retained / active) * 1000) / 10 : null)
+      }
+    } catch (rErr) {
+      console.log('[AdminMetrics] Erro calculando retenção mensal:', rErr)
+    }
+
     // Lista ordenada da receita por produto (maior → menor).
     const revenueByProduct = []
     const productGroups = Array.from(periodRevenueByKey.keys())
@@ -488,6 +567,7 @@ routerAdd('GET', '/backend/v1/admin/metrics', async (e) => {
         revenue: Math.round((monthlyRevenue.get(k) || 0) * 100) / 100,
         count: monthlyCounts.get(k) || 0,
         users: monthlyUsers.get(k) || 0,
+        retention: retentionByMonth.has(k) ? retentionByMonth.get(k) : null,
       })),
       revenueByProduct: revenueByProduct,
       cancelReasons: reasonList,
