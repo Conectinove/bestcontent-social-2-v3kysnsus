@@ -8,6 +8,15 @@
 //   - share_targets.toLibrary → cria post origin='studio' (biblioteca).
 // Depois grava share_status='shared' (ou 'failed').
 //
+// RECORRÊNCIA (migration 0190): quando share_recurrence = 'weekly' ou
+// 'monthly', ao invés de apenas finalizar, o cron REAGENDA a próxima
+// ocorrência (+7 dias / +1 mês no mesmo horário). A marcação shared_to_feed/
+// shared_to_library NÃO é regravada nas ocorrências seguintes (evita duplicar
+// tópicos/posts do feed/biblioteca — a recorrência re-publica o conteúdo;
+// se futuramente o produto quiser uma cópia por ocorrência, a criação deve
+// ser clonada antes). Falha na parte do feed não impede a biblioteca nem o
+// reagendamento.
+//
 // ATENÇÃO (regras da casa, JSVM): callbacks não enxergam funções/const de
 // topo — TUDO inline no corpo do callback; nunca iterar Map com for...of;
 // parâmetros de filtro sempre com {:param}.
@@ -50,6 +59,15 @@ cronAdd('process_studio_scheduled_shares', '* * * * *', () => {
           if (t.comment) comment = String(t.comment).slice(0, 2000)
         }
       } catch (_) {}
+
+      // Recorrência (migration 0190): 'weekly' | 'monthly' | vazio.
+      let recurrence = ''
+      try {
+        const recRaw = String(creation.getString('share_recurrence') || '').trim()
+        if (recRaw === 'weekly' || recRaw === 'monthly') recurrence = recRaw
+      } catch (_) {
+        recurrence = ''
+      }
 
       let hadError = false
 
@@ -150,10 +168,57 @@ cronAdd('process_studio_scheduled_shares', '* * * * *', () => {
         creation.set('shared_to_library', true)
       }
 
-      // ---------- 3) Estado final
-      creation.set('share_status', hadError ? 'failed' : 'shared')
-      creation.set('scheduled_share_at', null)
-      $app.save(creation)
+      // ---------- 3) Estado final (com reagendamento recorrente) ----------
+      if (hadError) {
+        creation.set('share_status', 'failed')
+        creation.set('scheduled_share_at', null)
+        $app.save(creation)
+        continue
+      }
+
+      if (recurrence) {
+        // Reagenda a próxima ocorrência: +7 dias (weekly) ou +1 mês (monthly),
+        // mesmo horário. Marcas de compartilhamento NÃO são regravadas —
+        // evita duplicar tópico/post idênticos a cada ocorrência.
+        try {
+          const prev = new Date(String(creation.getString('scheduled_share_at') || ''))
+          let next
+          if (!isNaN(prev.getTime())) {
+            next = new Date(prev.getTime())
+          } else {
+            next = new Date()
+          }
+          if (recurrence === 'weekly') {
+            next.setTime(next.getTime() + 7 * 86400000)
+          } else {
+            // +1 mês: mantém dia/hora, normaliza estouro (31/01 → 28/02).
+            const y = next.getFullYear()
+            const m = next.getMonth()
+            const d = next.getDate()
+            next.setMonth(m + 1)
+            if (next.getMonth() !== (m + 1) % 12) {
+              next = new Date(y, m + 1, 0, next.getHours(), next.getMinutes(), 0, 0)
+            }
+          }
+          if (next.getTime() <= Date.now()) {
+            // Relógio atrasado/dedupe do cron: garante futuro.
+            next = new Date(Date.now() + 60000)
+          }
+          creation.set('scheduled_share_at', next.toISOString())
+          creation.set('share_status', 'scheduled')
+          $app.save(creation)
+        } catch (err) {
+          $app.logger().error('cron studio shares (reagendar): ' + String(err))
+          // Sem reagendamento: finaliza como compartilhado.
+          creation.set('share_status', 'shared')
+          creation.set('scheduled_share_at', null)
+          $app.save(creation)
+        }
+      } else {
+        creation.set('share_status', 'shared')
+        creation.set('scheduled_share_at', null)
+        $app.save(creation)
+      }
     } catch (err) {
       $app.logger().error('cron studio shares (item): ' + String(err))
     }

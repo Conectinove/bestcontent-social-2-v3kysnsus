@@ -91,6 +91,13 @@ onRecordAfterCreateSuccess((e) => {
         } catch (_) {
           ownerPhone = '' // campo phone ainda não existe — migration 0189
         }
+        // Preferência do dono (migration 0190): notify_whatsapp ausente ou
+        // true = recebe; false = WhatsApp pulado (notificação in-app segue).
+        try {
+          if (ownerRec.getBool('notify_whatsapp') === false) ownerPhone = ''
+        } catch (_) {
+          // campo ainda não existe — comporta-se como opt-in
+        }
       }
     } catch (_) {
       ownerPhone = ''

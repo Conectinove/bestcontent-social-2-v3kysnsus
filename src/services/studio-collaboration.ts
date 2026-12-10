@@ -179,11 +179,14 @@ export async function shareStudioCreationToFeed(creation: StudioCreationRecord, 
  * share_targets na própria criação e o cron process_studio_scheduled_shares
  * (hooks/studio_scheduled_shares.js) executa feed/biblioteca no horário.
  */
+export type StudioShareRecurrence = '' | 'weekly' | 'monthly'
+
 export async function scheduleStudioShare(
   creation: StudioCreationRecord,
   when: Date,
   targets: { toFeed: boolean; toLibrary: boolean },
   comment?: string,
+  recurrence: StudioShareRecurrence = '',
 ) {
   if (isLocalCreation(creation)) {
     throw new Error('Criação local ainda não sincronizada — compartilhe mais tarde.')
@@ -201,18 +204,45 @@ export async function scheduleStudioShare(
       scheduleAt: when.toISOString(),
       targets: { toFeed: targets.toFeed, toLibrary: targets.toLibrary },
       comment: comment?.trim() || '',
+      recurrence: recurrence,
     }),
   })
   return res as { scheduled: boolean; scheduledAt: string; message: string }
 }
 
-/** Cancela um compartilhamento agendado (limpa os campos do agendamento). */
-export async function cancelScheduledStudioShare(creationId: string) {
-  await pb.collection('studio_creations').update(creationId, {
-    share_status: '',
-    scheduled_share_at: null,
-    share_targets: null,
+/**
+ * Edita ou cancela um compartilhamento agendado. Sempre pela rota server-side
+ * /backend/v1/studio/share-schedule-update (hooks/studio_share_schedule_update.js):
+ * valida o dono, grava a nova data/hora/alvos/recorrência ou limpa o
+ * agendamento atomicamente.
+ */
+export async function updateScheduledStudioShare(
+  creationId: string,
+  data: {
+    scheduleAt?: Date
+    targets?: { toFeed: boolean; toLibrary: boolean }
+    comment?: string
+    recurrence?: StudioShareRecurrence
+    cancel?: boolean
+  },
+) {
+  const res = await pb.send('/backend/v1/studio/share-schedule-update', {
+    method: 'POST',
+    body: JSON.stringify({
+      creationId,
+      cancel: data.cancel === true,
+      scheduleAt: data.scheduleAt ? data.scheduleAt.toISOString() : '',
+      targets: data.targets,
+      comment: data.comment?.trim() || '',
+      recurrence: data.recurrence || '',
+    }),
   })
+  return res as { scheduled?: boolean; canceled?: boolean; message: string }
+}
+
+/** Cancela um compartilhamento agendado (rota server-side, dono apenas). */
+export async function cancelScheduledStudioShare(creationId: string) {
+  await updateScheduledStudioShare(creationId, { cancel: true })
 }
 
 /**

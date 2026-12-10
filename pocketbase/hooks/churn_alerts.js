@@ -178,6 +178,15 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
       } catch (_) {
         userPhone = '' // campo phone ainda não existe — migration 0189
       }
+      // Preferência do usuário (migration 0190): notify_whatsapp ausente ou
+      // true = recebe; false = WhatsApp pulado (e-mail segue normal).
+      let waOptIn = true
+      try {
+        waOptIn = userRec.getBool('notify_whatsapp') !== false
+      } catch (_) {
+        waOptIn = true
+      }
+      if (!waOptIn) userPhone = ''
       // Normaliza para formato internacional: só dígitos; BR sem DDI
       // (10-11 dígitos) ganha prefixo 55 — Meta API exige E.164 completo.
       if (userPhone) {

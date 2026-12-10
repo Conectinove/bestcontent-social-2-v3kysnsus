@@ -13,6 +13,10 @@ import {
   Layers,
   CheckCircle2,
   Cpu,
+  Send,
+  Clock,
+  Repeat,
+  Library,
 } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -77,6 +81,7 @@ export const StudioMetricsBlock: React.FC<StudioMetricsBlockProps> = ({
   const {
     totalCreations,
     creationsByType,
+    shares,
     creditsSpentMonth,
     creditsSpentTotal,
     creditsSpentLastMonth,
@@ -422,6 +427,56 @@ export const StudioMetricsBlock: React.FC<StudioMetricsBlockProps> = ({
                   {syncedToLibraryCount} ({syncedPercentage}%)
                 </span>
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ================= BLOCO COMPARTILHAMENTOS E AGENDAMENTOS ================= */}
+        <div className="p-3 rounded-xl bg-muted/30 border border-border/50 space-y-2">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-semibold text-foreground flex items-center gap-1.5">
+              <Send className="w-3.5 h-3.5 text-sky-400" /> Compartilhamentos & Agendamentos
+            </span>
+            <span className="font-mono text-muted-foreground text-[10px]">
+              {shares.totalShared} criação(ões) com pelo menos 1 compartilhamento
+            </span>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <div className="p-2.5 rounded-lg bg-muted/40 border border-border/50 space-y-0.5">
+              <div className="flex items-center gap-1 text-[10px] text-sky-300">
+                <Send className="w-3 h-3" /> Feed
+              </div>
+              <p className="text-lg font-black font-archivo text-foreground leading-none">
+                {shares.toFeed}
+              </p>
+              <p className="text-[10px] text-muted-foreground">publicados no feed</p>
+            </div>
+            <div className="p-2.5 rounded-lg bg-muted/40 border border-border/50 space-y-0.5">
+              <div className="flex items-center gap-1 text-[10px] text-amber-300">
+                <Library className="w-3 h-3" /> Biblioteca
+              </div>
+              <p className="text-lg font-black font-archivo text-foreground leading-none">
+                {shares.toLibrary}
+              </p>
+              <p className="text-[10px] text-muted-foreground">enviados à biblioteca</p>
+            </div>
+            <div className="p-2.5 rounded-lg bg-muted/40 border border-border/50 space-y-0.5">
+              <div className="flex items-center gap-1 text-[10px] text-indigo-300">
+                <Clock className="w-3 h-3" /> Agendados pendentes
+              </div>
+              <p className="text-lg font-black font-archivo text-foreground leading-none">
+                {shares.scheduledPending}
+              </p>
+              <p className="text-[10px] text-muted-foreground">aguardando horário</p>
+            </div>
+            <div className="p-2.5 rounded-lg bg-muted/40 border border-border/50 space-y-0.5">
+              <div className="flex items-center gap-1 text-[10px] text-emerald-300">
+                <Repeat className="w-3 h-3" /> Recorrentes ativos
+              </div>
+              <p className="text-lg font-black font-archivo text-foreground leading-none">
+                {shares.recurringActive}
+              </p>
+              <p className="text-[10px] text-muted-foreground">semanal ou mensal</p>
             </div>
           </div>
         </div>

@@ -34,6 +34,14 @@ export interface StudioUsageMetrics {
   externalApiCount: number
   localCalibratedCount: number
   averageRelativeCost: number
+  /** Métricas de compartilhamento — migration 0188/0190 */
+  shares: {
+    totalShared: number
+    toFeed: number
+    toLibrary: number
+    scheduledPending: number
+    recurringActive: number
+  }
 }
 
 /**
@@ -74,6 +82,7 @@ export function calculateStudioUsageMetrics(creations: StudioCreationRecord[]): 
       externalApiCount: 0,
       localCalibratedCount: 0,
       averageRelativeCost: 1.0,
+      shares: { totalShared: 0, toFeed: 0, toLibrary: 0, scheduledPending: 0, recurringActive: 0 },
     }
   }
 
@@ -94,6 +103,13 @@ export function calculateStudioUsageMetrics(creations: StudioCreationRecord[]): 
   let externalCreditsSum = 0
   let localCreditsSum = 0
   let syncedCount = 0
+
+  // Compartilhamentos e agendamentos (migration 0188/0190)
+  let sharedFeedCount = 0
+  let sharedLibraryCount = 0
+  let anyShareCount = 0
+  let scheduledPendingCount = 0
+  let recurringActiveCount = 0
 
   const now = new Date()
   const currentMonth = now.getMonth()
@@ -170,6 +186,20 @@ export function calculateStudioUsageMetrics(creations: StudioCreationRecord[]): 
     if ((item as any).synced_to_library || (item as any).ai_sync_status === 'sincronizado') {
       syncedCount++
     }
+
+    // Compartilhamentos
+    const hasFeed = Boolean(item.shared_to_feed || item.feed_topic_id)
+    const hasLibrary = Boolean(item.shared_to_library)
+    if (hasFeed) sharedFeedCount++
+    if (hasLibrary) sharedLibraryCount++
+    if (hasFeed || hasLibrary) anyShareCount++
+
+    if (item.share_status === 'scheduled' && item.scheduled_share_at) {
+      scheduledPendingCount++
+      if (item.share_recurrence === 'weekly' || item.share_recurrence === 'monthly') {
+        recurringActiveCount++
+      }
+    }
   })
 
   // Se for o primeiro mês sem histórico no mês anterior, usa uma linha de base ponderada
@@ -236,6 +266,13 @@ export function calculateStudioUsageMetrics(creations: StudioCreationRecord[]): 
     externalApiCount: externalCount,
     localCalibratedCount: localCount,
     averageRelativeCost: Number((sumRelativeCost / total).toFixed(2)),
+    shares: {
+      totalShared: anyShareCount,
+      toFeed: sharedFeedCount,
+      toLibrary: sharedLibraryCount,
+      scheduledPending: scheduledPendingCount,
+      recurringActive: recurringActiveCount,
+    },
   }
 }
 

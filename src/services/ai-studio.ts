@@ -95,6 +95,8 @@ export interface StudioCreationRecord {
   /** Alvos do agendamento: {toFeed,toLibrary,comment} — migration 0188 */
   share_targets?: { toFeed?: boolean; toLibrary?: boolean; comment?: string } | null
   share_status?: '' | 'scheduled' | 'shared' | 'failed'
+  /** Recorrência do agendamento: '' | 'weekly' | 'monthly' — migration 0190 */
+  share_recurrence?: '' | 'weekly' | 'monthly' | null
   ai_sync_status?: 'pendente' | 'sincronizado' | 'enriquecido'
   is_external_api?: boolean
   api_provider?: string

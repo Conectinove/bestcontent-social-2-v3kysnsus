@@ -3,7 +3,8 @@
  * Hook — Compartilhar uma criação do Studio no feed da comunidade.
  *
  * Rota: POST /backend/v1/studio/share-to-feed
- * Body: { creationId: string, comment?: string, scheduleAt?: string }
+ * Body: { creationId: string, comment?: string, scheduleAt?: string,
+ *         recurrence?: '' | 'weekly' | 'monthly' }
  *
  * Com scheduleAt (data/hora ISO futura): NÃO publica agora — grava o
  * agendamento na própria criação (share_status='scheduled') e o cron
@@ -39,7 +40,11 @@ routerAdd('POST', '/backend/v1/studio/share-to-feed', async (e) => {
   const creationId = String(body.creationId || '')
   const comment = String(body.comment || '').slice(0, 2000)
   const scheduleAtRaw = String(body.scheduleAt || '').trim()
+  const recurrenceRaw = String(body.recurrence || '').trim()
   const targets = body.targets || {}
+  if (recurrenceRaw && recurrenceRaw !== 'weekly' && recurrenceRaw !== 'monthly') {
+    return e.json(400, { error: 'Recorrência inválida (use weekly ou monthly).' })
+  }
   if (!creationId) {
     return e.json(400, { error: 'Criação não informada.' })
   }
@@ -78,6 +83,7 @@ routerAdd('POST', '/backend/v1/studio/share-to-feed', async (e) => {
     try {
       creation.set('scheduled_share_at', when.toISOString())
       creation.set('share_status', 'scheduled')
+      creation.set('share_recurrence', recurrenceRaw)
       creation.set(
         'share_targets',
         JSON.stringify({
@@ -96,6 +102,7 @@ routerAdd('POST', '/backend/v1/studio/share-to-feed', async (e) => {
     return e.json(200, {
       scheduled: true,
       scheduledAt: when.toISOString(),
+      recurrence: recurrenceRaw,
       message: 'Compartilhamento agendado.',
     })
   }

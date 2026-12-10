@@ -8,7 +8,7 @@
  * (hooks/studio_scheduled_shares.js) executa no horário.
  */
 import { useEffect, useState } from 'react'
-import { BookPlus, CalendarClock, Loader2, Share2, Users } from 'lucide-react'
+import { BookPlus, CalendarClock, Loader2, Repeat, Share2, Users } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -63,6 +63,7 @@ export function StudioShareModal({ open, onOpenChange, creation, onDone }: Studi
   const [alreadyInFeed, setAlreadyInFeed] = useState(false)
   const [schedule, setSchedule] = useState(false)
   const [scheduleAt, setScheduleAt] = useState('')
+  const [recurrence, setRecurrence] = useState<'none' | 'weekly' | 'monthly'>('none')
   const { toast } = useToast()
 
   useEffect(() => {
@@ -71,6 +72,7 @@ export function StudioShareModal({ open, onOpenChange, creation, onDone }: Studi
       setAlreadyInFeed(Boolean(creation?.shared_to_feed))
       setSchedule(false)
       setScheduleAt('')
+      setRecurrence('none')
     }
   }, [open, creation])
 
@@ -93,7 +95,7 @@ export function StudioShareModal({ open, onOpenChange, creation, onDone }: Studi
           })
           return
         }
-        await scheduleStudioShare(creation, when, { toFeed, toLibrary }, comment)
+        await scheduleStudioShare(creation, when, { toFeed, toLibrary }, comment, recurrence)
         toast({
           title: 'Compartilhamento agendado!',
           description:
@@ -104,7 +106,11 @@ export function StudioShareModal({ open, onOpenChange, creation, onDone }: Studi
               hour: '2-digit',
               minute: '2-digit',
             }) +
-            '.',
+            (recurrence === 'weekly'
+              ? ', e semanalmente a partir daí.'
+              : recurrence === 'monthly'
+                ? ', e mensalmente a partir daí.'
+                : '.'),
         })
         onOpenChange(false)
         onDone?.()
@@ -267,6 +273,29 @@ export function StudioShareModal({ open, onOpenChange, creation, onDone }: Studi
                   onChange={(e) => setScheduleAt(e.target.value)}
                   autoComplete="off"
                 />
+                <div className="space-y-1.5 pt-1">
+                  <Label htmlFor="share-recurrence" className="flex items-center gap-1.5 text-xs">
+                    <Repeat className="h-3 w-3 text-primary" />
+                    Repetir
+                  </Label>
+                  <select
+                    id="share-recurrence"
+                    value={recurrence}
+                    onChange={(e) => setRecurrence(e.target.value as 'none' | 'weekly' | 'monthly')}
+                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs focus-visible:border-ring focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    <option value="none">Não repetir</option>
+                    <option value="weekly">Semanalmente</option>
+                    <option value="monthly">Mensalmente</option>
+                  </select>
+                  {recurrence !== 'none' && (
+                    <p className="text-[11px] text-muted-foreground">
+                      {recurrence === 'weekly'
+                        ? 'O compartilhamento se repete a cada 7 dias, no mesmo horário.'
+                        : 'O compartilhamento se repete a cada mês, no mesmo dia e horário.'}
+                    </p>
+                  )}
+                </div>
               </div>
             )}
           </div>
