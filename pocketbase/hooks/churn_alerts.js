@@ -5,23 +5,24 @@
 //      failed/overdue) OU assinatura ativa a <= X dias do vencimento sem
 //      pagamento (payments.next_due_date, padrão do cron de renovação em
 //      asaas_billing.js). Assinatura cancelada (users.subscription_cancelled)
-//      NUNCA recebe alerta. Anti-duplicidade em 2 camadas (mesmo padrão da
-//      migration 0181/0179):
-//        1) coleção churn_alerts com dedup_key ÚNICA user|asaas_payment_id|motivo+data
-//        2) pre-check no cron antes de enviar (findRecordById no índice)
+//      NUNCA recebe alerta. Anti-duplicidade em 2 camadas (mesmo padrão das
+//      migrations 0179/0180/0181):
+//        1) coleção churn_alerts com dedup_key ÚNICA (índice da migration 0185)
+//        2) pre-check no cron antes de enviar (findFirstRecordByFilter)
 //   2) CRON SEMANAL (segunda 12h UTC): resumo ao ADMIN com os assinantes em
-//      risco na semana (opcional do pacote — barato: reusa o mesmo levantamento
-//      inline; se a lista vier vazia, nada é enviado).
+//      risco na semana (se a lista vier vazia, nada é enviado).
 //   3) GET /backend/v1/admin/churn-alerts — lista dos alertas enviados (só
-//      admin fail-closed, padrão de admin_subscriber_details.js).
+//      admin fail-closed, padrão de admin_dashboard_metrics.js).
 //
-// Regra da casa JSVM: TODA a lógica inline no callback (cron/router), Map()
-// para lookup, findRecordsByFilter sempre com filtro literal + limite, users
-// nunca listado (só findRecordById).
-const CHURN_ALERTS_LOG = '[Asaas ChurnAlerts]'
+// REGRA DA CASA JSVM: NENHUMA constante/função de topo do arquivo pode ser
+// referenciada dentro de callbacks (cron/router) — o JSVM executa callbacks em
+// um pool separado e o deploy falha com "Hook scoping error". TODA a lógica e
+// todo os literals vivem DENTRO de cada callback. findRecordsByFilter sempre
+// com filtro + limite; users nunca listado (só findRecordById).
 
 // ---- CRON diário -----------------------------------------------------------
 cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
+  const LOG = '[Asaas ChurnAlerts]'
   try {
     const daysAhead = Math.max(
       1,
@@ -44,32 +45,40 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
         0,
       )
     } catch (err) {
-      console.log(CHURN_ALERTS_LOG + ' Erro janela falha/vencido:', err)
+      console.log(LOG + ' Erro janela falha/vencido:', err)
     }
 
-    // Janela 2: assinaturas ativas próximas do vencimento sem pagamento.
+    // Janela 2: assinaturas ativas próximas do vencimento sem pagamento —
+    // já filtradas no banco pela janela [hoje, hoje+daysAhead].
     let dueSoonRows = []
     try {
       dueSoonRows = e.app.findRecordsByFilter(
         'payments',
-        'type = "plan" && status = "paid" && next_due_date != ""',
+        'type = "plan" && status = "paid" && next_due_date >= "' +
+          todayD +
+          '" && next_due_date <= "' +
+          horizonD +
+          '"',
         'next_due_date',
         500,
         0,
       )
     } catch (err) {
-      console.log(CHURN_ALERTS_LOG + ' Erro janela vencimento próximo:', err)
+      console.log(LOG + ' Erro janela vencimento próximo:', err)
     }
 
     let alertsColId = ''
     try {
       alertsColId = e.app.findCollectionByNameOrId('churn_alerts').id
     } catch (_) {
-      console.log(CHURN_ALERTS_LOG + ' Coleção churn_alerts ausente — migration 0185.')
+      console.log(LOG + ' Coleção churn_alerts ausente — migration 0185.')
     }
 
     const usersCol = e.app.findCollectionByNameOrId('_pb_users_auth_')
-    const riskByKey = new Map() // userId -> { reason, detail, paymentId, amountCents, dueDate }
+    // userId -> risco consolidado (falha vence sobre vencimento próximo).
+    // A lista de chaves permite loop indexado (JSVM não itera Map com for...of).
+    const riskByKey = new Map()
+    const riskUserIds = []
 
     // Marca risco: falha/vencido vence sobre "vencimento próximo" no mesmo
     // usuário (uma cobrança que falhou já é o alerta mais urgente).
@@ -78,6 +87,7 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
       const userId = String(pay.getString('user') || '')
       if (!userId) continue
       const isFailed = String(pay.getString('status') || '') === 'failed'
+      if (!riskByKey.has(userId)) riskUserIds.push(userId)
       riskByKey.set(userId, {
         reason: isFailed ? 'pagamento_falhou' : 'pagamento_vencido',
         detail: isFailed
@@ -100,6 +110,7 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
       }
       const userId = String(pay.getString('user') || '')
       if (!userId || riskByKey.has(userId)) continue // falha/vencido tem prioridade
+      riskUserIds.push(userId)
       riskByKey.set(userId, {
         reason: 'vencimento_proximo',
         detail:
@@ -118,14 +129,16 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
     let sentCount = 0
     let skippedCount = 0
 
-    for (const [userId, risk] of riskByKey) {
+    for (let ui = 0; ui < riskUserIds.length; ui++) {
+      const userId = riskUserIds[ui]
+      const risk = riskByKey.get(userId)
       const dedupKey =
         userId + '|' + risk.paymentId + '|' + risk.reason + '|' + (risk.dueDate || '')
 
       // Camada 1: pre-check no ledger (reexecução do cron não reenvia).
       if (alertsColId) {
         try {
-          e.app.findFirstRecordByFilter('churn_alerts', 'dedup_key = "' + dedupKey + '"')
+          e.app.findFirstRecordByFilter('churn_alerts', 'dedup_key = {:k}', { k: dedupKey })
           skippedCount++
           continue
         } catch (_) {
@@ -198,7 +211,7 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
         $app.newMailClient().send(message)
         sent = true
       } catch (mailErr) {
-        console.log(CHURN_ALERTS_LOG + ' Erro ao enviar para ' + userEmail + ':', mailErr)
+        console.log(LOG + ' Erro ao enviar para ' + userEmail + ':', mailErr)
       }
 
       // Ledger SÓ depois de enviar com sucesso (mesmo padrão da fatura).
@@ -217,25 +230,26 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
           entry.set('next_due_date', risk.dueDate)
           e.app.save(entry)
         } catch (lErr) {
-          console.log(CHURN_ALERTS_LOG + ' Erro no ledger (dedup key):', lErr)
+          console.log(LOG + ' Erro no ledger (dedup key):', lErr)
         }
         sentCount++
       }
     }
 
     console.log(
-      CHURN_ALERTS_LOG + ' Risco na janela: enviados',
+      LOG + ' Risco na janela: enviados',
       sentCount,
       '— pulados (já avisados/cancelados):',
       skippedCount,
     )
   } catch (err) {
-    console.log(CHURN_ALERTS_LOG + ' Erro geral no cron diário:', err)
+    console.log(LOG + ' Erro geral no cron diário:', err)
   }
 })
 
 // ---- CRON semanal (resumo ao admin) ----------------------------------------
 cronAdd('churnAlertsWeeklyDigest', '0 12 * * 1', (e) => {
+  const LOG = '[Asaas ChurnAlerts]'
   try {
     const adminEmail = ($os.getenv('ADMIN_ALERT_EMAIL') || 'midiaviva@bestcontent.ai').trim()
     if (!adminEmail) return
@@ -248,10 +262,10 @@ cronAdd('churnAlertsWeeklyDigest', '0 12 * * 1', (e) => {
         since: since,
       })
     } catch (err) {
-      console.log(CHURN_ALERTS_LOG + ' Erro carregando ledger semanal:', err)
+      console.log(LOG + ' Erro carregando ledger semanal:', err)
     }
     if (!rows || rows.length === 0) {
-      console.log(CHURN_ALERTS_LOG + ' Sem alertas na semana — resumo não enviado.')
+      console.log(LOG + ' Sem alertas na semana — resumo não enviado.')
       return
     }
 
@@ -295,12 +309,12 @@ cronAdd('churnAlertsWeeklyDigest', '0 12 * * 1', (e) => {
         html: html,
       })
       $app.newMailClient().send(message)
-      console.log(CHURN_ALERTS_LOG + ' Resumo semanal enviado para ' + adminEmail)
+      console.log(LOG + ' Resumo semanal enviado para ' + adminEmail)
     } catch (mailErr) {
-      console.log(CHURN_ALERTS_LOG + ' Erro ao enviar resumo semanal:', mailErr)
+      console.log(LOG + ' Erro ao enviar resumo semanal:', mailErr)
     }
   } catch (err) {
-    console.log(CHURN_ALERTS_LOG + ' Erro geral no cron semanal:', err)
+    console.log(LOG + ' Erro geral no cron semanal:', err)
   }
 })
 
@@ -309,12 +323,14 @@ routerAdd(
   'GET',
   '/backend/v1/admin/churn-alerts',
   async (e) => {
+    const LOG = '[Asaas ChurnAlerts]'
     await e.next()
     const info = e.requestInfo()
     const auth = info?.auth
     if (!auth) {
       return e.json(401, { error: 'Não autorizado.' })
     }
+    // Checagem admin server-side fail-closed (padrão admin_dashboard_metrics.js)
     const isAdmin =
       String(auth.get('role') || '') === 'admin' ||
       String(auth.get('email') || '') === 'midiaviva@bestcontent.ai'
@@ -324,7 +340,9 @@ routerAdd(
 
     try {
       const rows = e.app.findRecordsByFilter('churn_alerts', 'id != ""', '-created', 100, 0)
-      const items = rows.map((r) => {
+      const items = []
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i]
         let reason = ''
         try {
           reason = String(r.getString('reason') || '')
@@ -337,7 +355,7 @@ routerAdd(
         } catch (_) {
           detail = ''
         }
-        return {
+        items.push({
           id: String(r.id || ''),
           userId: String(r.getString('user_id') || ''),
           userName: String(r.getString('user_name') || ''),
@@ -349,11 +367,11 @@ routerAdd(
           asaasPaymentId: String(r.getString('asaas_payment_id') || ''),
           nextDueDate: String(r.getString('next_due_date') || ''),
           created: String(r.getString('created') || ''),
-        }
-      })
+        })
+      }
       return e.json(200, { alerts: items, total: items.length, error: null })
     } catch (err) {
-      console.log(CHURN_ALERTS_LOG + ' Erro na rota admin:', err)
+      console.log(LOG + ' Erro na rota admin:', err)
       return e.json(200, { alerts: [], total: 0, error: 'Falha ao carregar alertas.' })
     }
   },
