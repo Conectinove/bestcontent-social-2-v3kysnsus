@@ -85,6 +85,9 @@ export interface StudioCreationRecord {
   output_content?: string
   synced_to_library?: boolean
   library_post_id?: string
+  synced_post_id?: string
+  shared_to_feed?: boolean
+  feed_topic_id?: string
   ai_sync_status?: 'pendente' | 'sincronizado' | 'enriquecido'
   is_external_api?: boolean
   api_provider?: string

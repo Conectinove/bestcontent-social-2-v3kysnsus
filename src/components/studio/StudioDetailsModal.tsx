@@ -2,7 +2,7 @@
  * Modal de detalhes de uma mídia criada no AI Media Studio (/app/studio):
  * preview, prompt, modelo, proporção, estilo e custo em créditos.
  */
-import { Loader2, Sparkles, Wand2 } from 'lucide-react'
+import { CopyPlus, History, Loader2, Share2, Sparkles, Wand2 } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -13,6 +13,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { StudioCreationRecord } from '@/services/ai-studio'
+import { StudioLiveComments } from './StudioLiveComments'
 
 interface StudioDetailsModalProps {
   open: boolean
@@ -20,6 +21,14 @@ interface StudioDetailsModalProps {
   item: StudioCreationRecord | null
   onUsePrompt?: (prompt: string) => void
   onOpenPreview?: (url: string) => void
+  /** Gera variações desta mídia — resultado entra na galeria. */
+  onGenerateVariations?: (creation: StudioCreationRecord) => void
+  /** Abre o modal de compartilhamento (feed + biblioteca). */
+  onShare?: (creation: StudioCreationRecord) => void
+  /** Abre o histórico de versões. */
+  onOpenHistory?: (creation: StudioCreationRecord) => void
+  /** Id da criação gerando variações agora (spinner no botão). */
+  variationsPendingId?: string | null
 }
 
 export function StudioDetailsModal({
@@ -28,6 +37,10 @@ export function StudioDetailsModal({
   item,
   onUsePrompt,
   onOpenPreview,
+  onGenerateVariations,
+  onShare,
+  onOpenHistory,
+  variationsPendingId,
 }: StudioDetailsModalProps) {
   const mediaLabel =
     item?.type === 'video'
@@ -93,6 +106,58 @@ export function StudioDetailsModal({
             )}
           </div>
         </div>
+
+        {item && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {onGenerateVariations && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5 text-xs"
+                disabled={variationsPendingId === item.id}
+                onClick={() => onGenerateVariations(item)}
+              >
+                {variationsPendingId === item.id ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <CopyPlus className="h-3.5 w-3.5" />
+                )}
+                Gerar variações
+              </Button>
+            )}
+            {onShare && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5 text-xs"
+                onClick={() => onShare(item)}
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                Compartilhar
+              </Button>
+            )}
+            {onOpenHistory && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5 text-xs"
+                onClick={() => onOpenHistory(item)}
+              >
+                <History className="h-3.5 w-3.5" />
+                Versões
+              </Button>
+            )}
+          </div>
+        )}
+
+        {open && item && !item.id.startsWith('studio-local-') && (
+          <div className="border-t border-border/60 pt-3">
+            <StudioLiveComments creationId={item.id} creationOwnerId={item.user} />
+          </div>
+        )}
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>

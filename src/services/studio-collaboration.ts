@@ -1,11 +1,13 @@
 /**
  * Recursos de colaboração do Studio (/app/studio):
  * - variações: gera novas versões a partir de uma criação existente
- * - compartilhamento: publica no feed da comunidade e/ou salva na biblioteca
+ * - compartilhamento: publica no feed da comunidade (rota server-side) e
+ *   salva na biblioteca via coleção posts com origin='studio' (padrão 0077)
  * - histórico de versões: lista, visualiza e restaura versões anteriores
  * - comentários ao vivo: realtime do PocketBase sobre studio_creation_comments
+ * - projetos de colaboração: studio_projects (canvas compartilhado com a equipe)
  */
-import { pb } from '@/lib/pocketbase/client'
+import pb from '@/lib/pocketbase/client'
 import { createStudioMedia, type StudioCreationRecord } from './ai-studio'
 import type { StudioModelOption } from './ai-studio'
 
@@ -36,10 +38,34 @@ export interface StudioCreationComment {
   expand?: { user?: { name?: string; avatar?: string } }
 }
 
+export interface StudioProject {
+  id: string
+  user: string
+  title: string
+  current_type: string
+  prompt: string
+  model_id: string
+  attached_assets?: unknown[]
+  collaborator_names?: string[]
+  comments?: { id: string; userName: string; text: string; created: string }[]
+  status?: string
+  created?: string
+}
+
+function currentUserId(): string {
+  const id = pb.authStore.record?.id
+  if (!id) throw new Error('Usuário não autenticado')
+  return id
+}
+
+function isLocalCreation(creation: StudioCreationRecord): boolean {
+  return creation.id.startsWith('studio-local-')
+}
+
 // ---------------------------------------------------------------- variações
 
 export async function generateStudioVariations(creation: StudioCreationRecord) {
-  if (creation.id.startsWith('studio-local-')) {
+  if (isLocalCreation(creation)) {
     throw new Error('Criação local ainda não sincronizada — gere variações mais tarde.')
   }
   const model: StudioModelOption = {
@@ -50,7 +76,7 @@ export async function generateStudioVariations(creation: StudioCreationRecord) {
     description: '',
   }
   const created = await createStudioMedia({
-    userId: creation.user,
+    userId: pb.authStore.record?.id || creation.user,
     type: creation.type,
     prompt: creation.prompt,
     model,
@@ -67,6 +93,7 @@ export async function getStudioCreationVersions(creationId: string) {
   const list = await pb.collection('studio_creation_versions').getFullList({
     filter: pb.filter('creation = {:id}', { id: creationId }),
     sort: '-created',
+    expand: 'user',
   })
   return list as unknown as StudioCreationVersion[]
 }
@@ -75,7 +102,6 @@ export async function restoreStudioCreationVersion(
   creation: StudioCreationRecord,
   version: StudioCreationVersion,
 ) {
-  const now = new Date().toISOString()
   // Snapshot do estado atual como nova versão antes de sobrescrever
   await pb.collection('studio_creation_versions').create({
     user: creation.user,
@@ -99,7 +125,6 @@ export async function restoreStudioCreationVersion(
     model_name: version.model_name ?? creation.model_name,
     aspect_ratio: version.aspect_ratio ?? creation.aspect_ratio,
     style_preset: version.style_preset ?? creation.style_preset,
-    updated: now,
   })
 }
 
@@ -107,7 +132,7 @@ export async function snapshotStudioCreation(
   creation: StudioCreationRecord,
   label: string,
 ): Promise<void> {
-  if (creation.id.startsWith('studio-local-')) return
+  if (isLocalCreation(creation)) return
   await pb.collection('studio_creation_versions').create({
     user: creation.user,
     creation: creation.id,
@@ -126,60 +151,64 @@ export async function snapshotStudioCreation(
 
 // ------------------------------------------------------------ compartilhar
 
+/**
+ * Publica a criação no feed da comunidade. Passa pela rota server-side
+ * /backend/v1/studio/share-to-feed porque community_topics só aceita criação do
+ * admin pelo cliente (regra da coleção) — o hook valida o dono da criação
+ * e cria o tópico com o usuário autenticado.
+ */
 export async function shareStudioCreationToFeed(creation: StudioCreationRecord, comment?: string) {
-  if (creation.id.startsWith('studio-local-')) {
+  if (isLocalCreation(creation)) {
     throw new Error('Criação local ainda não sincronizada — compartilhe mais tarde.')
   }
-  const topic = await pb.collection('community_topics').create({
-    user: creation.user,
-    category: getCommunityCategoryId(),
-    title: creation.title || 'Criação do Studio',
-    content:
-      comment?.trim() ||
-      `${creation.prompt}\n\n— compartilhado do AI Media Studio (${creation.model_name || ''})`,
-    tags: ['studio', creation.type],
+  const res = await pb.send('/backend/v1/studio/share-to-feed', {
+    method: 'POST',
+    body: JSON.stringify({ creationId: creation.id, comment: comment?.trim() || '' }),
   })
-  await pb.collection('studio_creations').update(creation.id, {
-    shared_to_feed: true,
-    feed_topic_id: topic.id,
-  })
-  return topic
+  return res as { topicId: string; alreadyShared: boolean }
 }
 
-// categoryId resolvido lazy porque a coleção pode nem existir em ambientes velhos
-let cachedCategoryId: string | null = null
-function getCommunityCategoryId(): string {
-  if (cachedCategoryId) return cachedCategoryId
-  // primeiros registros de categoria: pega qualquer uma existente
-  try {
-    const first = pb.collection('community_categories').getFirstListItem('', { requestKey: null })
-    if (first && first.id) {
-      cachedCategoryId = first.id
-      return first.id
-    }
-  } catch {
-    /* cai no fallback */
-  }
-  throw new Error('Nenhuma categoria da comunidade disponível.')
-}
-
+/**
+ * Bug 1 corrigido: salva na coleção posts com origin='studio' (padrão da
+ * migration 0077 e do createStudioCreation em ai-studio.ts) — library_posts
+ * NÃO existe no schema. posts.brand é relation obrigatória: usa a primeira
+ * marca do usuário.
+ */
 export async function saveStudioCreationToLibrary(creation: StudioCreationRecord) {
-  if (creation.id.startsWith('studio-local-')) {
+  if (isLocalCreation(creation)) {
     throw new Error('Criação local ainda não sincronizada — salve mais tarde.')
   }
-  const item = await pb.collection('library_posts').create({
-    user: creation.user,
-    title: creation.title || 'Criação do Studio',
-    content: creation.prompt,
-    image_url: creation.preview_url,
+  const userId = currentUserId()
+  let brand = null
+  try {
+    brand = await pb
+      .collection('brands')
+      .getFirstListItem(pb.filter('user = {:u}', { u: userId }), {
+        sort: 'created',
+        requestKey: null,
+      })
+  } catch {
+    throw new Error('Nenhuma marca encontrada — crie uma marca antes de salvar na biblioteca.')
+  }
+  const post = await pb.collection('posts').create({
+    user: userId,
+    brand: brand.id,
+    content: creation.prompt || creation.title || 'Criação do Studio',
+    caption: creation.title || 'Criação do Studio',
+    platform: 'Instagram',
+    status: 'draft',
+    origin: 'studio',
     tags: ['studio', creation.type],
-    studio_origin_creation_id: creation.id,
+    studio_metadata: {
+      studio_creation_id: creation.id,
+      preview_url: creation.preview_url,
+      model_name: creation.model_name,
+      aspect_ratio: creation.aspect_ratio,
+      style_preset: creation.style_preset,
+    },
+    target_networks: [],
   })
-  await pb.collection('studio_creations').update(creation.id, {
-    synced_to_library: true,
-    library_post_id: item.id,
-  })
-  return item
+  return post
 }
 
 // --------------------------------------------------- comentários ao vivo
@@ -207,4 +236,72 @@ export async function createStudioCreationComment(
 
 export async function deleteStudioCreationComment(commentId: string) {
   await pb.collection('studio_creation_comments').delete(commentId)
+}
+
+// ------------------------------------------------ projetos de colaboração
+
+export async function getStudioProjects(): Promise<StudioProject[]> {
+  const list = await pb.collection('studio_projects').getFullList({
+    filter: pb.filter('user = {:u}', { u: currentUserId() }),
+    sort: '-created',
+  })
+  return list as unknown as StudioProject[]
+}
+
+export async function saveStudioProject(data: {
+  title: string
+  current_type: string
+  prompt: string
+  model_id: string
+  attached_assets?: unknown[]
+  collaborator_names?: string[]
+  status?: string
+}): Promise<StudioProject> {
+  const created = await pb.collection('studio_projects').create({
+    user: currentUserId(),
+    title: data.title.trim(),
+    current_type: data.current_type,
+    prompt: data.prompt,
+    model_id: data.model_id,
+    attached_assets: data.attached_assets ?? [],
+    collaborator_names: data.collaborator_names ?? ['Você (Criador)'],
+    comments: [],
+    status: data.status || 'em_andamento',
+  })
+  return created as unknown as StudioProject
+}
+
+export async function addCollaboratorToStudioProject(
+  projectId: string,
+  _collaboratorId: string,
+  name: string,
+): Promise<void> {
+  const project = (await pb
+    .collection('studio_projects')
+    .getOne(projectId)) as unknown as StudioProject
+  const names = project.collaborator_names ?? []
+  if (names.includes(name)) return
+  await pb.collection('studio_projects').update(projectId, {
+    collaborator_names: [...names, name],
+  })
+}
+
+export async function addCommentToStudioProject(
+  projectId: string,
+  comment: { userName: string; text: string },
+): Promise<{ id: string; userName: string; text: string; created: string }> {
+  const project = (await pb
+    .collection('studio_projects')
+    .getOne(projectId)) as unknown as StudioProject
+  const comments = project.comments ?? []
+  const newComment = {
+    id: `c-${Date.now()}`,
+    userName: comment.userName,
+    text: comment.text,
+    created: new Date().toISOString(),
+  }
+  await pb.collection('studio_projects').update(projectId, {
+    comments: [...comments, newComment],
+  })
+  return newComment
 }

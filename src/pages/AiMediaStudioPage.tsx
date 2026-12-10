@@ -26,12 +26,16 @@ import {
 } from 'lucide-react'
 import { useSocial } from '@/context/SocialContext'
 import { useAuth } from '@/context/AuthContext'
+import { useToast } from '@/hooks/use-toast'
 import { ASPECT_RATIOS, STUDIO_TABS, useAiMediaStudio } from '@/hooks/useAiMediaStudio'
 import { STUDIO_QUALITY_OPTIONS } from '@/services/ai-studio'
 import { StudioThemeSwitcher } from '@/components/studio/StudioThemeSwitcher'
 import { StudioAgentChatColumn } from '@/components/studio/StudioAgentChatColumn'
 import { StudioGallery } from '@/components/studio/StudioGallery'
 import { StudioDetailsModal } from '@/components/studio/StudioDetailsModal'
+import { StudioShareModal } from '@/components/studio/StudioShareModal'
+import { StudioVersionHistoryModal } from '@/components/studio/StudioVersionHistoryModal'
+import { generateStudioVariations } from '@/services/studio-collaboration'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -69,6 +73,45 @@ export default function AiMediaStudioPage() {
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const promptRef = useRef<HTMLTextAreaElement | null>(null)
+
+  // Colaboração do Studio: variações, compartilhamento e histórico de versões
+  const [shareItem, setShareItem] = useState<StudioCreationRecord | null>(null)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [historyItem, setHistoryItem] = useState<StudioCreationRecord | null>(null)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [variationsPendingId, setVariationsPendingId] = useState<string | null>(null)
+  const { toast } = useToast()
+
+  const handleGenerateVariations = async (creation: StudioCreationRecord) => {
+    if (!user?.id) return
+    setVariationsPendingId(creation.id)
+    try {
+      await generateStudioVariations(creation)
+      studio.reloadCreations()
+      toast({
+        title: 'Variações geradas!',
+        description: 'Novas variações entraram na galeria "Meus materiais".',
+      })
+    } catch (err) {
+      toast({
+        title: 'Erro ao gerar variações',
+        description: err instanceof Error ? err.message : 'Tente novamente em instantes.',
+        variant: 'destructive',
+      })
+    } finally {
+      setVariationsPendingId(null)
+    }
+  }
+
+  const openShare = (creation: StudioCreationRecord) => {
+    setShareItem(creation)
+    setShareOpen(true)
+  }
+
+  const openHistory = (creation: StudioCreationRecord) => {
+    setHistoryItem(creation)
+    setHistoryOpen(true)
+  }
 
   const agentModelName = studio.selectedModel
     ? `${studio.selectedModel.name} · ${studio.selectedModel.provider}`
@@ -401,6 +444,9 @@ export default function AiMediaStudioPage() {
               onRetry={studio.reloadCreations}
               onSelect={openDetails}
               onDelete={(creation) => void studio.removeCreation(creation)}
+              onGenerateVariations={(creation) => void handleGenerateVariations(creation)}
+              onShare={openShare}
+              variationsPendingId={variationsPendingId}
             />
           </div>
         </ScrollArea>
@@ -427,6 +473,24 @@ export default function AiMediaStudioPage() {
         item={detailsItem}
         onUsePrompt={usePrompt}
         onOpenPreview={setPreviewUrl}
+        onGenerateVariations={(creation) => void handleGenerateVariations(creation)}
+        onShare={openShare}
+        onOpenHistory={openHistory}
+        variationsPendingId={variationsPendingId}
+      />
+
+      <StudioShareModal
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        creation={shareItem}
+        onDone={studio.reloadCreations}
+      />
+
+      <StudioVersionHistoryModal
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        creation={historyItem}
+        onRestored={() => studio.reloadCreations()}
       />
 
       {/* Prévia em tela cheia */}

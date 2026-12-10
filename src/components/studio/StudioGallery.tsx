@@ -1,8 +1,9 @@
 /**
  * Galeria "Meus materiais" do Ai Media Studio: grade responsiva com estados de
  * carregamento, vazio e erro — extraída da página para mantê-la enxuta.
+ * Cada card expõe "Gerar variações" e "Compartilhar" (colaboração do Studio).
  */
-import { Loader2, Trash2, Play, Sparkles, RefreshCw } from 'lucide-react'
+import { Loader2, Trash2, Play, Sparkles, RefreshCw, CopyPlus, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import type { StudioCreationRecord } from '@/services/ai-studio'
@@ -23,6 +24,12 @@ interface StudioGalleryProps {
   onRetry: () => void
   onSelect: (creation: StudioCreationRecord) => void
   onDelete: (creation: StudioCreationRecord) => void
+  /** Gera variações a partir da criação — resultado entra na galeria. */
+  onGenerateVariations?: (creation: StudioCreationRecord) => void
+  /** Abre o modal de compartilhamento (feed + biblioteca). */
+  onShare?: (creation: StudioCreationRecord) => void
+  /** Id da criação gerando variações agora (spinner no botão). */
+  variationsPendingId?: string | null
 }
 
 export function StudioGallery({
@@ -32,6 +39,9 @@ export function StudioGallery({
   onRetry,
   onSelect,
   onDelete,
+  onGenerateVariations,
+  onShare,
+  variationsPendingId,
 }: StudioGalleryProps) {
   return (
     <section aria-label="Meus materiais" className="space-y-3">
@@ -121,15 +131,46 @@ export function StudioGallery({
                   <span className="text-[10px] text-muted-foreground truncate">
                     {c.model_name || c.model_id}
                   </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 text-muted-foreground hover:text-destructive"
-                    aria-label={`Excluir material ${c.title || c.prompt}`}
-                    onClick={() => onDelete(c)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  <div className="flex items-center gap-0.5">
+                    {onGenerateVariations && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 text-muted-foreground hover:text-primary"
+                        aria-label={`Gerar variações de ${c.title || c.prompt}`}
+                        title="Gerar variações"
+                        disabled={variationsPendingId === c.id}
+                        onClick={() => onGenerateVariations(c)}
+                      >
+                        {variationsPendingId === c.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <CopyPlus className="h-3.5 w-3.5" />
+                        )}
+                      </Button>
+                    )}
+                    {onShare && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 text-muted-foreground hover:text-primary"
+                        aria-label={`Compartilhar ${c.title || c.prompt}`}
+                        title="Compartilhar no feed e salvar na biblioteca"
+                        onClick={() => onShare(c)}
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                      aria-label={`Excluir material ${c.title || c.prompt}`}
+                      onClick={() => onDelete(c)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>
