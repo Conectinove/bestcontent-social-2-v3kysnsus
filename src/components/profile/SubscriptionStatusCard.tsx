@@ -59,9 +59,10 @@ const LOCAL_PLAN_LABELS: Record<string, string> = {
   pro_plan: 'Pro Plan',
 }
 
-// Motivos do diálogo de cancelamento — gravado em users.cancel_reason pelo
-// hook asaas_billing.js (POST /backend/v1/asaas/cancel-subscription, body
-// { reason }) e agregado no dashboard admin ("Motivos de cancelamento").
+// Motivos do diálogo de cancelamento — gravado em
+// users.subscription_cancel_reason pelo hook asaas_billing.js (POST
+// /backend/v1/asaas/cancel-subscription, body { reason }) e agregado no
+// dashboard admin ("Motivos de cancelamento").
 const CANCEL_REASONS: Record<string, string> = {
   preco: 'Preço alto',
   faltaRecursos: 'Faltam recursos',
