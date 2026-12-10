@@ -42,14 +42,19 @@ export interface StudioProject {
   id: string
   user: string
   title: string
+  description?: string
   current_type: string
   prompt: string
   model_id: string
+  quality_tier?: string
   attached_assets?: unknown[]
   collaborator_names?: string[]
+  /** Ids (ou objetos) de colaboradores usados por versões/notificações — não persistido */
+  collaborators?: unknown[]
   comments?: { id: string; userName: string; text: string; created: string }[]
   status?: string
   created?: string
+  updated?: string
 }
 
 function currentUserId(): string {

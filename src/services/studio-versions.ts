@@ -158,11 +158,12 @@ export async function createStudioProjectVersion(params: {
   const snapshot: StudioProjectVersionSnapshot = {
     title: project.title,
     description: project.description,
-    current_type: project.current_type,
+    current_type: (project.current_type || 'video') as StudioMediaType,
     prompt: project.prompt,
     model_id: project.model_id,
     quality_tier: project.quality_tier,
-    attached_assets: project.attached_assets || [],
+    attached_assets: (project.attached_assets ||
+      []) as StudioProjectVersionSnapshot['attached_assets'],
     status: project.status,
   }
 
@@ -288,6 +289,7 @@ export async function createProjectVersion(params: {
   const snapRaw = (params.snapshot || params.snapshotData || {}) as Record<string, any>
   const pseudoProject: StudioProject = {
     id: params.projectId,
+    user: pb.authStore.record?.id || 'current-user',
     title: params.title,
     description: summary,
     current_type: (snapRaw.current_type || snapRaw.activeTab || 'video') as any,

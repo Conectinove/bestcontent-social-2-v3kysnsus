@@ -133,7 +133,6 @@ export const StudioCollaborationModal: React.FC<StudioCollaborationModalProps> =
           p.id === activeProject.id
             ? {
                 ...p,
-                collaborators: [...(p.collaborators || []), pseudoId],
                 collaborator_names: [...(p.collaborator_names || []), name],
               }
             : p,
