@@ -52,6 +52,13 @@ import { NetworkHashtagGenerator } from '@/components/NetworkHashtagGenerator'
 import { PostSeoWidget } from '@/components/seo/PostSeoWidget'
 import { useLabsFeatures } from '@/hooks/use-labs-features'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -987,6 +994,32 @@ export default function CreatePost() {
                 title={`Revisor: ${assignedReviewerName}`}
               />
             )}
+            {presencePeers.length > 0 && (
+              <div
+                className="flex -space-x-1.5 items-center"
+                title={
+                  presencePeers.map((p) => p.name).join(', ') +
+                  (presencePeers.length === 1
+                    ? ' está editando este post'
+                    : ' estão editando este post')
+                }
+              >
+                {presencePeers.slice(0, 4).map((peer) => (
+                  <span
+                    key={peer.id}
+                    aria-label={`${peer.name} está editando este post`}
+                    className="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 text-white text-[10px] font-black flex items-center justify-center border-2 border-background shrink-0"
+                  >
+                    {peer.initials}
+                  </span>
+                ))}
+                {presencePeers.length > 4 && (
+                  <span className="w-7 h-7 rounded-full bg-muted text-muted-foreground text-[10px] font-black flex items-center justify-center border-2 border-background shrink-0">
+                    +{presencePeers.length - 4}
+                  </span>
+                )}
+              </div>
+            )}
           </Button>
 
           <Button
@@ -1650,9 +1683,43 @@ export default function CreatePost() {
 
             {/* Linha 4: Mídia com Upload e Preview imediato */}
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-foreground block">
-                Mídia do Post (Imagem / Vídeo)
-              </label>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <label className="text-xs font-bold text-foreground block">
+                  Mídia do Post (Imagem / Vídeo)
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAiImagePanelOpen(true)}
+                    className="h-7 text-[11px] rounded-lg gap-1.5 border-purple-500/40 text-purple-700 dark:text-purple-300 hover:bg-purple-500/10 font-bold"
+                  >
+                    <Wand2 className="w-3.5 h-3.5" />
+                    Gerar com IA
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAiHistoryOpen(true)}
+                    className="h-7 text-[11px] rounded-lg gap-1.5 font-semibold"
+                  >
+                    <History className="w-3.5 h-3.5" />
+                    Histórico
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditTemplatesOpen(true)}
+                    className="h-7 text-[11px] rounded-lg gap-1.5 font-semibold"
+                  >
+                    <Layout className="w-3.5 h-3.5" />
+                    Templates
+                  </Button>
+                </div>
+              </div>
 
               {media || mediaPreviewUrl ? (
                 <div className="p-3 rounded-xl border border-purple-500/30 bg-purple-50/40 dark:bg-purple-950/20 flex items-center justify-between">
@@ -1712,6 +1779,13 @@ export default function CreatePost() {
                 </div>
               )}
             </div>
+
+            {/* Bloco de Publicação com contas conectadas (IG/FB por usuário + pacote TikTok) */}
+            <ConnectedPublishBlock
+              content={content}
+              caption={caption}
+              mediaPreviewUrl={mediaPreviewUrl}
+            />
 
             {/* Linha 5: Agendamento Integrado (Rede, Data, Horário e Feedback) */}
             <div className="p-4 rounded-2xl bg-purple-500/5 border border-purple-500/20 space-y-3">
@@ -2022,6 +2096,42 @@ export default function CreatePost() {
             title: 'Ideia aplicada com sucesso!',
             description: `Título e legenda preenchidos com a sugestão estratégica da IA.`,
           })
+        }}
+      />
+
+      {/* Painel: Gerar imagem com IA — a URL gerada entra SOMENTE em mediaPreviewUrl */}
+      <Dialog open={aiImagePanelOpen} onOpenChange={setAiImagePanelOpen}>
+        <DialogContent className="max-w-lg max-h-[80dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <Wand2 className="w-4 h-4 text-purple-600" />
+              Gerar imagem com IA
+            </DialogTitle>
+            <DialogDescription>
+              Descreva a imagem, escolha um estilo e clique em "Usar no post" para colocá-la na
+              pré-visualização de mídia.
+            </DialogDescription>
+          </DialogHeader>
+          <AiImagePanel onUseImage={(url) => setMediaPreviewUrl(url)} />
+        </DialogContent>
+      </Dialog>
+
+      {/* Histórico de imagens geradas (ai_image_generations) */}
+      <AiImageHistoryDialog
+        open={aiHistoryOpen}
+        onOpenChange={setAiHistoryOpen}
+        onPick={(url) => setMediaPreviewUrl(url)}
+      />
+
+      {/* Templates de edição (edit_templates) — aplica estrutura sobre o rascunho */}
+      <EditTemplatesDialog
+        open={editTemplatesOpen}
+        onOpenChange={setEditTemplatesOpen}
+        draft={{ content, caption }}
+        suggestedType={platform === 'TikTok' || platform === 'YouTube' ? 'shorts' : 'feed'}
+        onApply={(next) => {
+          if (next.content) setContent(next.content)
+          if (next.caption) setCaption(next.caption)
         }}
       />
 

@@ -362,6 +362,13 @@ export default function CreateHub() {
           <span>Powered by BestContent AI</span>
         </div>
         <div className="flex items-center gap-3">
+          <Link
+            to="/app/metricas-conteudo"
+            className="hover:text-foreground transition-colors font-medium text-purple-700 dark:text-purple-300"
+          >
+            Ver métricas
+          </Link>
+          <span>·</span>
           <Link to="/app/feed" className="hover:text-foreground transition-colors">
             Novidades
           </Link>
