@@ -67,6 +67,7 @@ import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage'
 import AdminDashboardPage from './pages/admin/AdminDashboardPage'
 import { AdminPlansPage } from './pages/admin/AdminPlansPage'
 import AdminSubscriberDetailPage from './pages/admin/AdminSubscriberDetailPage'
+import PlanComparisonPage from './pages/PlanComparisonPage'
 import AdminRoute from './components/navigation/AdminRoute'
 import MasterModulePage from './components/master/MasterModulePage'
 import CoursesCatalogPage from './pages/CoursesCatalogPage'
@@ -227,6 +228,8 @@ const App = () => (
                       </AdminRoute>
                     }
                   />
+                  {/* Comparação de planos lado a lado (pacote 2, parte 2) */}
+                  <Route path="/app/planos-comparacao" element={<PlanComparisonPage />} />
                   {/* Detalhes do assinante (só admin) */}
                   <Route
                     path="/app/admin/assinantes/:userId"

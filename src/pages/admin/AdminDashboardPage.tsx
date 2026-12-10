@@ -25,6 +25,7 @@ import { NewUsersChart } from '@/components/admin/NewUsersChart'
 import { RetentionChart } from '@/components/admin/RetentionChart'
 import { RevenueByProduct, type RevenueBreakdown } from '@/components/admin/RevenueByProduct'
 import { CancelReasonsBlock } from '@/components/admin/CancelReasonsBlock'
+import { ChurnAlertsBlock } from '@/components/admin/ChurnAlertsBlock'
 import { PeriodFilterBar } from '@/components/admin/PeriodFilterBar'
 import {
   downloadFile,
@@ -216,6 +217,8 @@ export default function AdminDashboardPage() {
             loading={loading}
           />
         </section>
+
+        <ChurnAlertsBlock />
 
         <section aria-label="Atalhos do painel admin" className="space-y-2">
           <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
