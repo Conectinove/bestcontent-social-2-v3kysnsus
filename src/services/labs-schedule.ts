@@ -50,7 +50,16 @@ export interface LabsScheduleInput {
   recurrence?: 'none' | 'weekly' | 'monthly'
 }
 
-const NETWORKS_ALLOWED = ['instagram', 'facebook', 'linkedin', 'x', 'whatsapp']
+/** Redes alvo do auto-share (rastro gravado pelo cron; envio real é externo). */
+export const LABS_SHARE_NETWORKS = [
+  { value: 'instagram', label: 'Instagram' },
+  { value: 'facebook', label: 'Facebook' },
+  { value: 'linkedin', label: 'LinkedIn' },
+  { value: 'x', label: 'X (Twitter)' },
+  { value: 'whatsapp', label: 'WhatsApp' },
+] as const
+
+const NETWORKS_ALLOWED: string[] = LABS_SHARE_NETWORKS.map((n) => n.value)
 const RECURRENCE_ALLOWED = ['none', 'weekly', 'monthly']
 
 const sanitizeInput = (input: LabsScheduleInput) => ({

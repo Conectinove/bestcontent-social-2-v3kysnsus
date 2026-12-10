@@ -21,8 +21,12 @@ import {
   createLabsSchedule,
   listLabsSchedule,
   updateLabsSchedule,
+  LABS_SHARE_NETWORKS,
   type LabsScheduleItem,
 } from '@/services/labs-schedule'
+
+// Reexportado do serviço (fonte única); mantido aqui para usos existentes.
+export { LABS_SHARE_NETWORKS } from '@/services/labs-schedule'
 
 // =========================================================================
 // Modal de agendamento de publicação editorial dos Labs (/app/labs).
@@ -31,15 +35,6 @@ import {
 // (data/hora, redes, recorrência) ou cancelar cada um deles.
 // Backend: hook labs_schedule.js (rotas /backend/v1/labs/schedule*).
 // =========================================================================
-
-/** Redes alvo do auto-share (rastro gravado pelo cron; envio real é externo). */
-export const LABS_SHARE_NETWORKS = [
-  { value: 'instagram', label: 'Instagram' },
-  { value: 'facebook', label: 'Facebook' },
-  { value: 'linkedin', label: 'LinkedIn' },
-  { value: 'x', label: 'X (Twitter)' },
-  { value: 'whatsapp', label: 'WhatsApp' },
-] as const
 
 const NETWORK_LABEL: Record<string, string> = Object.fromEntries(
   LABS_SHARE_NETWORKS.map((n) => [n.value, n.label]),
