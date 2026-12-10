@@ -174,6 +174,48 @@ export async function shareStudioCreationToFeed(creation: StudioCreationRecord, 
 }
 
 /**
+ * Agendar o compartilhamento para uma data/hora futura. A rota server-side
+ * valida a data, grava share_status='scheduled' + scheduled_share_at +
+ * share_targets na própria criação e o cron process_studio_scheduled_shares
+ * (hooks/studio_scheduled_shares.js) executa feed/biblioteca no horário.
+ */
+export async function scheduleStudioShare(
+  creation: StudioCreationRecord,
+  when: Date,
+  targets: { toFeed: boolean; toLibrary: boolean },
+  comment?: string,
+) {
+  if (isLocalCreation(creation)) {
+    throw new Error('Criação local ainda não sincronizada — compartilhe mais tarde.')
+  }
+  if (!targets.toFeed && !targets.toLibrary) {
+    throw new Error('Escolha ao menos um destino (feed ou biblioteca).')
+  }
+  if (when.getTime() <= Date.now()) {
+    throw new Error('Escolha uma data e hora futuras para agendar.')
+  }
+  const res = await pb.send('/backend/v1/studio/share-to-feed', {
+    method: 'POST',
+    body: JSON.stringify({
+      creationId: creation.id,
+      scheduleAt: when.toISOString(),
+      targets: { toFeed: targets.toFeed, toLibrary: targets.toLibrary },
+      comment: comment?.trim() || '',
+    }),
+  })
+  return res as { scheduled: boolean; scheduledAt: string; message: string }
+}
+
+/** Cancela um compartilhamento agendado (limpa os campos do agendamento). */
+export async function cancelScheduledStudioShare(creationId: string) {
+  await pb.collection('studio_creations').update(creationId, {
+    share_status: '',
+    scheduled_share_at: null,
+    share_targets: null,
+  })
+}
+
+/**
  * Bug 1 corrigido: salva na coleção posts com origin='studio' (padrão da
  * migration 0077 e do createStudioCreation em ai-studio.ts) — library_posts
  * NÃO existe no schema. posts.brand é relation obrigatória: usa a primeira

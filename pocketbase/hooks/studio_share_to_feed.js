@@ -3,12 +3,20 @@
  * Hook — Compartilhar uma criação do Studio no feed da comunidade.
  *
  * Rota: POST /backend/v1/studio/share-to-feed
- * Body: { creationId: string, comment?: string }
+ * Body: { creationId: string, comment?: string, scheduleAt?: string }
+ *
+ * Com scheduleAt (data/hora ISO futura): NÃO publica agora — grava o
+ * agendamento na própria criação (share_status='scheduled') e o cron
+ * process_studio_scheduled_shares (hooks/studio_scheduled_shares.js) executa
+ * o compartilhamento (feed e/ou biblioteca) no horário.
  *
  * Por que server-side: community_topics.create é admin-only (regra da coleção),
  * então o cliente comum recebe 403. Aqui o servidor cria o tópico em nome do
  * usuário AUTENTICADO DONO da criação (validado — nunca de terceiros), marca
  * shared_to_feed/feed_topic_id e devolve o id do tópico para o feed.
+ *
+ * Body extra para agendar:
+ *   { creationId, scheduleAt: '2026-01-01T15:30', targets: {toFeed,toLibrary}, comment }
  *
  * Convenções da casa: TODA a lógica inline no callback (o JSVM não enxerga
  * funções/const de topo), parâmetros de filtro sempre com {:param}, try/catch
@@ -30,6 +38,8 @@ routerAdd('POST', '/backend/v1/studio/share-to-feed', async (e) => {
   const body = info?.body || {}
   const creationId = String(body.creationId || '')
   const comment = String(body.comment || '').slice(0, 2000)
+  const scheduleAtRaw = String(body.scheduleAt || '').trim()
+  const targets = body.targets || {}
   if (!creationId) {
     return e.json(400, { error: 'Criação não informada.' })
   }
@@ -46,6 +56,48 @@ routerAdd('POST', '/backend/v1/studio/share-to-feed', async (e) => {
   }
   if (String(creation.getString('user') || '') !== userId) {
     return e.json(403, { error: 'Você só pode compartilhar suas próprias criações.' })
+  }
+
+  // ---- Modo agendado: valida a data e grava o agendamento, sem publicar.
+  // O cron process_studio_scheduled_shares executa no horário.
+  if (scheduleAtRaw) {
+    const when = new Date(scheduleAtRaw)
+    if (isNaN(when.getTime())) {
+      return e.json(400, { error: 'Data de agendamento inválida.' })
+    }
+    if (when.getTime() <= Date.now()) {
+      return e.json(400, { error: 'Escolha uma data e hora futuras para agendar.' })
+    }
+
+    const toFeedSched = targets.toFeed !== false
+    const toLibrarySched = targets.toLibrary !== false
+    if (!toFeedSched && !toLibrarySched) {
+      return e.json(400, { error: 'Escolha ao menos um destino (feed ou biblioteca).' })
+    }
+
+    try {
+      creation.set('scheduled_share_at', when.toISOString())
+      creation.set('share_status', 'scheduled')
+      creation.set(
+        'share_targets',
+        JSON.stringify({
+          toFeed: toFeedSched,
+          toLibrary: toLibrarySched,
+          comment: comment,
+        }),
+      )
+      $app.save(creation)
+    } catch (err) {
+      return e.json(500, {
+        error: 'Não foi possível agendar: ' + String(err).slice(0, 200),
+      })
+    }
+
+    return e.json(200, {
+      scheduled: true,
+      scheduledAt: when.toISOString(),
+      message: 'Compartilhamento agendado.',
+    })
   }
 
   // Já compartilhada antes? Devolve o tópico existente (idempotente).

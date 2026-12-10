@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T11:03:23.997Z",
+  "generatedAt": "2026-12-10T11:28:08.657Z",
   "collections": [
     {
       "name": "users",
@@ -4961,12 +4961,38 @@
           "type": "text",
           "required": false,
           "system": false
+        },
+        {
+          "name": "shared_to_library",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "scheduled_share_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "share_targets",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "share_status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["scheduled", "shared", "failed"]
         }
       ],
       "indexes": [
         "CREATE INDEX idx_studio_creations_user ON studio_creations (user)",
         "CREATE INDEX idx_studio_creations_type ON studio_creations (type)",
-        "CREATE INDEX idx_studio_creations_created ON studio_creations (created DESC)"
+        "CREATE INDEX idx_studio_creations_created ON studio_creations (created DESC)",
+        "CREATE INDEX idx_studio_creations_share_status ON studio_creations (share_status, scheduled_share_at)"
       ]
     },
     {

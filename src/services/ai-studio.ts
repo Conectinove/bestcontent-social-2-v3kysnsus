@@ -88,6 +88,13 @@ export interface StudioCreationRecord {
   synced_post_id?: string
   shared_to_feed?: boolean
   feed_topic_id?: string
+  /** Biblioteca já feita (cron ou manual) — migration 0188 */
+  shared_to_library?: boolean
+  /** Data/hora futura de compartilhamento agendado (ISO) — migration 0188 */
+  scheduled_share_at?: string | null
+  /** Alvos do agendamento: {toFeed,toLibrary,comment} — migration 0188 */
+  share_targets?: { toFeed?: boolean; toLibrary?: boolean; comment?: string } | null
+  share_status?: '' | 'scheduled' | 'shared' | 'failed'
   ai_sync_status?: 'pendente' | 'sincronizado' | 'enriquecido'
   is_external_api?: boolean
   api_provider?: string

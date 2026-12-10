@@ -3,9 +3,12 @@
  * comunidade (rota server-side /backend/v1/studio/share-to-feed, pois
  * community_topics é admin-only no cliente) e salva na biblioteca (coleção
  * posts com origin='studio', padrão da migration 0077).
+ * Também permite AGENDAR o compartilhamento para data/hora futura: grava
+ * share_status='scheduled' na criação e o cron process_studio_scheduled_shares
+ * (hooks/studio_scheduled_shares.js) executa no horário.
  */
 import { useEffect, useState } from 'react'
-import { BookPlus, Loader2, Share2, Users } from 'lucide-react'
+import { BookPlus, CalendarClock, Loader2, Share2, Users } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -14,11 +17,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/hooks/use-toast'
 import {
+  scheduleStudioShare,
   saveStudioCreationToLibrary,
   shareStudioCreationToFeed,
 } from '@/services/studio-collaboration'
@@ -32,28 +37,82 @@ interface StudioShareModalProps {
   onDone?: () => void
 }
 
+/** Mínimo agendável: 5 minutos no futuro (valor do input datetime-local). */
+function minScheduleValue(): string {
+  const d = new Date(Date.now() + 5 * 60 * 1000)
+  d.setSeconds(0, 0)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return (
+    d.getFullYear() +
+    '-' +
+    pad(d.getMonth() + 1) +
+    '-' +
+    pad(d.getDate()) +
+    'T' +
+    pad(d.getHours()) +
+    ':' +
+    pad(d.getMinutes())
+  )
+}
+
 export function StudioShareModal({ open, onOpenChange, creation, onDone }: StudioShareModalProps) {
   const [toFeed, setToFeed] = useState(true)
   const [toLibrary, setToLibrary] = useState(true)
   const [comment, setComment] = useState('')
   const [busy, setBusy] = useState(false)
   const [alreadyInFeed, setAlreadyInFeed] = useState(false)
+  const [schedule, setSchedule] = useState(false)
+  const [scheduleAt, setScheduleAt] = useState('')
   const { toast } = useToast()
 
   useEffect(() => {
     if (open) {
       setComment('')
       setAlreadyInFeed(Boolean(creation?.shared_to_feed))
+      setSchedule(false)
+      setScheduleAt('')
     }
   }, [open, creation])
 
   const isLocal = Boolean(creation && creation.id.startsWith('studio-local-'))
+  const canSubmit =
+    !busy && !isLocal && (toFeed || toLibrary) && !(toFeed && alreadyInFeed && !toLibrary)
 
   const handleShare = async () => {
     if (!creation) return
     setBusy(true)
-    const errors: string[] = []
     try {
+      // ---- Modo agendado: uma única chamada server-side grava o agendamento.
+      if (schedule) {
+        const when = scheduleAt ? new Date(scheduleAt) : null
+        if (!when || isNaN(when.getTime()) || when.getTime() <= Date.now()) {
+          toast({
+            title: 'Agendamento inválido',
+            description: 'Escolha uma data e hora futuras para agendar o compartilhamento.',
+            variant: 'destructive',
+          })
+          return
+        }
+        await scheduleStudioShare(creation, when, { toFeed, toLibrary }, comment)
+        toast({
+          title: 'Compartilhamento agendado!',
+          description:
+            'Será publicado em ' +
+            when.toLocaleString('pt-BR', {
+              day: '2-digit',
+              month: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit',
+            }) +
+            '.',
+        })
+        onOpenChange(false)
+        onDone?.()
+        return
+      }
+
+      // ---- Modo imediato (fluxo de sempre).
+      const errors: string[] = []
       if (toFeed && !isLocal) {
         try {
           const res = await shareStudioCreationToFeed(creation, comment)
@@ -91,6 +150,12 @@ export function StudioShareModal({ open, onOpenChange, creation, onDone }: Studi
         onOpenChange(false)
         onDone?.()
       }
+    } catch (err) {
+      toast({
+        title: 'Erro ao compartilhar',
+        description: err instanceof Error ? err.message : 'Tente novamente em instantes.',
+        variant: 'destructive',
+      })
     } finally {
       setBusy(false)
     }
@@ -152,7 +217,7 @@ export function StudioShareModal({ open, onOpenChange, creation, onDone }: Studi
             />
           </div>
 
-          {toFeed && !alreadyInFeed && (
+          {(toFeed && !alreadyInFeed) || (schedule && toLibrary) ? (
             <div className="space-y-1.5">
               <Label htmlFor="share-comment" className="text-xs">
                 Comentário do post (opcional)
@@ -167,7 +232,44 @@ export function StudioShareModal({ open, onOpenChange, creation, onDone }: Studi
                 maxLength={500}
               />
             </div>
-          )}
+          ) : null}
+
+          {/* Agendar: grava o agendamento e o cron publica no horário */}
+          <div className="rounded-lg border border-border/60 p-3 space-y-2">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-0.5">
+                <Label htmlFor="share-schedule" className="flex items-center gap-1.5 text-sm">
+                  <CalendarClock className="h-3.5 w-3.5 text-primary" />
+                  Agendar
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Publica automaticamente na data e hora escolhidas.
+                </p>
+              </div>
+              <Switch
+                id="share-schedule"
+                checked={schedule}
+                onCheckedChange={setSchedule}
+                disabled={isLocal}
+                aria-label="Agendar compartilhamento"
+              />
+            </div>
+            {schedule && (
+              <div className="space-y-1.5">
+                <Label htmlFor="share-schedule-at" className="text-xs">
+                  Data e hora
+                </Label>
+                <Input
+                  id="share-schedule-at"
+                  type="datetime-local"
+                  value={scheduleAt}
+                  min={minScheduleValue()}
+                  onChange={(e) => setScheduleAt(e.target.value)}
+                  autoComplete="off"
+                />
+              </div>
+            )}
+          </div>
 
           {isLocal && (
             <p className="rounded-md bg-destructive/10 p-2 text-xs text-destructive">
@@ -185,17 +287,17 @@ export function StudioShareModal({ open, onOpenChange, creation, onDone }: Studi
             type="button"
             size="sm"
             className="gap-1.5"
-            disabled={
-              busy || isLocal || (!toFeed && !toLibrary) || (toFeed && alreadyInFeed && !toLibrary)
-            }
+            disabled={busy || !canSubmit || (schedule && !scheduleAt)}
             onClick={handleShare}
           >
             {busy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : schedule ? (
+              <CalendarClock className="h-3.5 w-3.5" />
             ) : (
               <Share2 className="h-3.5 w-3.5" />
             )}
-            Compartilhar
+            {schedule ? 'Agendar' : 'Compartilhar'}
           </Button>
         </div>
       </DialogContent>
