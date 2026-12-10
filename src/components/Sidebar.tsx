@@ -32,6 +32,7 @@ import {
   FileText,
   Receipt,
   BadgeDollarSign,
+  Tags,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -1023,6 +1024,31 @@ export function Sidebar({
               <div className="flex items-center gap-3">
                 <BadgeDollarSign className="w-4 h-4 shrink-0" />
                 {!collapsed && <span>Pagamentos (admin)</span>}
+              </div>
+              {!collapsed && (
+                <span className="text-[9px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded tracking-wider uppercase">
+                  ADMIN
+                </span>
+              )}
+            </Link>
+          )}
+
+          {/* Planos (admin) — CRUD do catálogo asaas_plans */}
+          {isAdmin && (
+            <Link
+              to="/app/admin/planos"
+              onClick={onMobileClose}
+              className={cn(
+                'flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
+                location.pathname === '/app/admin/planos'
+                  ? 'bg-primary/15 text-primary font-bold shadow-xs border border-primary/20'
+                  : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+              )}
+              title={collapsed ? 'Planos (admin)' : undefined}
+            >
+              <div className="flex items-center gap-3">
+                <Tags className="w-4 h-4 shrink-0" />
+                {!collapsed && <span>Planos (admin)</span>}
               </div>
               {!collapsed && (
                 <span className="text-[9px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded tracking-wider uppercase">

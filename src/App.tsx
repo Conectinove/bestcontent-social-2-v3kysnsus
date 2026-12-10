@@ -64,6 +64,7 @@ import PaymentHistoryPage from './pages/PaymentHistoryPage'
 import SubscriptionDetailsPage from './pages/SubscriptionDetailsPage'
 import InvoicesPage from './pages/InvoicesPage'
 import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage'
+import { AdminPlansPage } from './pages/admin/AdminPlansPage'
 import AdminRoute from './components/navigation/AdminRoute'
 import MasterModulePage from './components/master/MasterModulePage'
 import CoursesCatalogPage from './pages/CoursesCatalogPage'
@@ -203,6 +204,15 @@ const App = () => (
                     element={
                       <AdminRoute>
                         <AdminPaymentsPage />
+                      </AdminRoute>
+                    }
+                  />
+                  {/* Gestão de planos (CRUD asaas_plans — só admin) */}
+                  <Route
+                    path="/app/admin/planos"
+                    element={
+                      <AdminRoute>
+                        <AdminPlansPage />
                       </AdminRoute>
                     }
                   />

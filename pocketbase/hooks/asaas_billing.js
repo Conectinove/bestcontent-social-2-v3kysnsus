@@ -2467,7 +2467,7 @@ routerAdd(
     }
 
     try {
-      const planId = e.request.pathParam('id')
+      const planId = e.request.pathValue('id')
       const plansCol = e.app.findCollectionByNameOrId('asaas_plans')
       const rec = e.app.findRecordById(plansCol.id, planId)
       const body = e.requestInfo().body || {}
@@ -2561,7 +2561,7 @@ routerAdd(
     }
 
     try {
-      const planId = e.request.pathParam('id')
+      const planId = e.request.pathValue('id')
       const plansCol = e.app.findCollectionByNameOrId('asaas_plans')
       const rec = e.app.findRecordById(plansCol.id, planId)
       e.app.delete(rec)

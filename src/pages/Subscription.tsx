@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { getPlanCatalogWithFallback, PLAN_PRICES_FALLBACK } from '@/services/admin-plans'
+import { formatBRL } from '@/services/payments-plan'
 import {
   CreditCard,
   Crown,
@@ -42,9 +44,12 @@ interface PlanTier {
   ctaText: string
   ctaVariant: 'purple' | 'current' | 'outline'
   benefits: string[]
+  /** Valores numéricos (reais) usados no checkout — do catálogo asaas_plans. */
+  monthlyNumeric?: number
+  annualNumeric?: number
 }
 
-const PLANS: PlanTier[] = [
+const BASE_PLANS: PlanTier[] = [
   {
     id: 'pro',
     name: 'Pro',
@@ -124,6 +129,35 @@ const PLANS: PlanTier[] = [
 
 export default function Subscription() {
   const { user } = useAuth()
+  // Catálogo de planos da coleção asaas_plans com FALLBACK para o preço
+  // canônico (Pro 6990/57876 · Max 12990/107556) quando a coleção está vazia.
+  const [plans, setPlans] = useState<PlanTier[]>(BASE_PLANS)
+
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      const catalog = await getPlanCatalogWithFallback()
+      if (!alive || catalog.length === 0) return
+      setPlans((prev) =>
+        prev.map((tier) => {
+          const entry = catalog.find((c) => c.slug === tier.id)
+          if (!entry) return tier
+          const monthly = entry.monthly > 0 ? entry.monthly : PLAN_PRICES_FALLBACK.pro.monthly
+          const yearly = entry.yearly > 0 ? entry.yearly : PLAN_PRICES_FALLBACK.pro.yearly
+          return {
+            ...tier,
+            monthlyPrice: formatBRL(monthly / 100),
+            annualPrice: formatBRL(yearly / 12 / 100) + '/mês',
+            monthlyNumeric: monthly / 100,
+            annualNumeric: yearly / 100,
+          }
+        }),
+      )
+    })()
+    return () => {
+      alive = false
+    }
+  }, [])
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [checkoutItem, setCheckoutItem] = useState<{
@@ -194,18 +228,15 @@ export default function Subscription() {
       return
     }
 
-    // Preços exatos: Pro R$ 69,90/mês (ou R$ 48,23 * 12 = R$ 578,76 anual), Max R$ 129,90/mês
+    // Preços do catálogo carregado (asaas_plans com fallback canônico).
+    const entry = plans.find((p) => p.id === plan.id)
     const numeric =
-      plan.id === 'pro'
-        ? billingCycle === 'annual'
-          ? 578.76
-          : 69.9
-        : billingCycle === 'annual'
-          ? 1075.56
-          : 129.9
+      billingCycle === 'annual'
+        ? (entry?.annualNumeric ?? (plan.id === 'pro' ? 578.76 : 1075.56))
+        : (entry?.monthlyNumeric ?? (plan.id === 'pro' ? 69.9 : 129.9))
 
     const priceLabel =
-      billingCycle === 'annual' ? `${plan.annualPrice}/mês (anual)` : `${plan.monthlyPrice}/mês`
+      billingCycle === 'annual' ? `${formatBRL(numeric)}/ano (anual)` : `${plan.monthlyPrice}/mês`
 
     setCheckoutItem({
       type: 'plan',

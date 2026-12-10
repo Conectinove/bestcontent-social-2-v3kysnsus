@@ -1,5 +1,31 @@
 import pb from '@/lib/pocketbase/client'
 
+export interface CreditCardData {
+  holderName: string
+  /** Somente dígitos (13–19). */
+  number: string
+  /** MM (2 dígitos). */
+  expiryMonth: string
+  /** AAAA (4 dígitos). */
+  expiryYear: string
+  /** CVV (3–4 dígitos). */
+  ccv: string
+  /** CPF do titular (11 dígitos). */
+  cpf: string
+}
+
+export interface CreditCardHolderInfo {
+  /** Nome do titular para a fatura (padrão: titular do cartão). */
+  name?: string
+  email: string
+  /** CEP sem hífen. */
+  postalCode: string
+  addressNumber: string
+  addressComplement?: string
+  /** Somente dígitos com DDD. */
+  phone: string
+}
+
 export interface CreateAsaasPaymentInput {
   type: 'plan' | 'credits'
   itemId: string
@@ -8,6 +34,10 @@ export interface CreateAsaasPaymentInput {
   billingType: 'PIX' | 'CREDIT_CARD' | 'BOLETO'
   creditsAmount?: number
   cycle?: 'monthly' | 'annual'
+  /** Obrigatório quando billingType = 'CREDIT_CARD'. Nunca é persistido localmente. */
+  creditCard?: CreditCardData
+  /** Obrigatório quando billingType = 'CREDIT_CARD'. */
+  creditCardHolderInfo?: CreditCardHolderInfo
 }
 
 export interface AsaasPaymentResult {

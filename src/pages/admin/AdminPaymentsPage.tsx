@@ -66,7 +66,9 @@ import {
   type AdminPaymentAnalytics,
 } from '@/services/payments-plan'
 import { PaymentAnalyticsSection } from '@/components/payments/PaymentAnalyticsSection'
+import { ChurnReportSection } from '@/components/payments/ChurnReportSection'
 import { Label } from '@/components/ui/label'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 
 /**
  * Dashboard admin de pagamentos (/app/admin/pagamentos).
@@ -786,6 +788,22 @@ export function AdminPaymentsPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Aba de churn — relatório de assinaturas canceladas */}
+      <Tabs defaultValue="pagamentos" className="w-full">
+        <TabsList>
+          <TabsTrigger value="pagamentos">Pagamentos</TabsTrigger>
+          <TabsTrigger value="churn">Churn</TabsTrigger>
+        </TabsList>
+        <TabsContent value="pagamentos" className="mt-4">
+          <p className="text-xs text-muted-foreground">
+            A lista completa de pagamentos está acima; esta aba reúne o resumo.
+          </p>
+        </TabsContent>
+        <TabsContent value="churn" className="mt-4">
+          <ChurnReportSection />
+        </TabsContent>
+      </Tabs>
 
       {/* Modal de detalhes do pagamento */}
       <PaymentDetailsModal

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T00:56:25.606Z",
+  "generatedAt": "2026-12-10T01:10:09.416Z",
   "collections": [
     {
       "name": "users",
@@ -2600,6 +2600,18 @@
         },
         {
           "name": "invoice_sent",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "next_due_date",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "renewal_notified",
           "type": "bool",
           "required": false,
           "system": false
@@ -8380,6 +8392,154 @@
       ],
       "indexes": [
         "CREATE UNIQUE INDEX idx_payment_invoice_mails_payment ON payment_invoice_mails (asaas_payment_id)"
+      ]
+    },
+    {
+      "name": "asaas_plans",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": "@request.auth.role = \"admin\"",
+        "update": "@request.auth.role = \"admin\"",
+        "delete": "@request.auth.role = \"admin\""
+      },
+      "fields": [
+        {
+          "name": "user",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "slug",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "monthly_price_cents",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "annual_price_cents",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "credits",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "features",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "is_active",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sort_order",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX idx_asaas_plans_slug ON asaas_plans (slug)"]
+    },
+    {
+      "name": "payment_renewal_notices",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\" && user_id = @request.auth.id",
+        "view": "@request.auth.id != \"\" && user_id = @request.auth.id",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "dedup_key",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "user_email",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "plan_slug",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "due_date",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "amount_cents",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_payment_renewal_notices_dedup ON payment_renewal_notices (dedup_key)"
       ]
     }
   ]

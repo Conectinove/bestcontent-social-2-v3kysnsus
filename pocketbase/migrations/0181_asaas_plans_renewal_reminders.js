@@ -26,7 +26,18 @@ migrate(
       }
     })()
 
-    if (!hasPlans) {
+    // (furo da rodada anterior conciliado) Campo user na coleção: o hook
+    // seta rec.set('user', authRecord.id) na criação — a coleção precisa
+    // declarar o campo (padrão da casa: todo record exige user). Seed não
+    // seta user (registro de sistema, sem dono). Coleção recriada sem o
+    // campo user na rodada passada → drop e recria completo agora.
+    if (hasPlans) {
+      try {
+        app.delete(app.findCollectionByNameOrId('asaas_plans'))
+      } catch (_) {}
+    }
+
+    {
       const collection = new Collection({
         name: 'asaas_plans',
         type: 'base',
@@ -34,10 +45,17 @@ migrate(
         // escrita somente por admins (via rotas do hook, que validam no servidor).
         listRule: '',
         viewRule: '',
-        createRule: 'role = "admin"',
-        updateRule: 'role = "admin"',
-        deleteRule: '',
+        createRule: '@request.auth.role = "admin"',
+        updateRule: '@request.auth.role = "admin"',
+        deleteRule: '@request.auth.role = "admin"',
         fields: [
+          {
+            name: 'user',
+            type: 'relation',
+            collectionId: '_pb_users_auth_',
+            maxSelect: 1,
+            cascadeDelete: false,
+          },
           { name: 'slug', type: 'text', required: true, min: 2, max: 40 },
           { name: 'name', type: 'text', required: true, min: 1, max: 80 },
           { name: 'description', type: 'text', max: 400 },
@@ -66,6 +84,7 @@ migrate(
           credits: 200,
           is_active: true,
           sort_order: 1,
+          user: '',
           features: JSON.stringify([
             'Geração ilimitada de posts com IA',
             'Calendário editorial e fila de publicação',
@@ -158,6 +177,12 @@ migrate(
         indexes: [
           'CREATE UNIQUE INDEX idx_payment_renewal_notices_dedup ON payment_renewal_notices (dedup_key)',
         ],
+        // Sem relação user na coleção → indexa por user_id em texto
+        listRule: '@request.auth.id != "" && user_id = @request.auth.id',
+        viewRule: '@request.auth.id != "" && user_id = @request.auth.id',
+        createRule: null,
+        updateRule: null,
+        deleteRule: null,
       })
       app.save(notices)
     }

@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '@/context/AuthContext'
 import {
   Compass,
   Home,
@@ -28,6 +29,8 @@ import {
   GraduationCap,
   Receipt,
   FileText,
+  BadgeDollarSign,
+  Tags,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -55,6 +58,8 @@ interface SegmentItem {
 export function MobileNav({ onOpenMobileMenu }: MobileNavProps) {
   const location = useLocation()
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin' || user?.email === 'midiaviva@bestcontent.ai'
   const [sheetOpen, setSheetOpen] = useState(false)
 
   const isExplorarActive =
@@ -169,6 +174,12 @@ export function MobileNav({ onOpenMobileMenu }: MobileNavProps) {
         { label: 'Assinatura & Créditos', path: '/app/subscription', icon: CreditCard },
         { label: 'Meus Pagamentos', path: '/app/pagamentos', icon: Receipt },
         { label: 'Minhas Faturas', path: '/app/faturas', icon: FileText },
+        ...(isAdmin
+          ? [
+              { label: 'Pagamentos (admin)', path: '/app/admin/pagamentos', icon: BadgeDollarSign },
+              { label: 'Planos (admin)', path: '/app/admin/planos', icon: Tags },
+            ]
+          : []),
       ],
     },
   ]

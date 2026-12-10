@@ -1,5 +1,12 @@
 import { useState, useEffect } from 'react'
 import {
+  emptyCreditCardForm,
+  validateCreditCardForm,
+  toCreateAsaasPaymentCard,
+  CreditCardFields,
+  type CreditCardFormState,
+} from './CreditCardForm'
+import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -57,18 +64,41 @@ export function AsaasCheckoutModal({
   const [result, setResult] = useState<AsaasPaymentResult | null>(null)
   const [copied, setCopied] = useState(false)
   const [configStatus, setConfigStatus] = useState<AsaasConfigStatus | null>(null)
+  const [cardForm, setCardForm] = useState<CreditCardFormState>(emptyCreditCardForm)
+  const [cardErrors, setCardErrors] = useState<Partial<Record<keyof CreditCardFormState, string>>>(
+    {},
+  )
 
   useEffect(() => {
     if (open) {
       getAsaasConfigStatus().then(setConfigStatus)
+    } else {
+      // reset ao fechar
+      setResult(null)
+      setCardForm(emptyCreditCardForm)
+      setCardErrors({})
     }
   }, [open])
 
   if (!item) return null
 
   const handleStartPayment = async () => {
+    if (billingType === 'CREDIT_CARD') {
+      const errors = validateCreditCardForm(cardForm)
+      if (Object.keys(errors).length > 0) {
+        setCardErrors(errors)
+        toast({
+          title: 'Revise os dados do cartão',
+          description: 'Alguns campos precisam de atenção antes de prosseguir.',
+          variant: 'destructive',
+        })
+        return
+      }
+      setCardErrors({})
+    }
     setLoading(true)
     try {
+      const cardPayload = billingType === 'CREDIT_CARD' ? toCreateAsaasPaymentCard(cardForm) : {}
       const res = await createAsaasPayment({
         type: item.type,
         itemId: item.id,
@@ -77,11 +107,26 @@ export function AsaasCheckoutModal({
         billingType,
         creditsAmount: item.creditsAmount,
         cycle: item.cycle,
+        ...cardPayload,
       })
+      if (res.success === false) {
+        // status declined/failed ou erro devolvido pelo gateway
+        toast({
+          title: 'Pagamento não aprovado',
+          description:
+            res.message ||
+            'O pagamento não foi processado. Verifique os dados ou tente outro método.',
+          variant: 'destructive',
+        })
+        return
+      }
       setResult(res)
       toast({
-        title: 'Cobrança gerada!',
-        description: 'Cobrança oficial criada no Asaas com sucesso.',
+        title: billingType === 'CREDIT_CARD' ? 'Pagamento enviado!' : 'Cobrança gerada!',
+        description:
+          billingType === 'CREDIT_CARD'
+            ? 'Autorização solicitada ao emissor do cartão.'
+            : 'Cobrança oficial criada no Asaas com sucesso.',
       })
     } catch (err: any) {
       toast({
@@ -213,6 +258,16 @@ export function AsaasCheckoutModal({
             <label className="text-xs font-bold text-foreground block">
               Escolha a forma de pagamento:
             </label>
+            {/* formulário de cartão aparece quando o método CREDIT_CARD é escolhido */}
+            {billingType === 'CREDIT_CARD' && (
+              <div className="p-3 rounded-2xl border border-border/70 bg-muted/30">
+                <CreditCardFields
+                  value={cardForm}
+                  errors={cardErrors}
+                  onChange={(patch) => setCardForm((f) => ({ ...f, ...patch }))}
+                />
+              </div>
+            )}
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
@@ -269,7 +324,9 @@ export function AsaasCheckoutModal({
               ) : (
                 <ShieldCheck className="w-4 h-4" />
               )}
-              <span>Prosseguir para Pagamento</span>
+              <span>
+                {billingType === 'CREDIT_CARD' ? 'Pagar com o Cartão' : 'Prosseguir para Pagamento'}
+              </span>
             </Button>
           </div>
         )}
