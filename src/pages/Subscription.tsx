@@ -580,7 +580,7 @@ export default function Subscription() {
 
         {/* 3 Plans Grid (Pro, Max, Enterprise) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-          {PLANS.map((plan) => {
+          {plans.map((plan) => {
             const isCurrent = plan.isCurrent
             const Icon = plan.icon
             const price = billingCycle === 'annual' ? plan.annualPrice : plan.monthlyPrice

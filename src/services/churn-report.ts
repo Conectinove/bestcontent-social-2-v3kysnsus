@@ -37,7 +37,7 @@ export async function getChurnReport(from?: string, to?: string): Promise<ChurnR
   if (from) params.set('from', from)
   if (to) params.set('to', to)
   const qs = params.toString()
-  const url = '/api/backend/v1/asaas/admin/churn-report' + (qs ? `?${qs}` : '')
+  const url = '/backend/v1/asaas/admin/churn-report' + (qs ? `?${qs}` : '')
   return pb.send(url, { method: 'GET' })
 }
 
