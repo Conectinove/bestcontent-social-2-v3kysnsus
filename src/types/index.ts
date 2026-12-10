@@ -138,6 +138,7 @@ export interface UserProfile {
   notif_app?: boolean
   notif_email?: boolean
   notif_push?: boolean
+  notify_whatsapp?: boolean
   referral_code?: string
   onboarding_completed?: boolean
   reminder_daily_post?: boolean

@@ -95,7 +95,13 @@ export function StudioShareModal({ open, onOpenChange, creation, onDone }: Studi
           })
           return
         }
-        await scheduleStudioShare(creation, when, { toFeed, toLibrary }, comment, recurrence)
+        await scheduleStudioShare(
+          creation,
+          when,
+          { toFeed, toLibrary },
+          comment,
+          recurrence === 'none' ? '' : recurrence,
+        )
         toast({
           title: 'Compartilhamento agendado!',
           description:

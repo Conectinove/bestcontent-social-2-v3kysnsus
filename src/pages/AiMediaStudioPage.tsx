@@ -32,6 +32,9 @@ import { STUDIO_QUALITY_OPTIONS } from '@/services/ai-studio'
 import { StudioThemeSwitcher } from '@/components/studio/StudioThemeSwitcher'
 import { StudioAgentChatColumn } from '@/components/studio/StudioAgentChatColumn'
 import { StudioGallery } from '@/components/studio/StudioGallery'
+import { StudioMetricsBlock } from '@/components/studio/StudioMetricsBlock'
+import { ScheduleEditModal } from '@/components/studio/ScheduleEditModal'
+import { calculateStudioUsageMetrics } from '@/services/studio-metrics'
 import { StudioDetailsModal } from '@/components/studio/StudioDetailsModal'
 import { StudioShareModal } from '@/components/studio/StudioShareModal'
 import { StudioVersionHistoryModal } from '@/components/studio/StudioVersionHistoryModal'
@@ -80,7 +83,21 @@ export default function AiMediaStudioPage() {
   const [historyItem, setHistoryItem] = useState<StudioCreationRecord | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [variationsPendingId, setVariationsPendingId] = useState<string | null>(null)
+  // Editar/cancelar agendamento (badge "Agendado" da galeria)
+  const [scheduleEditItem, setScheduleEditItem] = useState<StudioCreationRecord | null>(null)
+  const [scheduleEditOpen, setScheduleEditOpen] = useState(false)
   const { toast } = useToast()
+
+  // Analytics do Studio — métricas de uso + compartilhamentos (migration 0188/0190)
+  const studioMetrics = useMemo(
+    () => calculateStudioUsageMetrics(studio.creations),
+    [studio.creations],
+  )
+
+  const openScheduleEdit = (creation: StudioCreationRecord) => {
+    setScheduleEditItem(creation)
+    setScheduleEditOpen(true)
+  }
 
   const handleGenerateVariations = async (creation: StudioCreationRecord) => {
     if (!user?.id) return
@@ -436,6 +453,9 @@ export default function AiMediaStudioPage() {
               </div>
             </section>
 
+            {/* Painel de analytics do Studio: uso + compartilhamentos/agendamentos */}
+            <StudioMetricsBlock metrics={studioMetrics} />
+
             {/* Galeria — componente único com skeleton, vazio e erro + retry */}
             <StudioGallery
               creations={studio.creations}
@@ -446,6 +466,7 @@ export default function AiMediaStudioPage() {
               onDelete={(creation) => void studio.removeCreation(creation)}
               onGenerateVariations={(creation) => void handleGenerateVariations(creation)}
               onShare={openShare}
+              onEditSchedule={openScheduleEdit}
               variationsPendingId={variationsPendingId}
             />
           </div>
@@ -484,6 +505,13 @@ export default function AiMediaStudioPage() {
         onOpenChange={setShareOpen}
         creation={shareItem}
         onDone={studio.reloadCreations}
+      />
+
+      <ScheduleEditModal
+        open={scheduleEditOpen}
+        onOpenChange={setScheduleEditOpen}
+        creation={scheduleEditItem}
+        onUpdated={studio.reloadCreations}
       />
 
       <StudioVersionHistoryModal

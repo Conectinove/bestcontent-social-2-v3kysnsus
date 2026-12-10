@@ -167,6 +167,9 @@ export default function Settings() {
   const [saving, setSaving] = useState(false)
   const [notifEmail, setNotifEmail] = useState(user?.notif_email ?? true)
   const [notifPush, setNotifPush] = useState(user?.notif_push ?? false)
+  // WhatsApp: campo notify_whatsapp (migration 0190). Vazio = default true.
+  const [notifWhatsapp, setNotifWhatsapp] = useState(user?.notify_whatsapp ?? true)
+  const [savingWhatsapp, setSavingWhatsapp] = useState(false)
 
   // Integrations state
   const [integrations, setIntegrations] = useState<
@@ -514,6 +517,32 @@ export default function Settings() {
     }
   }
 
+  const handleToggleWhatsapp = async (checked: boolean) => {
+    if (!user) return
+    const previous = notifWhatsapp
+    setNotifWhatsapp(checked)
+    setSavingWhatsapp(true)
+    try {
+      const res = await updateProfile({ notify_whatsapp: checked })
+      if (res?.error) throw new Error(res.error)
+      toast({
+        title: 'Preferência salva',
+        description: checked
+          ? 'Você receberá alertas por WhatsApp.'
+          : 'Alertas por WhatsApp desativados.',
+      })
+    } catch (err: any) {
+      setNotifWhatsapp(previous)
+      toast({
+        title: 'Erro ao salvar preferência',
+        description: err?.message || 'Tente novamente em instantes.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSavingWhatsapp(false)
+    }
+  }
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
@@ -832,6 +861,20 @@ export default function Settings() {
                           </p>
                         </div>
                         <Switch checked={notifPush} onCheckedChange={setNotifPush} />
+                      </div>
+                      <div className="flex items-center justify-between py-2">
+                        <div>
+                          <p className="text-sm font-medium">Receber alertas por WhatsApp</p>
+                          <p className="text-xs text-muted-foreground">
+                            Alertas de churn e novidades direto no seu WhatsApp
+                          </p>
+                        </div>
+                        <Switch
+                          checked={notifWhatsapp}
+                          onCheckedChange={handleToggleWhatsapp}
+                          disabled={savingWhatsapp}
+                          aria-label="Receber alertas por WhatsApp"
+                        />
                       </div>
                     </div>
 

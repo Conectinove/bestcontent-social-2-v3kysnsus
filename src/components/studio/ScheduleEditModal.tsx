@@ -19,7 +19,11 @@ import {
 } from '@/components/ui/select'
 import { Loader2, CalendarClock, CalendarX } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
-import { updateShareSchedule, cancelShareSchedule } from '@/services/studio-collaboration'
+import {
+  updateScheduledStudioShare,
+  cancelScheduledStudioShare,
+  type StudioShareRecurrence,
+} from '@/services/studio-collaboration'
 import type { StudioCreationRecord } from '@/services/ai-studio'
 
 export type ShareRecurrence = '' | 'weekly' | 'monthly'
@@ -47,7 +51,7 @@ export function ScheduleEditModal({
   onUpdated,
 }: ScheduleEditModalProps) {
   const [datetime, setDatetime] = useState('')
-  const [recurrence, setRecurrence] = useState<ShareRecurrence>('')
+  const [recurrence, setRecurrence] = useState<StudioShareRecurrence>('')
   const [saving, setSaving] = useState(false)
   const [cancelling, setCancelling] = useState(false)
 
@@ -68,9 +72,13 @@ export function ScheduleEditModal({
     const isoDate = new Date(datetime).toISOString()
     setSaving(true)
     try {
-      await updateShareSchedule(creation.id, {
-        scheduled_share_at: isoDate,
-        share_recurrence: recurrence,
+      await updateScheduledStudioShare(creation.id, {
+        scheduleAt: new Date(isoDate),
+        recurrence,
+        targets: {
+          toFeed: creation.share_targets?.toFeed !== false,
+          toLibrary: creation.share_targets?.toLibrary !== false,
+        },
       })
       toast({ title: 'Agendamento atualizado' })
       onOpenChange(false)
@@ -89,7 +97,7 @@ export function ScheduleEditModal({
   const handleCancelSchedule = async () => {
     setCancelling(true)
     try {
-      await cancelShareSchedule(creation.id)
+      await cancelScheduledStudioShare(creation.id)
       toast({ title: 'Agendamento cancelado' })
       onOpenChange(false)
       onUpdated?.()

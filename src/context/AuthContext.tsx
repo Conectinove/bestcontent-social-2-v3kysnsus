@@ -42,6 +42,7 @@ function mapUser(record: any): UserProfile {
     notif_app: record.notif_app ?? true,
     notif_email: record.notif_email ?? true,
     notif_push: record.notif_push ?? false,
+    notify_whatsapp: record.notify_whatsapp ?? true,
     referral_code: record.referral_code || 'RONALDD89L',
     onboarding_completed: record.onboarding_completed ?? false,
     reminder_daily_post: record.reminder_daily_post ?? true,

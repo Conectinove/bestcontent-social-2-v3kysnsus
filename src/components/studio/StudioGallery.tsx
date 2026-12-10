@@ -71,6 +71,8 @@ interface StudioGalleryProps {
   onGenerateVariations?: (creation: StudioCreationRecord) => void
   /** Abre o modal de compartilhamento (feed + biblioteca). */
   onShare?: (creation: StudioCreationRecord) => void
+  /** Abre o modal de editar/cancelar o agendamento (badge "Agendado"). */
+  onEditSchedule?: (creation: StudioCreationRecord) => void
   /** Id da criação gerando variações agora (spinner no botão). */
   variationsPendingId?: string | null
 }
@@ -84,6 +86,7 @@ export function StudioGallery({
   onDelete,
   onGenerateVariations,
   onShare,
+  onEditSchedule,
   variationsPendingId,
 }: StudioGalleryProps) {
   const [query, setQuery] = useState('')
@@ -343,6 +346,18 @@ export function StudioGallery({
                     {c.model_name || c.model_id}
                   </span>
                   <div className="flex items-center gap-0.5">
+                    {onEditSchedule && c.share_status === 'scheduled' && c.scheduled_share_at && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 text-amber-600 hover:text-amber-500"
+                        aria-label={`Editar agendamento de ${c.title || c.prompt}`}
+                        title={`Editar agendamento (${formatScheduleLabel(c.scheduled_share_at)})`}
+                        onClick={() => onEditSchedule(c)}
+                      >
+                        <CalendarClock className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
                     {onGenerateVariations && (
                       <Button
                         variant="ghost"
