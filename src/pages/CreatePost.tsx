@@ -30,10 +30,13 @@ import {
   Users,
   Bookmark,
   Clock,
+  Wand2,
+  History,
 } from 'lucide-react'
 import { useSocial } from '@/context/SocialContext'
 import { useAuth } from '@/context/AuthContext'
 import { createScheduledPost } from '@/services/scheduled_posts'
+import { createPublicationSchedule } from '@/services/publication-schedules'
 import { updatePost, assignPostReviewer, setPostReviewStatus } from '@/services/posts'
 import { getCampaign } from '@/services/campaigns'
 import {
@@ -62,6 +65,11 @@ import AiPostSuggestionsWidget from '@/components/guided/AiPostSuggestionsWidget
 import { RichTextEditor } from '@/components/RichTextEditor'
 import { SaveAsTemplateModal } from '@/components/SaveAsTemplateModal'
 import { PostCollaborationModal } from '@/components/PostCollaborationModal'
+import { AiImagePanel } from '@/components/create/AiImagePanel'
+import AiImageHistoryDialog from '@/components/create/AiImageHistoryDialog'
+import { EditTemplatesDialog } from '@/components/create/EditTemplatesDialog'
+import { ConnectedPublishBlock } from '@/components/create/ConnectedPublishBlock'
+import { useEditorPresence } from '@/hooks/use-editor-presence'
 import { getTemplate, type PostTemplate, type TodayPostIdea } from '@/services/post-templates'
 import { getPost } from '@/services/posts'
 import { toast } from '@/hooks/use-toast'
@@ -186,6 +194,9 @@ export default function CreatePost() {
   const [templateOpen, setTemplateOpen] = useState(false)
   const [whatToPostOpen, setWhatToPostOpen] = useState(false)
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false)
+  const [aiImagePanelOpen, setAiImagePanelOpen] = useState(false)
+  const [aiHistoryOpen, setAiHistoryOpen] = useState(false)
+  const [editTemplatesOpen, setEditTemplatesOpen] = useState(false)
   const [collaborationOpen, setCollaborationOpen] = useState(false)
   const [assignedReviewerId, setAssignedReviewerId] = useState<string>('')
   const [assignedReviewerName, setAssignedReviewerName] = useState<string>('')
@@ -227,6 +238,10 @@ export default function CreatePost() {
   const aiLoadingRef = useRef<string | null>(null)
   // Validação inline
   const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({})
+
+  // Presença em tempo real (editor_presence, migration 0205): heartbeat do
+  // usuário logado + lista de outros presentes no mesmo rascunho aberto.
+  const presencePeers = useEditorPresence({ contentId: currentDraftId || '' })
 
   // ============================================================
   // GERAÇÃO AUTOMÁTICA DE LEGENDA COM IA
@@ -795,6 +810,27 @@ export default function CreatePost() {
           status: 'pending',
           platform: platform.toLowerCase(),
         })
+        // Agendamento de publicação (publication_schedules, migration 0207):
+        // o cron do backend publica no horário. Falha aqui não aborta o save.
+        try {
+          await createPublicationSchedule({
+            when: scheduledDate,
+            post: postId,
+            network: platform.toLowerCase(),
+            caption: caption.trim(),
+            mediaUrl: mediaPreviewUrl || undefined,
+          })
+        } catch (schedErr) {
+          console.warn('[create-post] falha ao criar publication_schedule', schedErr)
+          toast({
+            title: 'Post agendado com ressalva',
+            description:
+              schedErr instanceof Error
+                ? schedErr.message
+                : 'Não foi possível registrar a publicação automática — o post segue agendado no calendário.',
+            variant: 'destructive',
+          })
+        }
       }
 
       // Se houver revisor selecionado, vincula ao post e marca em_revisao se for rascunho
