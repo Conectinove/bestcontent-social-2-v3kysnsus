@@ -1,129 +1,216 @@
 /**
- * Publicação direta no Instagram/Facebook — CONTA DO PRÓPRIO USUÁRIO
- * (app-connectors de usuário, nunca owner mode). O hook /publish não pode
- * chamar $connectors.executeAsOwner para essas redes: aqui é a conexão de
- * cada usuário, disparada pelo navegador via execute() (skipConnectors).
- *
- * Também monta o pacote TikTok (conteúdo pronto para upload MANUAL — TikTok
- * NÃO existe como conector nesta plataforma: sem publicação automática).
+ * Publicação via contas conectadas POR-USUÁRIO (toolkits instagram/facebook).
+ * A resposta do conector é o ConnectorResult de src/lib/skipConnectors.ts:
+ *   { successful: boolean, data: unknown, error: string | null }
+ * Toda leitura é defensiva (o formato exato de `data` varia por tool).
+ * Instagram: 2 passos (container → publish). Facebook: 1 passo (photo post na
+ * página). TikTok não tem conector — o pacote é para upload manual.
  */
 import pb from '@/lib/pocketbase/client'
 import { extractHashtags } from '@/services/hashtags'
+import type { ConnectorResult } from '@/lib/skipConnectors'
 
-export type PublishNetwork = 'instagram' | 'facebook' | 'tiktok'
+/** Assinatura do execute injetado (src/lib/skipConnectors.ts → ConnectorResult). */
+export type ConnectorExecute = (
+  tool: string,
+  args?: Record<string, unknown>,
+) => Promise<ConnectorResult>
 
-export interface PublishPrepared {
-  network: Exclude<PublishNetwork, 'tiktok'>
+export interface SocialPublishInput {
   caption: string
-  imageUrl: string
+  imageUrl?: string
 }
 
-export interface PublishResult {
-  success: boolean
-  error?: string
-  /** Id devolvido pela rede (quando a publicação acontece). */
-  externalId?: string
+export interface SocialPublishOutput {
+  network: 'instagram' | 'facebook'
+  externalId: string
 }
 
-export interface TikTokPackage {
+export interface TikTokPackageInput {
   caption: string
-  hashtags: string[]
-  coverUrl: string
-  fileUrl: string
-  instructions: string
+  mediaUrl?: string
 }
 
-const TIKTOK_INSTRUCTIONS =
-  'TikTok não tem publicação automática no MidiaViva. Baixe a imagem/capa e copie a legenda ' +
-  '(botão "Baixar pacote"), abra o TikTok, crie um novo post, faça o upload manual do arquivo e cole a legenda.'
+// ---------- helpers defensivos sobre ConnectorResult.data (unknown) ----------
 
-/** Prepara o pacote TikTok (upload manual) a partir do post. */
-export function buildTikTokPackage(post: {
-  caption?: string
-  content?: string
-  media?: string | string[]
-}): TikTokPackage {
-  const caption = String(post.caption || post.content || '').trim()
-  const mediaList = Array.isArray(post.media) ? post.media : post.media ? [post.media] : []
-  let fileUrl = ''
-  let coverUrl = ''
-  if (mediaList.length > 0 && typeof mediaList[0] === 'string') {
-    // Mesmo padrão dos outros services: um record "falso" só com id serve de
-    // base para montar o URL público do arquivo do post (tokens desativados).
-    const rec = { id: 'post' } as unknown as Record<string, unknown>
-    const url = pb.files.getURL(rec, mediaList[0])
-    fileUrl = url
-    coverUrl = url
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+}
+
+function asString(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (typeof value === 'number') return String(value)
+  return ''
+}
+
+function firstNonEmpty(obj: Record<string, unknown>, keys: string[]): string {
+  for (const key of keys) {
+    const v = asString(obj[key])
+    if (v) return v
   }
-  return {
-    caption,
-    hashtags: extractHashtags(caption),
-    coverUrl,
-    fileUrl,
-    instructions: TIKTOK_INSTRUCTIONS,
+  return ''
+}
+
+function assertOk(result: { successful: boolean; error: string | null }, tool: string) {
+  if (!result.successful) {
+    throw new Error(result.error || `Falha no conector (${tool}).`)
   }
 }
+
+// --------------------------------- Instagram --------------------------------
+
+/** Passo 1: cria o container de mídia. Passo 2: publica o container. */
+export async function publishToInstagram(
+  execute: ConnectorExecute,
+  input: SocialPublishInput,
+): Promise<SocialPublishOutput> {
+  if (!input.imageUrl) throw new Error('É preciso uma imagem para publicar no Instagram.')
+
+  const igUser = await resolveIgUserId(execute)
+
+  const container = await execute('INSTAGRAM_POST_IG_USER_MEDIA', {
+    ig_user_id: igUser,
+    media_type: 'IMAGE',
+    image_url: input.imageUrl,
+    caption: input.caption,
+  })
+  assertOk(container, 'container Instagram')
+  const containerData = asRecord(container.data)
+  const creationId = firstNonEmpty(containerData, ['id', 'creation_id', 'container_id'])
+  if (!creationId) throw new Error('Container de mídia do Instagram sem ID.')
+
+  const publish = await execute('INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH', {
+    ig_user_id: igUser,
+    creation_id: creationId,
+  })
+  assertOk(publish, 'publish Instagram')
+  const publishData = asRecord(publish.data)
+  return { network: 'instagram', externalId: firstNonEmpty(publishData, ['id', 'post_id']) }
+}
+
+/** Descobre o ig_user_id via GET_USER_INFO('me') — somente leitura, sem efeito colateral. */
+async function resolveIgUserId(execute: ConnectorExecute): Promise<string> {
+  const info = await execute('INSTAGRAM_GET_USER_INFO', { ig_user_id: 'me' })
+  assertOk(info, 'Instagram GET_USER_INFO')
+  const infoData = asRecord(info.data)
+  const igId = firstNonEmpty(infoData, ['id', 'ig_id', 'user_id'])
+  if (!igId) throw new Error('Não foi possível descobrir o ID da conta Instagram conectada.')
+  return igId
+}
+
+// --------------------------------- Facebook ---------------------------------
+
+/** Publica a foto na página: resolve page_id (1 registro) e cria o photo post. */
+export async function publishToFacebook(
+  execute: ConnectorExecute,
+  input: SocialPublishInput,
+): Promise<SocialPublishOutput> {
+  if (!input.imageUrl) throw new Error('É preciso uma imagem para publicar no Facebook.')
+
+  const pages = await execute('FACEBOOK_LIST_PAGES', {})
+  assertOk(pages, 'Facebook LIST_PAGES')
+  const pagesData = asRecord(pages.data)
+  const rawPages = Array.isArray(pagesData.data)
+    ? pagesData.data
+    : Array.isArray(pages.data)
+      ? pages.data
+      : []
+  let pageId = ''
+  for (let i = 0; i < rawPages.length; i++) {
+    const p = asRecord(rawPages[i])
+    const id = firstNonEmpty(p, ['id', 'page_id'])
+    if (id) {
+      pageId = id
+      break
+    }
+  }
+  if (!pageId) {
+    throw new Error('Nenhuma página do Facebook encontrada na conta conectada.')
+  }
+
+  const photo = await execute('FACEBOOK_CREATE_PHOTO_POST', {
+    page_id: pageId,
+    url: input.imageUrl,
+    message: input.caption,
+    published: true,
+  })
+  assertOk(photo, 'Facebook CREATE_PHOTO_POST')
+  const photoData = asRecord(photo.data)
+  return { network: 'facebook', externalId: firstNonEmpty(photoData, ['post_id', 'id']) }
+}
+
+// ---------------------------- Pacote TikTok (manual) -------------------------
 
 /**
- * Publica no Instagram/Facebook com a CONTA DO USUÁRIO LOGADO.
- * Fluxo (execute do skipConnectors, injetado pelo app-connectors):
- * 1. se o post tem mídia: download do arquivo do PocketBase (fetch do URL do
- *    próprio app, já autenticado pelo token da sessão nos query params);
- * 2. upload da mídia na rede via tool de criação de media container;
- * 3. publica o container.
- * Se o usuário NÃO conectou a rede, `isConnected` é falso: a UI mostra o
- * ConnectorButton no lugar do botão publicar (não chamamos nada aqui).
+ * Pacote TikTok: .txt com legenda + hashtags e download da mídia (quando há URL).
+ * O upload final é MANUAL no app do TikTok (não existe conector TikTok).
  */
-export async function publishToUserAccount(
-  network: Exclude<PublishNetwork, 'tiktok'>,
-  post: PublishPrepared,
-): Promise<PublishResult> {
-  const { execute } = await import('@/lib/skipConnectors')
+export async function buildTikTokPackage(input: TikTokPackageInput): Promise<void> {
+  const hashtags = extractHashtags(input.caption)
+  const lines = [
+    '=== PACOTE TIKTOK (upload manual) ===',
+    '',
+    '--- LEGENDA ---',
+    input.caption.trim(),
+    '',
+  ]
+  if (hashtags.length > 0) {
+    lines.push('--- HASHTAGS ---', hashtags.map((h) => `#${h}`.replace(/^##/, '#')).join(' '), '')
+  }
+  lines.push(
+    '--- COMO USAR ---',
+    '1. Abra o app do TikTok e faça o upload da mídia baixada abaixo.',
+    '2. Cole a legenda e as hashtags acima.',
+    '3. Publique.',
+  )
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'pacote-tiktok.txt'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+
+  if (input.mediaUrl) {
+    try {
+      const response = await fetch(input.mediaUrl, { credentials: 'include' })
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const mediaBlob = await response.blob()
+      const mediaUrl = URL.createObjectURL(mediaBlob)
+      const mediaA = document.createElement('a')
+      mediaA.href = mediaUrl
+      mediaA.download = input.mediaUrl.split('/').pop()?.split('?')[0] || 'midia-tiktok'
+      document.body.appendChild(mediaA)
+      mediaA.click()
+      mediaA.remove()
+      URL.revokeObjectURL(mediaUrl)
+    } catch (err) {
+      console.warn('[social-publish] mídia do pacote TikTok não baixou', err)
+      window.open(input.mediaUrl, '_blank', 'noopener,noreferrer')
+    }
+  }
+}
+
+/** Registra o resultado da publicação (coleção social_publishes, migration 0206) — best effort. */
+export async function recordSocialPublish(input: {
+  network: 'instagram' | 'facebook' | 'tiktok'
+  externalId?: string
+  postId?: string
+}): Promise<void> {
+  if (!pb.authStore.record?.id) return
   try {
-    if (!post.imageUrl) {
-      return {
-        success: false,
-        error: 'O post não tem imagem para publicar. Gere uma imagem ou anexe uma mídia antes.',
-      }
-    }
-
-    // 1. Baixa a imagem do PocketBase (mesma origem do app).
-    const imgRes = await fetch(post.imageUrl)
-    if (!imgRes.ok) {
-      return { success: false, error: 'Falha ao baixar a imagem do post (' + imgRes.status + ').' }
-    }
-    const blob = await imgRes.blob()
-    const file = new File([blob], 'post.' + (blob.type.split('/')[1] || 'png'), { type: blob.type })
-
-    // 2. Upload/publicação na rede conectada do usuário.
-    if (network === 'instagram') {
-      const up = await execute('INSTAGRAM_UPLOAD_REEL_OR_PHOTO', {
-        file,
-        caption: post.caption,
-      })
-      const mediaId = String(up?.id || up?.media_id || up?.data?.id || '')
-      if (!mediaId) {
-        return {
-          success: false,
-          error: 'A rede aceitou o upload mas não devolveu a mídia. Tente novamente.',
-        }
-      }
-      // Publica o container criado.
-      await execute('INSTAGRAM_PUBLISH_MEDIA', { media_id: mediaId })
-      return { success: true, externalId: mediaId }
-    }
-
-    const up = await execute('FACEBOOK_UPLOAD_PHOTO', { file, caption: post.caption })
-    const postId = String(up?.id || up?.post_id || up?.data?.id || '')
-    if (!postId) {
-      return {
-        success: false,
-        error: 'O Facebook aceitou o upload mas não devolveu o post. Tente novamente.',
-      }
-    }
-    return { success: true, externalId: postId }
+    await pb.collection('social_publishes').create({
+      user: pb.authStore.record.id,
+      post: input.postId || '',
+      network: input.network,
+      external_id: input.externalId || '',
+      status: input.externalId ? 'published' : 'failed',
+    })
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
-    return { success: false, error: 'Falha ao publicar no ' + network + ': ' + message }
+    console.warn('[social-publish] registro de publicação falhou (best effort)', err)
   }
 }
