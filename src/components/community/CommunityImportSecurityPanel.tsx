@@ -133,8 +133,9 @@ export default function CommunityImportSecurityPanel({ mode }: CommunityImportSe
   }, [toast])
 
   useEffect(() => {
-    if (mode === 'rejections') loadRejections()
-    else loadDomains()
+    // Recusas sempre carregam (o dashboard de domínios também mostra o resumo delas).
+    loadRejections()
+    if (mode === 'domains') loadDomains()
   }, [mode, loadRejections, loadDomains])
 
   // Motivos distintos do histórico (para os chips do filtro)

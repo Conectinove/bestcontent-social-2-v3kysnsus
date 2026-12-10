@@ -808,7 +808,12 @@ export default function CommunityAdminTools({
       )}
 
       {/* Aba SEGURANÇA: histórico de recusas (com filtro por motivo) + domínios bloqueados */}
-      {adminTab === 'security' && <CommunityImportSecurityPanel />}
+      {adminTab === 'security' && (
+        <div className="space-y-6">
+          <CommunityImportSecurityPanel mode="rejections" />
+          <CommunityImportSecurityPanel mode="domains" />
+        </div>
+      )}
 
       {/* Form: inserir / editar */}
       <Dialog open={formOpen} onOpenChange={(o) => (o ? setFormOpen(o) : setFormOpen(false))}>
