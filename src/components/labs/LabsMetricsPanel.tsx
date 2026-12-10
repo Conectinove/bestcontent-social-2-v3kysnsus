@@ -17,10 +17,7 @@ import { useAuth } from '@/context/AuthContext'
 import { pb } from '@/lib/pocketbase/client'
 import { getBrands } from '@/services/brands'
 import { listLabsBlogPosts, type LabsBlogPost } from '@/services/labs-blog'
-import {
-  listLabsEmailTemplates,
-  type LabsEmailTemplate,
-} from '@/services/labs-email-templates'
+import { listLabsEmailTemplates, type LabsEmailTemplate } from '@/services/labs-email-templates'
 import { fetchLabsEditorial, type LabsEditorialSections } from '@/services/labs-editorial'
 
 /**
@@ -133,8 +130,9 @@ export function LabsMetricsPanel() {
   }, [load])
 
   const blogPublished = blog.filter((p) => p.status === 'published').length
-  const postPublished = posts.filter((p) => p.status === 'published' || p.status === 'approved')
-    .length
+  const postPublished = posts.filter(
+    (p) => p.status === 'published' || p.status === 'approved',
+  ).length
   const postScheduled = posts.filter((p) => p.status === 'scheduled').length
   const postDrafts = posts.filter((p) => p.status === 'draft').length
 
@@ -210,7 +208,10 @@ export function LabsMetricsPanel() {
           <div>
             <h2 className="text-lg font-black text-foreground font-serif flex items-center gap-2">
               Métricas dos Labs
-              <Badge variant="outline" className="text-[9px] font-bold uppercase border-primary/40 text-primary">
+              <Badge
+                variant="outline"
+                className="text-[9px] font-bold uppercase border-primary/40 text-primary"
+              >
                 Admin
               </Badge>
             </h2>
@@ -299,7 +300,9 @@ export function LabsMetricsPanel() {
               <span className="text-[11px] text-muted-foreground">
                 {editedSectionCount > 0
                   ? `Conteúdo editorial editado em ${editedSectionCount} seção(ões)${
-                      editorialUpdated ? ` · última atualização ${formatDate(editorialUpdated)}` : ''
+                      editorialUpdated
+                        ? ` · última atualização ${formatDate(editorialUpdated)}`
+                        : ''
                     }`
                   : 'Conteúdo editorial padrão (nenhuma edição salva)'}
               </span>

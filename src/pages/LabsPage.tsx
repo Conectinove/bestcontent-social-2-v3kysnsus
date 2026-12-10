@@ -40,6 +40,7 @@ import { LabsSectionEditor, SECTION_LABELS } from '@/components/labs/LabsSection
 import { Pencil, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react'
 import { LAB_FEATURES, type LabFeature, type FeatureStatus } from '@/services/labs-features'
 import type { LabsEditorialItem } from '@/services/labs-editorial'
+import { LabsMetricsPanel } from '@/components/labs/LabsMetricsPanel'
 import { LabsBlogTab } from '@/components/labs/LabsBlogTab'
 import { LabsWebTab } from '@/components/labs/LabsWebTab'
 import { LabsEmailTab } from '@/components/labs/LabsEmailTab'
@@ -247,8 +248,36 @@ export function LabsPage() {
   const [tab, setTab] = useState<LabsTab>('geral')
   const [categoryFilter, setCategoryFilter] = useState<string>('all')
   const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [articleSearch, setArticleSearch] = useState('')
+  const [articleSectionFilter, setArticleSectionFilter] = useState<string>('all')
+  const [articleStatusFilter, setArticleStatusFilter] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [copiedLink, setCopiedLink] = useState(false)
+
+  // Artigos & Ensaios: busca textual (título/resumo/autor) + filtros de
+  // categoria (seção) e de situação (destaque da semana = publicado).
+  const filteredArticles = useMemo(() => {
+    const q = articleSearch.trim().toLowerCase()
+    return artigosItems.filter((art) => {
+      if (articleSectionFilter !== 'all' && art.category !== articleSectionFilter) return false
+      if (articleStatusFilter === 'publicado' && !art.featured) return false
+      if (articleStatusFilter === 'rascunho' && art.featured) return false
+      if (q) {
+        const haystack = `${art.title} ${art.summary} ${art.author}`.toLowerCase()
+        if (!haystack.includes(q)) return false
+      }
+      return true
+    })
+  }, [artigosItems, articleSearch, articleSectionFilter, articleStatusFilter])
+
+  const hasArticleFilters =
+    articleSearch.trim() !== '' || articleSectionFilter !== 'all' || articleStatusFilter !== 'all'
+
+  const clearArticleFilters = () => {
+    setArticleSearch('')
+    setArticleSectionFilter('all')
+    setArticleStatusFilter('all')
+  }
 
   // Contador de toggles usados na sessão/histórico
   const [toggleCount, setToggleCount] = useState<number>(() => {
@@ -543,6 +572,9 @@ export function LabsPage() {
       {tab === 'email' && <LabsEmailTab />}
       {tab === 'post' && <LabsPostTab />}
       {tab === 'cursos' && isAdmin && <CatalogCursosPanel />}
+
+      {/* Métricas dos Labs — painel de admin master, exclusivo da visão geral */}
+      {tab === 'geral' && isAdmin && !editorialLoading && !editorialError && <LabsMetricsPanel />}
 
       {/* =========================================================================
           2. VISÃO GERAL — NÚCLEO FUNCIONAL: O LABORATÓRIO DE EDIÇÃO AVANÇADA
@@ -985,13 +1017,84 @@ export function LabsPage() {
                 </h2>
               </div>
               <Badge variant="outline" className="text-xs font-mono">
-                {EDITORIAL_ARTICLES.length} Registros
+                {filteredArticles.length} de {artigosItems.length} registros
               </Badge>
+            </div>
+
+            {/* Busca textual + filtros de seção e situação, combináveis */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                <Input
+                  type="text"
+                  placeholder="Buscar por título, resumo ou autor..."
+                  value={articleSearch}
+                  onChange={(e) => setArticleSearch(e.target.value)}
+                  aria-label="Buscar artigos e ensaios"
+                  className="pl-9 h-10 text-xs rounded-xl bg-card border-border/80"
+                />
+                {articleSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setArticleSearch('')}
+                    aria-label="Limpar busca de artigos"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground hover:text-foreground"
+                  >
+                    Limpar
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl text-xs">
+                  {[
+                    { id: 'all', label: 'Todas as Seções' },
+                    ...Array.from(new Set(artigosItems.map((a) => a.category))).map((c) => ({
+                      id: c,
+                      label: c,
+                    })),
+                  ].map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setArticleSectionFilter(c.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all shrink-0 ${
+                        articleSectionFilter === c.id
+                          ? 'bg-primary text-primary-foreground shadow-2xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl text-xs">
+                  {[
+                    { id: 'all', label: 'Situação' },
+                    { id: 'publicado', label: 'Destaque' },
+                    { id: 'rascunho', label: 'Acervo' },
+                  ].map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setArticleStatusFilter(s.id)}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all shrink-0 ${
+                        articleStatusFilter === s.id
+                          ? 'bg-primary text-primary-foreground shadow-2xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
             {/* Lista de Entradas Estilo Ben Thompson */}
             <div className="divide-y divide-border/60 rounded-2xl border border-border/80 bg-card overflow-hidden">
-              {EDITORIAL_ARTICLES.map((art) => (
+              {filteredArticles.map((art) => (
                 <div
                   key={art.id}
                   className="p-4 sm:p-5 hover:bg-muted/30 transition-colors flex flex-col sm:flex-row sm:items-start justify-between gap-3 group"
@@ -1035,6 +1138,27 @@ export function LabsPage() {
                 </div>
               ))}
             </div>
+
+            {filteredArticles.length === 0 && (
+              <div className="text-center py-12 p-6 rounded-3xl border border-dashed border-border/80 space-y-3">
+                <BookOpen className="w-10 h-10 text-muted-foreground mx-auto" />
+                <h4 className="text-sm font-bold text-foreground">Nenhum artigo encontrado</h4>
+                <p className="text-xs text-muted-foreground">
+                  Tente outro termo de busca ou redefina os filtros de seção e situação.
+                </p>
+                {hasArticleFilters && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={clearArticleFilters}
+                    className="text-xs rounded-xl"
+                  >
+                    Limpar filtros
+                  </Button>
+                )}
+              </div>
+            )}
           </section>
 
           {/* =========================================================================
