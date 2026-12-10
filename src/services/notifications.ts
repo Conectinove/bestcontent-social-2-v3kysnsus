@@ -140,6 +140,8 @@ export function notificationTypeLabel(type?: string): string {
       return 'Novo curso'
     case 'course_certificate':
       return 'Certificado emitido'
+    case 'new_follower':
+      return 'Novo seguidor'
     default:
       return 'Aviso'
   }

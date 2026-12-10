@@ -84,6 +84,34 @@ export function formatChurnDate(iso: string): string {
   return d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 }
 
+/**
+ * Reenvia o WhatsApp de um alerta de churn (dono/admin, rota fail-closed).
+ * Retorna o novo status do alerta ('sent' | 'failed' | 'skipped_*') e, em
+ * falha, o motivo retornado pelo servidor.
+ */
+export async function resendChurnAlertWhatsApp(
+  alertId: string,
+): Promise<{ ok: boolean; status: ChurnWaStatus; error: string | null }> {
+  try {
+    const res = await pb.send<{
+      ok: boolean
+      status: ChurnWaStatus
+      error: string | null
+    }>(`/backend/v1/admin/churn-alerts/${alertId}/resend-whatsapp`, { method: 'POST' })
+    return {
+      ok: !!res?.ok,
+      status: (res?.status as ChurnWaStatus) || 'failed',
+      error: res?.error || null,
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      status: 'failed',
+      error: err instanceof Error ? err.message : 'Falha de rede no reenvio.',
+    }
+  }
+}
+
 export async function listChurnAlerts(): Promise<{ alerts: ChurnAlert[]; total: number }> {
   try {
     const res = await pb.send<{ alerts: ChurnAlert[]; total: number }>(

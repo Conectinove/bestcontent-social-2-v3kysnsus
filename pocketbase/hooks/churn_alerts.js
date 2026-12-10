@@ -480,6 +480,162 @@ cronAdd('churnAlertsWeeklyDigest', '0 12 * * 1', (e) => {
   }
 })
 
+// ---- Rota admin: reenvio de WhatsApp de um alerta falho ---------------------
+// POST /backend/v1/admin/churn-alerts/{id}/resend-whatsapp
+// Reenvia a mensagem de WhatsApp do alerta (owner-mode, WHATSAPP_SEND_MESSAGE)
+// e atualiza wa_status: 'sent' | 'failed' (com motivo) | 'skipped_no_phone_number_id'.
+routerAdd(
+  'POST',
+  '/backend/v1/admin/churn-alerts/{id}/resend-whatsapp',
+  async (e) => {
+    const LOG = '[Asaas ChurnAlerts]'
+    await e.next()
+    const info = e.requestInfo()
+    const auth = info?.auth
+    if (!auth) {
+      return e.json(401, { error: 'Não autorizado.' })
+    }
+    const isAdmin =
+      String(auth.get('role') || '') === 'admin' ||
+      String(auth.get('email') || '') === 'midiaviva@bestcontent.ai'
+    if (!isAdmin) {
+      return e.json(403, { error: 'Acesso restrito a administradores.' })
+    }
+
+    const alertId = (e.request.pathValue('id') || '').trim()
+    if (!alertId) {
+      return e.json(400, { error: 'ID do alerta não informado.' })
+    }
+
+    let alert = null
+    try {
+      alert = e.app.findRecordById('churn_alerts', alertId)
+    } catch (_) {
+      return e.json(404, { error: 'Alerta não encontrado.' })
+    }
+
+    const userId = String(alert.getString('user_id') || '')
+    let userPhone = ''
+    let userName = String(alert.getString('user_name') || 'Cliente')
+    if (userId) {
+      try {
+        const userRec = e.app.findRecordById('users', userId)
+        userName = String(userRec.getString('name') || userName)
+        try {
+          userPhone = String(userRec.getString('phone') || '').trim()
+        } catch (_) {
+          userPhone = ''
+        }
+        try {
+          if (userRec.getBool('notify_whatsapp') === false) userPhone = ''
+        } catch (_) {
+          // preferência ausente = opt-in
+        }
+      } catch (_) {
+        userPhone = ''
+      }
+    }
+
+    if (!userPhone) {
+      const status = 'skipped_no_phone'
+      try {
+        alert.set('wa_status', status)
+        e.app.save(alert)
+      } catch (sErr) {
+        console.log(LOG + ' Erro ao gravar wa_status skipped:', sErr)
+      }
+      return e.json(200, {
+        ok: false,
+        status: status,
+        error: 'Assinante sem telefone válido ou opt-out.',
+      })
+    }
+
+    // Normaliza para E.164 (mesma regra do cron).
+    const digits = userPhone.replace(/\D/g, '')
+    userPhone = digits.length === 10 || digits.length === 11 ? '55' + digits : digits
+
+    const phoneNumberId = ($os.getenv('WHATSAPP_PHONE_NUMBER_ID') || '').trim()
+    if (!phoneNumberId) {
+      const status = 'skipped_no_phone_number_id'
+      try {
+        alert.set('wa_status', status)
+        e.app.save(alert)
+      } catch (sErr) {
+        console.log(LOG + ' Erro ao gravar wa_status skipped:', sErr)
+      }
+      return e.json(200, {
+        ok: false,
+        status: status,
+        error: 'WHATSAPP_PHONE_NUMBER_ID não configurado no servidor.',
+      })
+    }
+
+    const reason = String(alert.getString('reason') || '')
+    const reasonLabel =
+      reason === 'pagamento_falhou'
+        ? 'Pagamento falhou'
+        : reason === 'pagamento_vencido'
+          ? 'Pagamento vencido'
+          : 'Vencimento próximo'
+    const amountCents = alert.getInt('amount_cents') || 0
+    const amountBRL = 'R$ ' + (amountCents / 100).toFixed(2).replace('.', ',')
+    const dueDate = String(alert.getString('next_due_date') || '')
+    const dueDateBRL = dueDate ? dueDate.split('-').reverse().join('/') : ''
+    const plan = String(alert.getString('plan_slug') || 'Assinatura MidiaViva')
+    const detail = String(alert.getString('reason_detail') || '')
+
+    const waText =
+      '⚠️ MidiaViva · Notamos um problema com seu pagamento\n\n' +
+      'Olá ' +
+      userName +
+      ', ' +
+      detail +
+      '\n\n' +
+      'Plano: ' +
+      plan +
+      '\n' +
+      'Valor: ' +
+      amountBRL +
+      (dueDateBRL ? '\nVencimento: ' + dueDateBRL : '') +
+      '\n\nRegularize em midiaviva.ai/app/subscription — leva menos de 2 minutos.'
+
+    let waStatus = 'failed'
+    let waError = ''
+    try {
+      const waRes = $connectors.executeAsOwner('whatsapp', 'WHATSAPP_SEND_MESSAGE', {
+        text: waText,
+        to_number: userPhone,
+        phone_number_id: phoneNumberId,
+      })
+      if (waRes && waRes.successful) {
+        waStatus = 'sent'
+      } else {
+        waError = String((waRes && waRes.error) || 'Falha no envio.')
+      }
+    } catch (waErr) {
+      waError = String((waErr && waErr.message) || waErr || 'Erro de conector.')
+    }
+
+    try {
+      alert.set('wa_status', waStatus)
+      e.app.save(alert)
+    } catch (sErr) {
+      console.log(LOG + ' Erro ao atualizar wa_status:', sErr)
+      return e.json(200, {
+        ok: waStatus === 'sent',
+        status: waStatus,
+        error: waError || 'Falha ao gravar status.',
+      })
+    }
+    if (waStatus !== 'sent') {
+      console.log(LOG + ' Reenvio de WhatsApp falhou p/ ' + userId + ':', waError)
+    }
+    return e.json(200, { ok: true, status: 'sent', error: null })
+  },
+  $apis.requireAuth(),
+)
+
 // ---- Rota admin: lista dos alertas enviados --------------------------------
 routerAdd(
   'GET',

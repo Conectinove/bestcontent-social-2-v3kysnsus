@@ -4,6 +4,8 @@ import {
   ArrowLeft,
   Copy,
   Heart,
+  UserPlus,
+  UserCheck,
   Eye,
   MessageSquare,
   Send,
@@ -43,6 +45,9 @@ import {
   deleteReply,
   toggleTopicLike,
   getUserLikedTopicIds,
+  isFollowingUser,
+  followUser,
+  unfollowUser,
 } from '@/services/community'
 import { CommunityTopic, CommunityReply } from '@/types/community'
 import { useAuth } from '@/context/AuthContext'
@@ -89,6 +94,49 @@ export default function TopicDetail() {
   const [deletingReplyId, setDeletingReplyId] = useState<string | null>(null)
   const [replyPendingDelete, setReplyPendingDelete] = useState<CommunityReply | null>(null)
   const isAdminUser = Boolean(user && (user.role === 'admin' || (user as any).isAdmin === true))
+
+  // Seguir o autor do tópico (user_follows, migration 0192): notifica in-app + e-mail
+  const [followingAuthor, setFollowingAuthor] = useState(false)
+  const [followPending, setFollowPending] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    const authorId = (topic as any)?.user
+    if (!user?.id || !authorId || authorId === user.id) {
+      setFollowingAuthor(false)
+      return
+    }
+    isFollowingUser(authorId).then((v) => {
+      if (!cancelled) setFollowingAuthor(v)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [topic, user?.id])
+
+  const handleToggleFollow = async () => {
+    const authorId = (topic as any)?.user
+    if (!user?.id || !authorId || authorId === user.id || followPending) return
+    setFollowPending(true)
+    try {
+      if (followingAuthor) {
+        await unfollowUser(authorId)
+        setFollowingAuthor(false)
+        toast({ title: 'Você deixou de seguir ' + (topic.expand?.user?.name || 'o autor') })
+      } else {
+        await followUser(authorId)
+        setFollowingAuthor(true)
+        toast({ title: 'Agora você segue ' + (topic.expand?.user?.name || 'o autor') })
+      }
+    } catch {
+      toast({
+        title: 'Não foi possível atualizar o Follow',
+        description: 'Tente novamente em instantes.',
+        variant: 'destructive',
+      })
+    } finally {
+      setFollowPending(false)
+    }
+  }
 
   /** Salva no banco a imagem (rasterizada) editada no tópico. */
   const persistTopicImage = async (topicId: string, url: string) => {
@@ -563,6 +611,27 @@ export default function TopicDetail() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-bold text-sm text-foreground">{authorName}</span>
                   {authorRoleBadge && <CommunityRoleBadge roleBadge={authorRoleBadge} />}
+                  {user?.id && topic.user && user.id !== topic.user && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      data-testid="topic-follow-author"
+                      aria-pressed={followingAuthor}
+                      disabled={followPending}
+                      onClick={handleToggleFollow}
+                      className="ml-1 h-6 rounded-full px-2 text-[11px] gap-1"
+                    >
+                      {followingAuthor ? (
+                        <>
+                          <UserCheck className="h-3 w-3" /> Seguindo
+                        </>
+                      ) : (
+                        <>
+                          <UserPlus className="h-3 w-3" /> Seguir
+                        </>
+                      )}
+                    </Button>
+                  )}
                 </div>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
                   {formatRelative(topic.created)}

@@ -501,6 +501,58 @@ export async function getCommunityTopicsByAuthor(
   }
 }
 
+// ---------- Follows (user_follows, migration 0192) -------------------------
+
+/**
+ * Segue um usuário: grava em user_follows (o lado do SEGUIDOR é o logado).
+ * O hook community_follow_notify.js cria a notificação in-app + e-mail.
+ * Retorna false se já seguia (índice único follower+following).
+ */
+export async function followUser(followingUserId: string): Promise<boolean> {
+  const currentUserId = pb.authStore.record?.id
+  if (!currentUserId) throw new Error('Usuário não autenticado')
+  if (currentUserId === followingUserId) return false // auto-follow: ignora
+  try {
+    await pb.collection('user_follows').create({
+      follower: currentUserId,
+      following: followingUserId,
+    })
+    return true
+  } catch {
+    return false // já segue (conflito de índice único) ou falha de regra
+  }
+}
+
+/** Deixa de seguir um usuário: apaga o registro em user_follows. */
+export async function unfollowUser(followingUserId: string): Promise<void> {
+  const currentUserId = pb.authStore.record?.id
+  if (!currentUserId) throw new Error('Usuário não autenticado')
+  try {
+    const existing = await pb
+      .collection('user_follows')
+      .getFirstListItem(`follower = "${currentUserId}" && following = "${followingUserId}"`)
+    if (existing) {
+      await pb.collection('user_follows').delete(existing.id)
+    }
+  } catch {
+    // não seguia — nada a fazer
+  }
+}
+
+/** O usuário logado já segue `targetUserId`? */
+export async function isFollowingUser(targetUserId: string): Promise<boolean> {
+  const currentUserId = pb.authStore.record?.id
+  if (!currentUserId || currentUserId === targetUserId) return false
+  try {
+    await pb
+      .collection('user_follows')
+      .getFirstListItem(`follower = "${currentUserId}" && following = "${targetUserId}"`)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export async function searchCommunityTopics(query: string): Promise<CommunityTopic[]> {
   try {
     const res = await pb.send('/backend/v1/community/search', {

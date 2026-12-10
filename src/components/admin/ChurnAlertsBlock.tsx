@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
+import { Loader2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useToast } from '@/hooks/use-toast'
 import {
   listChurnAlerts,
+  resendChurnAlertWhatsApp,
   CHURN_REASON_LABELS,
   CHURN_WA_STATUS_META,
   CHURN_EMAIL_STATUS_META,
@@ -15,11 +19,15 @@ import {
  * Bloco "Alertas de churn" do painel admin (v0.0.420, rota fail-closed).
  * v0.0.426: cada alerta também exibe o status do envio de WhatsApp e de
  * e-mail (migration 0191: churn_alerts.wa_status / email_status).
+ * v0.0.427: alerta com WhatsApp falho ("failed") ganha botão "Reenviar
+ * WhatsApp" (rota admin fail-closed) com rollback otimista em falha.
  */
 export default function ChurnAlertsBlock() {
   const [alerts, setAlerts] = useState<ChurnAlert[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [resendingId, setResendingId] = useState<string | null>(null)
+  const { toast } = useToast()
 
   useEffect(() => {
     let cancelled = false
@@ -28,9 +36,6 @@ export default function ChurnAlertsBlock() {
       setError(null)
       const res = await listChurnAlerts()
       if (cancelled) return
-      if (!res.alerts.length && res.total === 0) {
-        // rota responde 200 com error em falha interna — tratar como vazio
-      }
       setAlerts(res.alerts)
       setLoading(false)
     }
@@ -39,6 +44,28 @@ export default function ChurnAlertsBlock() {
       cancelled = true
     }
   }, [])
+
+  const handleResend = async (alert: ChurnAlert) => {
+    if (resendingId) return
+    setResendingId(alert.id)
+    const previous = alerts
+    // Rollback otimista: assume sent; reverte para o estado anterior em falha.
+    setAlerts((prev) =>
+      prev.map((a) => (a.id === alert.id ? { ...a, waStatus: 'sent' as const } : a)),
+    )
+    const res = await resendChurnAlertWhatsApp(alert.id)
+    if (res.ok && res.status === 'sent') {
+      toast({ title: 'WhatsApp reenviado', description: 'Mensagem reenviada com sucesso.' })
+    } else {
+      setAlerts(previous) // rollback
+      toast({
+        title: 'Falha no reenvio',
+        description: res.error || 'Não foi possível reenviar o WhatsApp do alerta.',
+        variant: 'destructive',
+      })
+    }
+    setResendingId(null)
+  }
 
   if (loading) {
     return (
@@ -62,6 +89,7 @@ export default function ChurnAlertsBlock() {
           {alerts.map((a) => {
             const waMeta = CHURN_WA_STATUS_META[a.waStatus]
             const emailMeta = CHURN_EMAIL_STATUS_META[a.emailStatus]
+            const canResend = a.waStatus === 'failed'
             return (
               <li key={a.id} className="rounded-lg border bg-card p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
@@ -101,6 +129,19 @@ export default function ChurnAlertsBlock() {
                     <Badge variant="outline" className="text-xs text-muted-foreground">
                       E-mail sem registro
                     </Badge>
+                  )}
+                  {canResend && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="ml-auto h-7 gap-1 text-xs"
+                      disabled={resendingId === a.id}
+                      onClick={() => handleResend(a)}
+                      aria-label={'Reenviar WhatsApp do alerta de ' + (a.userName || 'assinante')}
+                    >
+                      {resendingId === a.id ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+                      Reenviar WhatsApp
+                    </Button>
                   )}
                 </div>
               </li>
