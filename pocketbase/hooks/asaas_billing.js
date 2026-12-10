@@ -1081,6 +1081,183 @@ routerAdd(
 )
 
 /**
+ * POST /backend/v1/asaas/admin-cancel-subscription — admin cancela a
+ * assinatura de QUALQUER usuário (body: { userId }). Mesmo padrão fail-closed
+ * do refund e do cancelamento próprio: exige login + checagem de admin NO
+ * SERVIDOR, chama a Asaas primeiro e SÓ marca o local se ela confirmar.
+ * Sem ASAAS_API_KEY: 400 claro e nada é alterado.
+ */
+
+routerAdd(
+  'POST',
+  '/backend/v1/asaas/admin-cancel-subscription',
+  (e) => {
+    const authRecord = e.auth
+    if (!authRecord) {
+      return e.json(401, { error: 'Não autorizado' })
+    }
+
+    const isAdmin =
+      authRecord.getString('role') === 'admin' ||
+      String(authRecord.getString('email') || '') === 'midiaviva@bestcontent.ai'
+    if (!isAdmin) {
+      return e.json(403, { error: 'Acesso restrito a administradores' })
+    }
+
+    try {
+      const body = e.requestInfo().body || {}
+      const targetUserId = String(body.userId || '').trim()
+      if (!targetUserId) {
+        return e.json(400, { error: 'userId é obrigatório.' })
+      }
+
+      const usersCol = e.app.findCollectionByNameOrId('_pb_users_auth_')
+      let user = null
+      try {
+        user = e.app.findRecordById(usersCol.id, targetUserId)
+      } catch (findErr) {
+        return e.json(404, { error: 'Usuário não encontrado.' })
+      }
+
+      const plan = user.getString('plan') || 'free'
+      if (plan === 'free') {
+        return e.json(400, {
+          error: 'Este usuário não possui assinatura paga para cancelar.',
+        })
+      }
+      if (user.getBool('subscription_cancelled')) {
+        return e.json(400, { error: 'A assinatura deste usuário já está cancelada.' })
+      }
+
+      const customerId = String(user.getString('asaas_customer_id') || '')
+      if (!customerId) {
+        return e.json(400, {
+          error: 'Nenhuma assinatura Asaas vinculada a este usuário. Nada foi cancelado.',
+        })
+      }
+
+      const apiKey = ($os.getenv('ASAAS_API_KEY') || '').trim()
+      if (!apiKey) {
+        return e.json(400, {
+          error:
+            'Cancelamento indisponível: a chave ASAAS_API_KEY não está configurada nos segredos do Skip Cloud.',
+        })
+      }
+
+      const asaasEnv = ($os.getenv('ASAAS_ENV') || '').trim().toLowerCase()
+      const isLive =
+        asaasEnv === 'production' ||
+        asaasEnv === 'prd' ||
+        asaasEnv === 'live' ||
+        apiKey.startsWith('$aact_prod_')
+      const asaasBaseUrl = isLive ? 'https://api.asaas.com/v3' : 'https://sandbox.asaas.com/api/v3'
+
+      // 1) Busca a assinatura ATIVA na Asaas pelo customer do usuário alvo
+      let listRes = null
+      try {
+        listRes = $http.send({
+          url:
+            asaasBaseUrl +
+            '/subscriptions?customer=' +
+            encodeURIComponent(customerId) +
+            '&limit=10',
+          method: 'GET',
+          headers: { access_token: apiKey },
+          timeout: 20,
+        })
+      } catch (listErr) {
+        console.log('[Asaas AdminCancel] Falha na chamada GET subscriptions:', listErr)
+        return e.json(502, {
+          error: 'Falha na comunicação com o gateway Asaas. Status mantido.',
+        })
+      }
+      if (listRes.statusCode < 200 || listRes.statusCode >= 300) {
+        console.log('[Asaas AdminCancel] Asaas não listou assinaturas:', listRes.raw)
+        return e.json(502, {
+          error: 'A Asaas não retornou as assinaturas. Nada foi cancelado.',
+        })
+      }
+
+      let activeSub = null
+      try {
+        const parsed = JSON.parse(listRes.raw)
+        const items = (parsed && parsed.data) || []
+        for (let i = 0; i < items.length; i++) {
+          const s = items[i]
+          const st = String(s.status || '').toUpperCase()
+          const wanted = st === 'ACTIVE' || st === 'PENDING'
+          if (wanted && (!activeSub || st === 'ACTIVE')) {
+            activeSub = s
+            if (st === 'ACTIVE') break
+          }
+        }
+      } catch (parseErr) {
+        console.log('[Asaas AdminCancel] Resposta inválida da Asaas:', parseErr)
+        return e.json(502, {
+          error: 'Resposta inválida do gateway Asaas. Nada foi cancelado.',
+        })
+      }
+
+      if (!activeSub || !activeSub.id) {
+        return e.json(400, {
+          error: 'Nenhuma assinatura ativa encontrada na Asaas para este usuário.',
+        })
+      }
+
+      // 2) Pede o cancelamento à Asaas
+      let cancelRes = null
+      try {
+        cancelRes = $http.send({
+          url: asaasBaseUrl + '/subscriptions/' + activeSub.id,
+          method: 'POST',
+          headers: {
+            access_token: apiKey,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({}),
+          timeout: 20,
+        })
+      } catch (cancelErr) {
+        console.log('[Asaas AdminCancel] Falha na chamada POST subscription:', cancelErr)
+        return e.json(502, {
+          error: 'Falha na comunicação com o gateway Asaas. Status mantido.',
+        })
+      }
+      if (cancelRes.statusCode < 200 || cancelRes.statusCode >= 300) {
+        console.log('[Asaas AdminCancel] Asaas recusou o cancelamento:', cancelRes.raw)
+        return e.json(502, {
+          error: 'A Asaas recusou o cancelamento. Assinatura mantida como está.',
+        })
+      }
+
+      // 3) A Asaas confirmou: marca o cancelamento localmente
+      user.set('subscription_cancelled', true)
+      e.app.save(user)
+
+      console.log(
+        '[Asaas AdminCancel] Assinatura cancelada pelo admin',
+        authRecord.id,
+        'para o usuário',
+        user.id,
+      )
+      return e.json(200, {
+        ok: true,
+        userId: user.id,
+        subscription: {
+          plan: plan,
+          cancelled: true,
+          isActive: false,
+        },
+      })
+    } catch (err) {
+      console.log('[Asaas AdminCancel] Erro:', err)
+      return e.json(500, { error: 'Falha ao processar cancelamento' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+/**
  * POST /backend/v1/asaas/update-subscription-plan — mudança de plano
  * (upgrade Pro→Max ou downgrade Max→Pro, mensal↔anual). Requer auth; atualiza
  * PRIMEIRO a assinatura ATIVA na Asaas e só depois reflete o plano localmente
@@ -1699,7 +1876,58 @@ routerAdd(
       const avgTicket = curCount > 0 ? Math.round((curRevenue / curCount) * 100) / 100 : 0
       const prevAvgTicket = prevCount > 0 ? Math.round((prevRevenue / prevCount) * 100) / 100 : 0
 
+      // MRR e churn (assinaturas): users com plan != free. MRR = soma do valor
+      // mensal equivalente (anual/12). Churn = canceladas / (ativas+canceladas).
+      let mrrTotal = 0
+      let activeSubs = 0
+      let cancelledSubs = 0
+      const mrrByPlan = Object.create(null)
+      try {
+        const subscribers = e.app.findRecordsByFilter(
+          'users',
+          'plan != "" && plan != "free"',
+          '',
+          1000,
+          0,
+        )
+        // Preços canônicos do checkout — INLINE (JSVM não vê símbolos de topo)
+        const subPrices = new Map()
+        subPrices.set('pro', { monthly: 69.9, yearly: 578.76 })
+        subPrices.set('max', { monthly: 129.9, yearly: 1075.56 })
+        for (let s = 0; s < subscribers.length; s++) {
+          const u = subscribers[s]
+          const p = String(u.getString('plan') || '').toLowerCase()
+          // plan_cycle no DB é 'monthly' | 'annual' (enum real da coleção users)
+          const cyc =
+            String(u.getString('plan_cycle') || 'monthly') === 'annual' ? 'yearly' : 'monthly'
+          const priceRow = subPrices.get(p) || { monthly: 0, yearly: 0 }
+          const monthlyEquiv = cyc === 'yearly' ? priceRow.yearly / 12 : priceRow.monthly
+          const isCancelled = u.getBool('subscription_cancelled')
+          if (isCancelled) {
+            cancelledSubs++
+          } else {
+            activeSubs++
+            mrrTotal += monthlyEquiv
+            mrrByPlan[p] = (mrrByPlan[p] || 0) + Math.round(monthlyEquiv * 100) / 100
+          }
+        }
+      } catch (subErr) {
+        console.log('[Asaas AdminAnalytics] Erro ao calcular MRR/churn:', subErr)
+      }
+      const churnBase = activeSubs + cancelledSubs
+      const churnRate = churnBase > 0 ? Math.round((cancelledSubs / churnBase) * 1000) / 10 : 0
+
       return e.json(200, {
+        mrr: {
+          total: Math.round(mrrTotal * 100) / 100,
+          activeSubscriptions: activeSubs,
+          byPlan: mrrByPlan,
+        },
+        churn: {
+          activeSubscriptions: activeSubs,
+          cancelledSubscriptions: cancelledSubs,
+          churnRate: churnRate,
+        },
         months: months,
         monthlyRevenue: monthKeys.map((k) => ({
           month: k,

@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeftRight, CalendarClock, CreditCard, Loader2, Sparkles, XCircle } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  CalendarClock,
+  CreditCard,
+  FileText,
+  Loader2,
+  Sparkles,
+  XCircle,
+} from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -215,6 +223,11 @@ export default function SubscriptionStatusCard() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm" variant="outline" className="rounded-xl text-xs gap-1.5">
+            <Link to="/app/assinatura-detalhes">
+              <FileText className="w-3.5 h-3.5" /> Detalhes
+            </Link>
+          </Button>
           <Button asChild size="sm" variant="outline" className="rounded-xl text-xs gap-1.5">
             <Link to="/app/pagamentos">
               <CreditCard className="w-3.5 h-3.5" /> Pagamentos
