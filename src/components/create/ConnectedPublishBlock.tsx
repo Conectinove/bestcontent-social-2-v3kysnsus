@@ -147,7 +147,7 @@ export function ConnectedPublishBlock({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <div className="flex flex-col gap-1.5">
-          <ConnectorButton toolkit="instagram" label="Conectar Instagram" size="sm" />
+          <ConnectorButton toolkit="instagram" name="Instagram" className="text-xs" />
           <Button
             type="button"
             size="sm"
@@ -166,7 +166,7 @@ export function ConnectedPublishBlock({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <ConnectorButton toolkit="facebook" label="Conectar Facebook" size="sm" />
+          <ConnectorButton toolkit="facebook" name="Facebook" className="text-xs" />
           <Button
             type="button"
             size="sm"
