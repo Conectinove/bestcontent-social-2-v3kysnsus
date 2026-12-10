@@ -136,7 +136,7 @@ routerAdd(
       rec.set('published_at', scheduledIso)
     } else {
       rec.set('status', 'scheduled')
-      et('published_at', '')
+      rec.set('published_at', '')
     }
     $app.save(rec)
     return e.json(200, {

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   FlaskConical,
@@ -25,6 +25,9 @@ import {
   Globe,
   Mail,
   FileText,
+  CalendarClock,
+  CalendarDays,
+  CalendarPlus,
   type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -48,11 +51,15 @@ import { LabsPostTab } from '@/components/labs/LabsPostTab'
 import { CatalogCursosPanel } from '@/components/ctlabs/CatalogCursosPanel'
 import { SharedTemplatesDrawer } from '@/components/portal-templates/SharedTemplatesDrawer'
 import { useAuth } from '@/context/AuthContext'
+import { LabsScheduleDialog } from '@/components/labs/LabsScheduleDialog'
+import { LabsCalendarTab } from '@/components/labs/LabsCalendarTab'
+import { listLabsSchedule, type LabsScheduleItem } from '@/services/labs-schedule'
 
-type LabsTab = 'geral' | 'blog' | 'web' | 'email' | 'post' | 'cursos'
+type LabsTab = 'geral' | 'calendario' | 'blog' | 'web' | 'email' | 'post' | 'cursos'
 
 const LABS_TABS: { id: LabsTab; label: string; icon: LucideIcon }[] = [
   { id: 'geral', label: 'Visão geral', icon: FlaskConical },
+  { id: 'calendario', label: 'Calendário', icon: CalendarDays },
   { id: 'blog', label: 'Blog', icon: BookOpen },
   { id: 'web', label: 'Web', icon: Globe },
   { id: 'email', label: 'Email', icon: Mail },
@@ -180,6 +187,48 @@ export function LabsPage() {
   } = useLabsEditorial()
   const [editingSection, setEditingSection] = useState<string | null>(null)
   const [editorialDialogOpen, setEditorialDialogOpen] = useState(false)
+
+  // Agendamento de publicações (só admin): modal por item + badge "Agendado"
+  // na lista de Artigos & Ensaios. Backend: /backend/v1/labs/schedule*.
+  const [scheduleOpen, setScheduleOpen] = useState(false)
+  const [scheduleItem, setScheduleItem] = useState<{
+    section: string
+    itemId: string
+    title: string
+    url?: string
+  } | null>(null)
+  const [scheduleReloadKey, setScheduleReloadKey] = useState(0)
+  const [scheduledByItemKey, setScheduledByItemKey] = useState<Record<string, string>>({})
+
+  const loadScheduleBadges = useCallback(async () => {
+    try {
+      const all: LabsScheduleItem[] = await listLabsSchedule()
+      const map: Record<string, string> = {}
+      for (let i = 0; i < all.length; i++) {
+        const s = all[i]
+        if (s.status !== 'scheduled') continue
+        const k = `${s.section}::${s.itemId}`
+        if (!map[k] || s.scheduledAt < map[k]) map[k] = s.scheduledAt
+      }
+      setScheduledByItemKey(map)
+    } catch {
+      // Badge é decorativo: falha de leitura não bloqueia a página.
+    }
+  }, [])
+
+  useEffect(() => {
+    if (isAdmin) void loadScheduleBadges()
+  }, [isAdmin, loadScheduleBadges])
+
+  const openScheduleDialog = (art: ArticleEntry) => {
+    setScheduleItem({
+      section: 'artigos',
+      itemId: art.id,
+      title: art.title,
+      url: art.targetRoute,
+    })
+    setScheduleOpen(true)
+  }
 
   const editingHero = getSection('hero')
   const editingLab = getSection('laboratorio')
@@ -573,8 +622,22 @@ export function LabsPage() {
       {tab === 'post' && <LabsPostTab />}
       {tab === 'cursos' && isAdmin && <CatalogCursosPanel />}
 
+      {/* Calendário de publicações (agendamentos dos Labs, só admin) */}
+      {tab === 'calendario' && isAdmin && <LabsCalendarTab />}
+
       {/* Métricas dos Labs — painel de admin master, exclusivo da visão geral */}
       {tab === 'geral' && isAdmin && !editorialLoading && !editorialError && <LabsMetricsPanel />}
+
+      {/* Modal de agendamento de publicação editorial (só admin) */}
+      {isAdmin && (
+        <LabsScheduleDialog
+          open={scheduleOpen}
+          onOpenChange={setScheduleOpen}
+          item={scheduleItem}
+          reloadKey={scheduleReloadKey}
+          onChanged={loadScheduleBadges}
+        />
+      )}
 
       {/* =========================================================================
           2. VISÃO GERAL — NÚCLEO FUNCIONAL: O LABORATÓRIO DE EDIÇÃO AVANÇADA
@@ -1123,7 +1186,32 @@ export function LabsPage() {
                     </p>
                   </div>
 
-                  <div className="shrink-0 self-end sm:self-center">
+                  <div className="shrink-0 self-end sm:self-center flex items-center gap-1.5 flex-wrap justify-end">
+                    {isAdmin && scheduledByItemKey[`artigos::${art.id}`] && (
+                      <Badge
+                        variant="outline"
+                        className="text-[9px] font-bold gap-1 border-amber-500/40 text-amber-600 dark:text-amber-400"
+                        title={`Publicação agendada para ${new Date(
+                          scheduledByItemKey[`artigos::${art.id}`],
+                        ).toLocaleString('pt-BR')}`}
+                      >
+                        <CalendarClock className="w-3 h-3" />
+                        Agendado
+                      </Badge>
+                    )}
+                    {isAdmin && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openScheduleDialog(art)}
+                        aria-label={`Agendar publicação de ${art.title}`}
+                        className="rounded-xl text-xs font-bold text-muted-foreground hover:text-primary hover:bg-primary/10 gap-1"
+                      >
+                        <CalendarPlus className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Agendar</span>
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       variant="ghost"

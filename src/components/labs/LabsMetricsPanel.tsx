@@ -9,11 +9,14 @@ import {
   AlertCircle,
   Activity,
   RotateCcw,
+  FileDown,
+  FileText as FileTextIcon,
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
+import { useToast } from '@/hooks/use-toast'
 import { pb } from '@/lib/pocketbase/client'
 import { getBrands } from '@/services/brands'
 import { listLabsBlogPosts, type LabsBlogPost } from '@/services/labs-blog'
@@ -52,6 +55,7 @@ const formatDate = (value?: string): string => {
 
 export function LabsMetricsPanel() {
   const { user } = useAuth()
+  const { toast } = useToast()
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -198,6 +202,93 @@ export function LabsMetricsPanel() {
       .slice(0, 6)
   }, [blog, emails, posts])
 
+  // =================== Exportação CSV (padrão do Studio: ; pt-BR, BOM) ====
+  const buildCsv = useCallback((): string => {
+    const esc = (v: string | number): string => {
+      const s = String(v ?? '')
+      return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+    }
+    const lines: string[] = []
+    lines.push('Métricas dos Labs (MidiaViva)')
+    lines.push(`Gerado em;${new Date().toLocaleString('pt-BR')}`)
+    lines.push('')
+    lines.push('Seção;Total;Publicado(s);Rascunho(s);Observação')
+    for (const s of sections) {
+      lines.push([esc(s.label), s.total, s.published ?? '—', s.drafts, esc(s.note)].join(';'))
+    }
+    lines.push('')
+    lines.push('Atividade recente')
+    lines.push('Seção;Título;Data')
+    for (const e of recentEvents) {
+      lines.push([esc(e.section), esc(e.title), esc(e.date)].join(';'))
+    }
+    return `\uFEFF${lines.join('\n')}`
+  }, [sections, recentEvents])
+
+  const exportCsv = useCallback(() => {
+    const blob = new Blob([buildCsv()], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `labs-metricas-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+    toast({ title: 'CSV exportado', description: 'Arquivo pronto para o Excel (separador ;).' })
+  }, [buildCsv, toast])
+
+  // =================== Exportação PDF via janela de impressão ============
+  const exportPdf = useCallback(() => {
+    const win = window.open('', '_blank', 'width=800,height=600')
+    if (!win) {
+      toast({
+        title: 'Não foi possível abrir a janela de impressão',
+        description: 'Libere pop-ups para gerar o PDF.',
+        variant: 'destructive',
+      })
+      return
+    }
+    const escHtml = (v: string): string =>
+      v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    const rows = sections
+      .map(
+        (s) =>
+          `<tr><td>${escHtml(s.label)}</td><td>${s.total}</td><td>${
+            s.published ?? '—'
+          }</td><td>${s.drafts}</td><td>${escHtml(s.note)}</td></tr>`,
+      )
+      .join('')
+    const activityRows = recentEvents
+      .map(
+        (e) =>
+          `<tr><td>${escHtml(e.section)}</td><td>${escHtml(e.title)}</td><td>${escHtml(
+            new Date(e.date).toLocaleString('pt-BR'),
+          )}</td></tr>`,
+      )
+      .join('')
+    win.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<title>Métricas dos Labs — MidiaViva</title><style>
+body{font-family:Georgia,serif;padding:32px;color:#111}
+h1{font-size:20px;margin:0 0 2px}h2{font-size:14px;margin:20px 0 6px}
+p.meta{font-size:11px;color:#555;margin:0 0 14px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{border:1px solid #ccc;padding:5px 8px;text-align:left}
+th{background:#f2f2f2;text-transform:uppercase;font-size:10px;letter-spacing:.05em}
+td:first-child{font-weight:bold}
+@media print{body{padding:0}}
+</style></head><body>
+<h1>Métricas dos Labs — MidiaViva</h1>
+<p class="meta">Gerado em ${new Date().toLocaleString('pt-BR')} · Admin master</p>
+<h2>Publicações por seção</h2>
+<table><thead><tr><th>Seção</th><th>Total</th><th>Publicado(s)</th><th>Rascunho(s)</th><th>Observação</th></tr></thead>
+<tbody>${rows}</tbody></table>
+<h2>Atividade recente</h2>
+<table><thead><tr><th>Seção</th><th>Título</th><th>Data</th></tr></thead>
+<tbody>${activityRows}</tbody></table>
+<script>window.onload=function(){setTimeout(function(){window.print()},150)}</script>
+</body></html>`)
+    win.document.close()
+  }, [sections, recentEvents, toast])
+
   return (
     <section aria-label="Métricas dos Labs" className="space-y-4 pt-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -220,17 +311,43 @@ export function LabsMetricsPanel() {
             </p>
           </div>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void load()}
-          className="rounded-xl text-xs font-bold gap-1.5"
-          aria-label="Recarregar métricas dos Labs"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          Atualizar
-        </Button>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={exportCsv}
+            disabled={loading || !!error}
+            aria-label="Exportar métricas dos Labs em CSV"
+            className="rounded-xl text-xs font-bold gap-1.5"
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            CSV
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={exportPdf}
+            disabled={loading || !!error}
+            aria-label="Exportar métricas dos Labs em PDF"
+            className="rounded-xl text-xs font-bold gap-1.5"
+          >
+            <FileTextIcon className="w-3.5 h-3.5" />
+            PDF
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void load()}
+            className="rounded-xl text-xs font-bold gap-1.5"
+            aria-label="Recarregar métricas dos Labs"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Atualizar
+          </Button>
+        </div>
       </div>
 
       {loading && (
