@@ -314,7 +314,6 @@ function BrandKitPage() {
         setEditedUrls((prev) => ({ ...prev, [asset.id]: savedUrl }))
       }
       toast({ title: 'Edição salva no acervo da marca.' })
-      甚
     } catch (err: unknown) {
       toast({
         title: 'Falha ao salvar a edição',
@@ -825,3 +824,4 @@ function BrandKitPage() {
 }
 
 export default BrandKitPage
+export { BrandKitPage }
