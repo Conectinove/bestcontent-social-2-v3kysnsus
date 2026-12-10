@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CreateCampaignModal } from '@/components/campaigns/CreateCampaignModal'
 import { CreateAgentDock } from '@/components/create/CreateAgentDock'
+import { AiImagePanel } from '@/components/create/AiImagePanel'
 import {
   ImagesCardIllustration,
   VideoCardIllustration,
@@ -135,6 +136,7 @@ export default function CreateHub() {
   const navigate = useNavigate()
   const [campaignModalOpen, setCampaignModalOpen] = useState(false)
   const [agentDockOpen, setAgentDockOpen] = useState(false)
+  const [aiPanelOpen, setAiPanelOpen] = useState(false)
 
   return (
     <div className="min-h-full flex flex-col max-w-6xl mx-auto px-4 py-4 md:py-8 animate-fade-in">
@@ -311,6 +313,43 @@ export default function CreateHub() {
           <CreateAgentDock onClose={() => setAgentDockOpen(false)} />
         </div>
       )}
+
+      {/* Gerar imagem com IA (owner mode OpenAI) — painel em aba recolhível */}
+      <div className="mt-6 mb-6">
+        <details
+          className="rounded-3xl border border-border/70 bg-muted/30 p-5 sm:p-6"
+          open={aiPanelOpen}
+        >
+          <summary
+            className="flex items-center gap-3 cursor-pointer list-none select-none"
+            onClick={(e) => {
+              e.preventDefault()
+              setAiPanelOpen((v) => !v)
+            }}
+            aria-expanded={aiPanelOpen}
+          >
+            <span className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Sparkles className="w-5 h-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm sm:text-base font-bold text-foreground">
+                Gerar imagem com IA
+              </span>
+              <span className="block text-xs text-muted-foreground mt-0.5">
+                Descreva a imagem, escolha um estilo e use direto no post ou baixe.
+              </span>
+            </span>
+            <Button variant="outline" size="sm" className="rounded-xl shrink-0" tabIndex={-1}>
+              {aiPanelOpen ? 'Fechar' : 'Abrir'}
+            </Button>
+          </summary>
+          {aiPanelOpen && (
+            <div className="mt-5 max-w-2xl">
+              <AiImagePanel />
+            </div>
+          )}
+        </details>
+      </div>
 
       {/* Modal Criar Campanha */}
       <CreateCampaignModal open={campaignModalOpen} onOpenChange={setCampaignModalOpen} />

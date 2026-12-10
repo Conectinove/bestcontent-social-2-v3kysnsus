@@ -76,6 +76,7 @@ import CourseSalesPage from './pages/CourseSalesPage'
 import StudentProfilePage from './pages/StudentProfilePage'
 import MyCoursesPage from './pages/MyCoursesPage'
 import NotificationsPage from './pages/NotificationsPage'
+import ContentMetricsPage from './pages/ContentMetricsPage'
 
 // QueryClient único na raiz: painéis que usam react-query (ex. painel de
 // membros/permissões da organização) são montados em rotas distintas
@@ -145,6 +146,8 @@ const App = () => (
                   <Route path="/app/community" element={<CommunityDashboard />} />
                   <Route path="/app/community/topic/:id" element={<TopicDetail />} />
                   <Route path="/app/dashboard" element={<Dashboard />} />
+                  {/* Métricas de conteúdo (v0.0.449): visão do usuário logado */}
+                  <Route path="/app/metricas-conteudo" element={<ContentMetricsPage />} />
                   <Route path="/app/social-hub" element={<SocialHubPage />} />
                   <Route path="/app/hub-social" element={<SocialHubPage />} />
                   <Route path="/app/campaigns" element={<CampaignPerformancePage />} />
