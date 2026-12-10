@@ -14,10 +14,19 @@ interface StudioMessage {
   content: string
 }
 
+export interface StudioInjectedPrompt {
+  text: string
+  id: number
+}
+
 interface StudioAgentPanelProps {
   className?: string
   contextHint?: string
   onClose?: () => void
+  /** Texto injetado de fora (ex.: chips de sugestão) — preenche o composer. */
+  injectedPrompt?: StudioInjectedPrompt | null
+  /** Chamado após o texto injetado ser colocado no composer. */
+  onInjectConsumed?: () => void
 }
 
 let messageSeq = 0
@@ -26,7 +35,13 @@ const nextMessageId = () => {
   return `studio-msg-${messageSeq}`
 }
 
-export function StudioAgentPanel({ className, contextHint, onClose }: StudioAgentPanelProps) {
+export function StudioAgentPanel({
+  className,
+  contextHint,
+  onClose,
+  injectedPrompt,
+  onInjectConsumed,
+}: StudioAgentPanelProps) {
   const [messages, setMessages] = useState<StudioMessage[]>([])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
@@ -36,6 +51,15 @@ export function StudioAgentPanel({ className, contextHint, onClose }: StudioAgen
   useEffect(() => {
     scrollAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages])
+
+  // Injeção de texto de fora (ex.: chips de sugestão em /app/studio)
+  useEffect(() => {
+    if (injectedPrompt?.text) {
+      setInput(injectedPrompt.text)
+      onInjectConsumed?.()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [injectedPrompt?.id])
 
   const send = useCallback(
     async (text: string) => {
