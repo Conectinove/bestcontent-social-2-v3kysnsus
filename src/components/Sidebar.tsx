@@ -991,6 +991,22 @@ export function Sidebar({
             {!collapsed && <span>Meus pagamentos</span>}
           </Link>
 
+          {/* Faturas do usuário logado */}
+          <Link
+            to="/app/faturas"
+            onClick={onMobileClose}
+            className={cn(
+              'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
+              location.pathname === '/app/faturas'
+                ? 'bg-muted text-foreground font-bold shadow-xs'
+                : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+            )}
+            title={collapsed ? 'Minhas faturas' : undefined}
+          >
+            <FileText className="w-4 h-4 shrink-0" />
+            {!collapsed && <span>Minhas faturas</span>}
+          </Link>
+
           {/* Pagamentos (admin) — só para administradores */}
           {isAdmin && (
             <Link

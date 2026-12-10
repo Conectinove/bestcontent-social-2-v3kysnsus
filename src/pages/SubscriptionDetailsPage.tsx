@@ -38,7 +38,7 @@ import {
   type PlanCycle,
 } from '@/services/payments-plan'
 import { useToast } from '@/hooks/use-toast'
-import { ArrowLeft, CreditCard, Download, RefreshCw } from 'lucide-react'
+import { ArrowLeft, CreditCard, Download, FileText, RefreshCw } from 'lucide-react'
 
 const fmtDate = (iso: string): string => {
   if (!iso) return '—'
@@ -173,9 +173,16 @@ export default function SubscriptionDetailsPage() {
               Tudo sobre o seu plano MidiaViva.ai — cobranças, ciclo e ações.
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-            <RefreshCw className="mr-2 h-4 w-4" /> Atualizar
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link to="/app/faturas">
+                <FileText className="mr-2 h-4 w-4" /> Minhas faturas
+              </Link>
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
+              <RefreshCw className="mr-2 h-4 w-4" /> Atualizar
+            </Button>
+          </div>
         </div>
 
         {/* Resumo do plano */}

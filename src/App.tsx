@@ -62,6 +62,7 @@ import OrgInviteAcceptPage from './pages/OrgInviteAcceptPage'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage'
 import PaymentHistoryPage from './pages/PaymentHistoryPage'
 import SubscriptionDetailsPage from './pages/SubscriptionDetailsPage'
+import InvoicesPage from './pages/InvoicesPage'
 import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage'
 import AdminRoute from './components/navigation/AdminRoute'
 import MasterModulePage from './components/master/MasterModulePage'
@@ -194,6 +195,8 @@ const App = () => (
                   <Route path="/app/pagamentos" element={<PaymentHistoryPage />} />
                   {/* Detalhes da assinatura do usuário logado */}
                   <Route path="/app/assinatura-detalhes" element={<SubscriptionDetailsPage />} />
+                  {/* Faturas do usuário logado (abre fatura PDF/link por cobrança) */}
+                  <Route path="/app/faturas" element={<InvoicesPage />} />
                   {/* Dashboard admin de pagamentos (visão consolidada) */}
                   <Route
                     path="/app/admin/pagamentos"

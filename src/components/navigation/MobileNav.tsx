@@ -27,6 +27,7 @@ import {
   Award,
   GraduationCap,
   Receipt,
+  FileText,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -167,6 +168,7 @@ export function MobileNav({ onOpenMobileMenu }: MobileNavProps) {
         { label: 'Configurações', path: '/app/settings', icon: Globe },
         { label: 'Assinatura & Créditos', path: '/app/subscription', icon: CreditCard },
         { label: 'Meus Pagamentos', path: '/app/pagamentos', icon: Receipt },
+        { label: 'Minhas Faturas', path: '/app/faturas', icon: FileText },
       ],
     },
   ]

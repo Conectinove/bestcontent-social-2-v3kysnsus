@@ -6,6 +6,7 @@ import {
   CreditCard,
   FileText,
   Loader2,
+  Receipt,
   Sparkles,
   XCircle,
 } from 'lucide-react'
@@ -34,6 +35,7 @@ import {
   CYCLE_LABELS,
   PLAN_LABELS as PLAN_SERVICE_LABELS,
   PLAN_PRICES,
+  PLAN_RANK,
   formatBRL,
   updateSubscriptionPlan,
   type PlanCycle,
@@ -71,6 +73,8 @@ export default function SubscriptionStatusCard() {
   const [selectedPlan, setSelectedPlan] = useState<PlanKey>('max')
   const [selectedCycle, setSelectedCycle] = useState<PlanCycle>('monthly')
   const [changingPlan, setChangingPlan] = useState(false)
+  // Downgrade: confirmação específica antes de aplicar (perda de recursos do plano atual)
+  const [downgradeOpen, setDowngradeOpen] = useState(false)
   const { toast } = useToast()
 
   useEffect(() => {
@@ -90,6 +94,9 @@ export default function SubscriptionStatusCard() {
     }
   }, [])
 
+  const isDowngrade = (target: PlanKey, current: PlanKey | null): boolean =>
+    Boolean(current) && PLAN_RANK[target] < PLAN_RANK[current as PlanKey]
+
   // Mudança de plano via Asaas; só atualiza o card se a API confirmar.
   const handlePlanChange = async () => {
     setChangingPlan(true)
@@ -97,6 +104,7 @@ export default function SubscriptionStatusCard() {
       const updated = await updateSubscriptionPlan(selectedPlan, selectedCycle)
       setSub(updated)
       setPlanChangeOpen(false)
+      setDowngradeOpen(false)
       toast({
         title: 'Plano atualizado!',
         description:
@@ -233,6 +241,11 @@ export default function SubscriptionStatusCard() {
               <CreditCard className="w-3.5 h-3.5" /> Pagamentos
             </Link>
           </Button>
+          <Button asChild size="sm" variant="outline" className="rounded-xl text-xs gap-1.5">
+            <Link to="/app/faturas">
+              <Receipt className="w-3.5 h-3.5" /> Faturas
+            </Link>
+          </Button>
           {!sub.isActive && (
             <Button asChild size="sm" className="rounded-xl text-xs gap-1.5">
               <Link to="/app/assinatura">
@@ -348,15 +361,70 @@ export default function SubscriptionStatusCard() {
                 disabled={changingPlan}
                 onClick={(e) => {
                   e.preventDefault()
-                  handlePlanChange()
+                  if (isDowngrade(selectedPlan, currentPlanKey)) {
+                    // Downgrade: confirmação específica antes de aplicar
+                    setPlanChangeOpen(false)
+                    setDowngradeOpen(true)
+                  } else {
+                    handlePlanChange()
+                  }
                 }}
               >
                 {changingPlan ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" /> Atualizando…
                   </>
+                ) : isDowngrade(selectedPlan, currentPlanKey) ? (
+                  'Continuar downgrade'
                 ) : (
                   'Confirmar mudança'
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Confirmação específica de downgrade (plano menor escolhido) */}
+        <AlertDialog open={downgradeOpen} onOpenChange={setDowngradeOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirmar downgrade de plano?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Você está mudando de {PLAN_SERVICE_LABELS[currentPlanKey || 'pro']} (
+                {CYCLE_LABELS[currentCycle]}) para{' '}
+                <strong className="text-foreground">
+                  {PLAN_SERVICE_LABELS[selectedPlan]} ({CYCLE_LABELS[selectedCycle]})
+                </strong>
+                . Você perderá acesso aos recursos do plano{' '}
+                {PLAN_SERVICE_LABELS[currentPlanKey || 'pro']} a partir do próximo ciclo — os
+                créditos disponíveis e o histórico de pagamentos são mantidos. Essa mudança não pode
+                ser desfeita aqui; para voltar, faça um upgrade novamente.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel
+                disabled={changingPlan}
+                onClick={() => {
+                  setDowngradeOpen(false)
+                  setPlanChangeOpen(true)
+                }}
+              >
+                Manter plano atual
+              </AlertDialogCancel>
+              <AlertDialogAction
+                disabled={changingPlan}
+                onClick={(e) => {
+                  e.preventDefault()
+                  handlePlanChange()
+                }}
+                className="bg-amber-600 text-white hover:bg-amber-700 focus-visible:ring-amber-600"
+              >
+                {changingPlan ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Aplicando…
+                  </>
+                ) : (
+                  'Confirmar downgrade'
                 )}
               </AlertDialogAction>
             </AlertDialogFooter>

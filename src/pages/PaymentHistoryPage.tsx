@@ -120,6 +120,11 @@ export default function PaymentHistoryPage() {
           </div>
         </div>
         <div className="flex items-center gap-2 self-start">
+          <Button asChild variant="outline" className="rounded-xl text-xs gap-1.5">
+            <Link to="/app/faturas">
+              <FileText className="w-3.5 h-3.5" /> Faturas
+            </Link>
+          </Button>
           {isAdmin && (
             <Button asChild variant="outline" className="rounded-xl text-xs gap-1.5">
               <Link to="/app/admin/pagamentos">

@@ -20,6 +20,9 @@ export type PlanCycle = 'monthly' | 'yearly'
 export const PLAN_LABELS: Record<PlanKey, string> = { pro: 'Pro', max: 'Max' }
 export const CYCLE_LABELS: Record<PlanCycle, string> = { monthly: 'Mensal', yearly: 'Anual' }
 
+/** Hierarquia dos planos pagos — usada para detectar downgrade no front. */
+export const PLAN_RANK: Record<PlanKey, number> = { pro: 1, max: 2 }
+
 export function formatBRL(value: number): string {
   return 'R$ ' + value.toFixed(2).replace('.', ',')
 }
