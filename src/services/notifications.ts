@@ -15,6 +15,7 @@ export interface AppNotification {
   user?: string
   type?: AppNotificationType | string
   post?: string
+  title?: string
   message?: string
   actor_name?: string
   is_read?: boolean
@@ -113,25 +114,29 @@ export async function getUnreadNotificationsCount(userId?: string): Promise<numb
   }
 }
 
-export async function markNotificationRead(id: string): Promise<void> {
-  if (!id) return
+export async function markNotificationRead(id: string): Promise<boolean> {
+  if (!id) return false
   try {
     await pb.collection(COLLECTION).update(id, { is_read: true })
+    return true
   } catch (err) {
     console.warn('Falha ao marcar notificação como lida:', err)
+    return false
   }
 }
 
-export async function markAllNotificationsRead(userId?: string): Promise<void> {
-  if (!userId) return
+export async function markAllNotificationsRead(userId?: string): Promise<boolean> {
+  if (!userId) return false
   try {
     const unread = await getMyNotifications(userId, 60)
     const pendentes = (unread || []).filter((n) => !n.is_read)
     await Promise.all(
       pendentes.map((n) => pb.collection(COLLECTION).update(n.id, { is_read: true })),
     )
+    return true
   } catch (err) {
     console.warn('Falha ao marcar todas as notificações como lidas:', err)
+    return false
   }
 }
 
