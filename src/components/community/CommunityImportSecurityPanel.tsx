@@ -116,7 +116,6 @@ export default function CommunityImportSecurityPanel({ mode }: CommunityImportSe
       setRejections(await listImportRejections())
     } catch {
       toast({ title: 'Não foi possível carregar o histórico de recusas', variant: 'destructive' })
-      it
     } finally {
       setRejectionsLoading(false)
     }
