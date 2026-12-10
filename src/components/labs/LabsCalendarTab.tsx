@@ -1,18 +1,25 @@
-import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, ChevronLeft, ChevronRight, Loader2, Pencil } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { CalendarDays, ChevronLeft, ChevronRight, Loader2, Pencil, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/use-toast'
 import { getErrorMessage } from '@/lib/pocketbase/errors'
-import { listLabsSchedule, type LabsScheduleItem } from '@/services/labs-schedule'
+import {
+  listLabsSchedule,
+  syncLabsGcal,
+  type LabsGcalEvent,
+  type LabsScheduleItem,
+} from '@/services/labs-schedule'
 import { LabsScheduleDialog } from './LabsScheduleDialog'
 
 // =========================================================================
 // Aba Calendário dos Labs (/app/labs, só admin).
 // Grade mensal 6x7 com os agendamentos da coleção labs_publication_schedule
-// coloridos por status. Filtro por status (Todos/Agendado/Publicado/Cancelado)
-// com contagens recorta grade e lista do dia. Botão Editar reabre o modal de
-// agendamento preenchido (updateLabsSchedule -> /labs/schedule/update).
+// coloridos por status — MAIS os eventos sincronizados DE VOLTA do Google
+// Calendar do dono (labs_gcal_events, sync owner-mode via /labs/gcal/sync),
+// sempre em azul para diferenciar. Filtro por status (Todos/Agendado/
+// Publicado/Cancelado) com contagens recorta grade e lista do dia. Botão
+// Editar reabre o modal de agendamento preenchido (updateLabsSchedule).
 // =========================================================================
 
 type StatusFilter = 'all' | 'scheduled' | 'published' | 'canceled'
@@ -67,9 +74,22 @@ const timeLabel = (value: string): string => {
   return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 }
 
+/** Entrada unificada da lista do dia (agendamento do Labs ou evento GCal). */
+interface DayEntry {
+  kind: 'labs' | 'gcal'
+  key: string
+  time: string
+  title: string
+  labs?: LabsScheduleItem
+  gcal?: LabsGcalEvent
+}
+
 export function LabsCalendarTab() {
   const { toast } = useToast()
   const [items, setItems] = useState<LabsScheduleItem[]>([])
+  const [gcalEvents, setGcalEvents] = useState<LabsGcalEvent[]>([])
+  const [gcalLoading, setGcalLoading] = useState(false)
+  const [gcalError, setGcalError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [cursor, setCursor] = useState(() => {
     const now = new Date()
@@ -101,10 +121,28 @@ export function LabsCalendarTab() {
     }
   }
 
+  // Sync do GCal: nunca lança (serviço devolve success/erro) — estado azul
+  // separado, para o calendário abrir mesmo se a conta do dono falhar.
+  const loadGcal = useCallback(async () => {
+    setGcalLoading(true)
+    try {
+      const res = await syncLabsGcal()
+      if (res.success) {
+        setGcalEvents(res.items)
+        setGcalError(null)
+      } else {
+        setGcalError(res.error || 'Falha ao sincronizar o Google Calendar.')
+      }
+    } finally {
+      setGcalLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     void load()
+    void loadGcal()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [loadGcal])
 
   const counts = useMemo(() => {
     const c = { all: items.length, scheduled: 0, published: 0, canceled: 0 }
@@ -122,18 +160,44 @@ export function LabsCalendarTab() {
     [items, statusFilter],
   )
 
+  // Eventos do GCal respeitam o filtro (todos os estados = visíveis).
+  const gcalVisible = useMemo(
+    () => (statusFilter === 'all' ? gcalEvents : []),
+    [gcalEvents, statusFilter],
+  )
+
   const byDay = useMemo(() => {
-    // Map de dia -> itens (chaves string; nunca {} indexado por variável).
-    const map = new Map<string, LabsScheduleItem[]>()
+    // Map de dia -> entradas (chaves string; nunca {} indexado por variável).
+    const map = new Map<string, DayEntry[]>()
+    const push = (key: string, entry: DayEntry) => {
+      const arr = map.get(key)
+      if (arr) arr.push(entry)
+      else map.set(key, [entry])
+    }
     for (const it of filtered) {
       const key = dayKey(it.scheduledAt)
       if (!key) continue
-      const arr = map.get(key)
-      if (arr) arr.push(it)
-      else map.set(key, [it])
+      push(key, {
+        kind: 'labs',
+        key: `labs-${it.id}`,
+        time: it.scheduledAt,
+        title: it.title,
+        labs: it,
+      })
+    }
+    for (const ev of gcalVisible) {
+      const key = dayKey(ev.startAt)
+      if (!key) continue
+      push(key, {
+        kind: 'gcal',
+        key: `gcal-${ev.id}`,
+        time: ev.startAt,
+        title: ev.summary,
+        gcal: ev,
+      })
     }
     return map
-  }, [filtered])
+  }, [filtered, gcalVisible])
 
   const grid = useMemo(() => {
     const first = new Date(cursor.year, cursor.month, 1)
@@ -190,11 +254,43 @@ export function LabsCalendarTab() {
         })}
       </div>
 
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
         <h4 className="text-sm font-bold flex items-center gap-1.5">
           <CalendarDays className="w-4 h-4 text-primary" /> {monthLabel}
         </h4>
         <div className="flex items-center gap-1">
+          {/* Contagem dos eventos do GCal sincronizados */}
+          <Badge
+            variant="outline"
+            className="text-[10px] font-bold gap-1 border-blue-500/40 text-blue-600"
+            title={
+              gcalError
+                ? `Sync falhou: ${gcalError}`
+                : 'Eventos vindos do Google Calendar do dono (últimos 30 dias + próximos 30)'
+            }
+          >
+            <CalendarDays className="w-3 h-3" />
+            {gcalEvents.length}{' '}
+            {gcalEvents.length === 1
+              ? 'evento do GCal sincronizado'
+              : 'eventos do GCal sincronizados'}
+          </Badge>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 gap-1 text-[10px] rounded-full"
+            disabled={gcalLoading}
+            aria-label="Sincronizar eventos do Google Calendar"
+            onClick={() => void loadGcal()}
+          >
+            {gcalLoading ? (
+              <Loader2 className="w-3 h-3 animate-spin" />
+            ) : (
+              <RefreshCw className="w-3 h-3" />
+            )}
+            Sincronizar GCal
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -223,6 +319,13 @@ export function LabsCalendarTab() {
           </Button>
         </div>
       </div>
+
+      {gcalError && (
+        <p className="text-[11px] text-amber-600" role="status">
+          Google Calendar: {gcalError} — o calendário dos Labs continua funcionando só com os
+          agendamentos internos.
+        </p>
+      )}
 
       {loading ? (
         <p className="text-xs text-muted-foreground flex items-center gap-1.5">
@@ -264,16 +367,19 @@ export function LabsCalendarTab() {
                     {day.getDate()}
                   </span>
                   <div className="flex flex-wrap gap-0.5 mt-0.5">
-                    {dayItems.slice(0, 3).map((it) => (
+                    {/* Pontos: azul = evento GCal; demais = status do Labs */}
+                    {dayItems.slice(0, 3).map((entry) => (
                       <span
-                        key={it.id}
-                        title={`${timeLabel(it.scheduledAt)} · ${it.title}`}
+                        key={entry.key}
+                        title={`${timeLabel(entry.time)} · ${entry.title}`}
                         className={`h-1.5 w-1.5 rounded-full ${
-                          it.status === 'published'
-                            ? 'bg-emerald-500'
-                            : it.status === 'canceled'
-                              ? 'bg-rose-400'
-                              : 'bg-amber-500'
+                          entry.kind === 'gcal'
+                            ? 'bg-blue-500'
+                            : entry.labs && entry.labs.status === 'published'
+                              ? 'bg-emerald-500'
+                              : entry.labs && entry.labs.status === 'canceled'
+                                ? 'bg-rose-400'
+                                : 'bg-amber-500'
                         }`}
                       />
                     ))}
@@ -300,35 +406,53 @@ export function LabsCalendarTab() {
                 </p>
               ) : (
                 <ul className="space-y-1.5">
-                  {daySelected.map((it) => (
+                  {daySelected.map((entry) => (
                     <li
-                      key={it.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-border/60 px-2.5 py-1.5"
+                      key={entry.key}
+                      className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 ${
+                        entry.kind === 'gcal'
+                          ? 'border-blue-500/40 bg-blue-500/5'
+                          : 'border-border/60'
+                      }`}
                     >
                       <div className="min-w-0">
-                        <p className="text-[11px] font-semibold truncate">{it.title}</p>
+                        <p className="text-[11px] font-semibold truncate">{entry.title}</p>
                         <p className="text-[10px] text-muted-foreground">
-                          {timeLabel(it.scheduledAt)} · {STATUS_LABEL[it.status] || it.status}
+                          {timeLabel(entry.time)} ·{' '}
+                          {entry.kind === 'gcal'
+                            ? 'Google Calendar'
+                            : STATUS_LABEL[entry.labs!.status] || entry.labs!.status}
                         </p>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <Badge
-                          variant="outline"
-                          className={`text-[9px] font-bold ${statusClasses[it.status] || ''}`}
-                        >
-                          {STATUS_LABEL[it.status] || it.status}
-                        </Badge>
-                        {it.status === 'scheduled' && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            className="h-6 w-6 p-0 text-muted-foreground hover:text-primary"
-                            aria-label={`Editar agendamento de ${it.title}`}
-                            onClick={() => openEdit(it)}
+                        {entry.kind === 'gcal' ? (
+                          <Badge
+                            variant="outline"
+                            className="text-[9px] font-bold border-blue-500/40 text-blue-600"
                           >
-                            <Pencil className="w-3 h-3" />
-                          </Button>
+                            GCal
+                          </Badge>
+                        ) : (
+                          <>
+                            <Badge
+                              variant="outline"
+                              className={`text-[9px] font-bold ${statusClasses[entry.labs!.status] || ''}`}
+                            >
+                              {STATUS_LABEL[entry.labs!.status] || entry.labs!.status}
+                            </Badge>
+                            {entry.labs!.status === 'scheduled' && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 w-6 p-0 text-muted-foreground hover:text-primary"
+                                aria-label={`Editar agendamento de ${entry.title}`}
+                                onClick={() => openEdit(entry.labs!)}
+                              >
+                                <Pencil className="w-3 h-3" />
+                              </Button>
+                            )}
+                          </>
                         )}
                       </div>
                     </li>

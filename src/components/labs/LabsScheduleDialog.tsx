@@ -22,6 +22,7 @@ import {
   listLabsSchedule,
   updateLabsSchedule,
   LABS_SHARE_NETWORKS,
+  LABS_REMINDER_OPTIONS,
   type LabsScheduleItem,
 } from '@/services/labs-schedule'
 
@@ -104,6 +105,7 @@ export function LabsScheduleDialog({
   const [autoShare, setAutoShare] = useState(false)
   const [networks, setNetworks] = useState<string[]>([])
   const [recurrence, setRecurrence] = useState<'none' | 'weekly' | 'monthly'>('none')
+  const [reminderMinutes, setReminderMinutes] = useState(0)
   // Agendamento em edição (null = criando um novo).
   const [editing, setEditing] = useState<LabsScheduleItem | null>(null)
 
@@ -113,6 +115,7 @@ export function LabsScheduleDialog({
     setAutoShare(s.autoShare)
     setNetworks(s.networks)
     setRecurrence(s.recurrence === 'weekly' || s.recurrence === 'monthly' ? s.recurrence : 'none')
+    setReminderMinutes(s.reminderMinutes)
   }
 
   const resetForm = () => {
@@ -121,6 +124,7 @@ export function LabsScheduleDialog({
     setAutoShare(false)
     setNetworks([])
     setRecurrence('none')
+    setReminderMinutes(0)
   }
 
   const load = useCallback(async () => {
@@ -174,6 +178,7 @@ export function LabsScheduleDialog({
           autoShare,
           networks: autoShare ? networks : [],
           recurrence,
+          reminderMinutes,
         })
         if (res.rescheduled) {
           toast({
@@ -193,6 +198,7 @@ export function LabsScheduleDialog({
           autoShare,
           networks: autoShare ? networks : [],
           recurrence,
+          reminderMinutes,
         })
         toast({
           title: 'Publicação agendada',
@@ -310,6 +316,29 @@ export function LabsScheduleDialog({
                 })}
               </div>
             )}
+            <div className="space-y-1 pt-1">
+              <Label
+                htmlFor="labs-reminder"
+                className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground"
+              >
+                Lembrete
+              </Label>
+              <select
+                id="labs-reminder"
+                value={reminderMinutes}
+                onChange={(e) => setReminderMinutes(Number(e.target.value))}
+                className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs"
+              >
+                {LABS_REMINDER_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[10px] text-muted-foreground">
+                Avisamos in-app e por e-mail antes da publicação.
+              </p>
+            </div>
             <div className="space-y-1 pt-1">
               <Label
                 htmlFor="labs-recurrence"

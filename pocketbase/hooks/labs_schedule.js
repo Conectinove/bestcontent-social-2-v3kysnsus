@@ -20,7 +20,25 @@
 // logada e registrada em gcal_status='failed' sem quebrar a publicação.
 // gcal_event_id preenchido impede duplicação em reexecuções.
 //
-// Persistência: coleção labs_publication_schedule (migrations 0197/0199),
+//   POST /backend/v1/labs/schedule/update aceita reminderMinutes (0 = sem
+//   lembrete, 15/60/1440) e grava em reminder_minutes; LabsScheduleDialog
+//   manda o valor do select de lembrete.
+//
+// Cron (a cada 5 min): publica agendamentos vencidos, cria o evento no Google
+// Calendar DO DONO (owner mode googlecalendar) e no Outlook Calendar DO DONO
+// (owner mode outlook, OUTLOOK_CALENDAR_CREATE_EVENT — o antigo
+// OUTLOOK_CREATE_CALENDAR_EVENT está deprecado; calendário primário OMITIR
+// calendar_id). Grava outlook_event_id/outlook_status ('synced'/'failed');
+// falha de sync NUNCA quebra a publicação.
+//
+// Cron labs_reminders (a cada 5 min): para cada agendamento com
+// reminder_minutes > 0 que publica nos próximos reminder_minutes e ainda sem
+// reminder_sent_at — cria notification in-app tipo 'labs_reminder' (enum
+// estendido pela migration 0201) + e-mail (MailerMessage). Idempotente:
+// reminder_sent_at é gravado no MESMO passo; e-mail falho não quebra e não
+// repete (o flag marca enviado antes do retry do e-mail).
+//
+// Persistência: coleção labs_publication_schedule (migrations 0197/0199/0200),
 // regras travadas (null) — só este hook grava. Relation obrigatória `user`.
 // =========================================================================
 
@@ -118,6 +136,9 @@ routerAdd(
       const v = networksRaw[n]
       if (typeof v === 'string' && v.length > 0) networks.push(String(v).slice(0, 40))
     }
+    // Lembrete: 0 = nenhum; aceita 15 (15 min), 60 (1 h) e 1440 (1 dia antes).
+    const reminderRaw = typeof body.reminderMinutes === 'number' ? body.reminderMinutes : 0
+    const reminderMinutes = [0, 15, 60, 1440].indexOf(reminderRaw) !== -1 ? reminderRaw : 0
 
     // Upsert apenas em registros do próprio admin (nunca de outro user).
     let rec = null
@@ -143,6 +164,7 @@ routerAdd(
     rec.set('auto_share', autoShare)
     rec.set('networks', networks)
     rec.set('recurrence', recurrence)
+    rec.set('reminder_minutes', reminderMinutes)
     // Publicação manual (data no passado) já entra como publicado.
     if (new Date(scheduledAt).getTime() <= Date.now()) {
       rec.set('status', 'published')
@@ -165,6 +187,7 @@ routerAdd(
         autoShare: rec.getBool('auto_share'),
         networks: rec.get('networks') || [],
         recurrence: rec.getString('recurrence') || 'none',
+        reminderMinutes: reminderMinutes,
       },
     })
   },
@@ -211,6 +234,9 @@ routerAdd(
       const v = networksRaw[n]
       if (typeof v === 'string' && v.length > 0) networks.push(String(v).slice(0, 40))
     }
+    // Lembrete: 0 = nenhum; aceita 15 (15 min), 60 (1 h) e 1440 (1 dia antes).
+    const reminderRaw = typeof body.reminderMinutes === 'number' ? body.reminderMinutes : 0
+    const reminderMinutes = [0, 15, 60, 1440].indexOf(reminderRaw) !== -1 ? reminderRaw : 0
 
     let rec = null
     try {
@@ -231,6 +257,10 @@ routerAdd(
     rec.set('auto_share', autoShare)
     rec.set('networks', networks)
     rec.set('recurrence', recurrence)
+    // Lembrete: valor do select (0 = nenhum). Mudança de lembrete ou de data
+    // reabre a janela — limpa reminder_sent_at para o cron reenviar 1×.
+    rec.set('reminder_minutes', reminderMinutes)
+    rec.set('reminder_sent_at', '')
 
     const isPast = new Date(scheduledAt).getTime() <= Date.now()
     const wasPublished = (rec.getString('status') || '') === 'published'
@@ -396,6 +426,163 @@ cronAdd('labs_publish_scheduled', '*/5 * * * *', () => {
           r.getString('id') +
           ': ' +
           (gerr?.message || gerr),
+      )
+    }
+
+    // Outlook Calendar do dono — owner mode, OUTLOOK_CALENDAR_CREATE_EVENT
+    // (o antigo OUTLOOK_CREATE_CALENDAR_EVENT está deprecado). Para o
+    // calendário primário, calendar_id é OMITIDO. Mesma regra: falha não
+    // quebra nada; outlook_event_id evita duplicar em reexecução.
+    try {
+      if (String(r.getString('outlook_event_id') || '') !== '') continue
+      const schedIso = r.getDateTime('scheduled_at').string()
+      const startMs = Date.parse(String(schedIso).replace(' ', 'T') + 'Z')
+      if (isNaN(startMs)) continue
+      const startIso = new Date(startMs).toISOString()
+      const endIso = new Date(startMs + 30 * 60 * 1000).toISOString()
+      const res = $connectors.executeAsOwner('outlook', 'OUTLOOK_CALENDAR_CREATE_EVENT', {
+        subject: '[Labs] ' + String(r.getString('title') || 'Publicação'),
+        time_zone: 'America/Boa_Vista',
+        start_datetime: startIso,
+        end_datetime: endIso,
+      })
+      if (res && res.successful === false && res.error) {
+        throw new Error(String(res.error))
+      }
+      let outlookId = ''
+      const odata = res && res.data ? res.data : {}
+      const ord = odata.response_data || odata.event || odata
+      if (ord && typeof ord === 'object') {
+        outlookId = String(ord.id || ord.event_id || '')
+      }
+      if (outlookId) {
+        r.set('outlook_event_id', outlookId.slice(0, 300))
+        r.set('outlook_status', 'synced')
+        $app.save(r)
+        console.log('[labs_publish_scheduled] outlook synced: ' + r.getString('id'))
+      } else {
+        r.set('outlook_status', 'failed')
+        $app.save(r)
+        console.log(
+          '[labs_publish_scheduled] outlook sem id: ' +
+            r.getString('id') +
+            ' — ' +
+            JSON.stringify(odata).slice(0, 300),
+        )
+      }
+    } catch (oerr) {
+      try {
+        r.set('outlook_status', 'failed')
+        $app.save(r)
+      } catch (_) {}
+      console.log(
+        '[labs_publish_scheduled] outlook falhou p/ ' +
+          r.getString('id') +
+          ': ' +
+          (oerr?.message || oerr),
+      )
+    }
+  }
+})
+
+// Cron de lembretes (5 min): agendamentos com reminder_minutes > 0 que
+// publicam dentro da janela do lembrete e ainda sem reminder_sent_at recebem
+// notification in-app 'labs_reminder' + e-mail. reminder_sent_at é gravado no
+// MESMO passo (idempotente); e-mail falho é só log — não quebra nem repete.
+cronAdd('labs_reminders', '*/5 * * * *', () => {
+  const nowMs = Date.now()
+  const nowIso = new Date(nowMs).toISOString().replace('T', ' ')
+  // Janela larga (1 dia = maior reminder_minutes) — o filtro de minutos é feito
+  // em código por registro, contra o reminder_minutes de cada um.
+  const horizonIso = new Date(nowMs + 24 * 60 * 60 * 1000).toISOString().replace('T', ' ')
+  let upcoming = []
+  try {
+    upcoming = $app.findRecordsByFilter(
+      'labs_publication_schedule',
+      "status = 'scheduled' && scheduled_at > {:now} && scheduled_at <= {:horizon}",
+      'scheduled_at',
+      100,
+      0,
+      { now: nowIso, horizon: horizonIso },
+    )
+  } catch (err) {
+    console.log('[labs_reminders] erro ao buscar agendamentos: ' + (err?.message || err))
+    return
+  }
+
+  for (let i = 0; i < upcoming.length; i++) {
+    const r = upcoming[i]
+    try {
+      const reminderMinutes = r.getInt('reminder_minutes') || 0
+      if (reminderMinutes <= 0) continue
+      if (String(r.getString('reminder_sent_at') || '') !== '') continue
+      const schedMs = Date.parse(
+        String(r.getDateTime('scheduled_at').string()).replace(' ', 'T') + 'Z',
+      )
+      if (isNaN(schedMs)) continue
+      const dueAtMs = schedMs - reminderMinutes * 60 * 1000
+      if (nowMs < dueAtMs) continue // ainda não entrou na janela do lembrete
+      if (nowMs > schedMs) continue // já passou da hora de publicar — lembrete perdeu a graça
+
+      // Grava o flag ANTES do envio: nunca reenvia em enxurrada se algo falhar.
+      const sentIso = new Date(nowMs).toISOString().replace('T', ' ')
+      r.set('reminder_sent_at', sentIso)
+      $app.save(r)
+
+      const ownerId = r.getString('user')
+      const title = String(r.getString('title') || 'Publicação')
+      const schedReadable = new Date(schedMs).toISOString().replace('T', ' ').slice(0, 16)
+      const msgTxt =
+        'Lembrete do Labs: "' +
+        title +
+        '" publica em ' +
+        new Date(schedMs).toLocaleString('pt-BR', { timeZone: 'America/Boa_Vista' }) +
+        '.'
+
+      // 1) Notification in-app (tipo liberado pela migration 0201).
+      try {
+        const ncol = $app.findCollectionByNameOrId('notifications')
+        const nrec = new Record(ncol)
+        nrec.set('user', ownerId)
+        nrec.set('type', 'labs_reminder')
+        nrec.set('message', msgTxt)
+        nrec.set('is_read', false)
+        $app.save(nrec)
+      } catch (nerr) {
+        console.log('[labs_reminders] notification falhou: ' + (nerr?.message || nerr))
+      }
+
+      // 2) E-mail (MailerMessage, padrão da casa). Falha só loga.
+      try {
+        let owner = null
+        try {
+          owner = $app.findRecordById('users', ownerId)
+        } catch (_) {
+          owner = null
+        }
+        const toEmail = owner ? String(owner.email() || '') : ''
+        if (toEmail) {
+          const message = new MailerMessage({
+            from: {
+              address: $app.settings().meta.senderAddress,
+              name: $app.settings().meta.senderName,
+            },
+            to: [{ address: toEmail }],
+            subject: '[MidiaViva Labs] Lembrete de publicação — ' + schedReadable,
+            html:
+              '<p>' +
+              msgTxt +
+              '</p><p style="color:#64748b;font-size:12px">Você recebe este e-mail porque ativou o lembrete de publicação nos Labs.</p>',
+          })
+          $app.newMailClient().send(message)
+          console.log('[labs_reminders] e-mail enviado p/ ' + toEmail)
+        }
+      } catch (mailerr) {
+        console.log('[labs_reminders] e-mail falhou (seguindo): ' + (mailerr?.message || mailerr))
+      }
+    } catch (rerr) {
+      console.log(
+        '[labs_reminders] erro no registro ' + r.getString('id') + ': ' + (rerr?.message || rerr),
       )
     }
   }

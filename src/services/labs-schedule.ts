@@ -7,15 +7,17 @@ import { pb } from '@/lib/pocketbase/client'
  * e checagem de admin server-side:
  *   GET  /backend/v1/labs/schedule          -> { items: LabsScheduleItem[] }
  *   POST /backend/v1/labs/schedule          -> cria/atualiza (upsert por id)
- *   POST /backend/v1/labs/schedule/update   -> edita data/hora/redes/recorrência
+ *   POST /backend/v1/labs/schedule/update   -> edita data/hora/redes/recorrência/lembrete
  *   POST /backend/v1/labs/schedule/delete   -> remove (cancela)
+ *   GET  /backend/v1/labs/gcal/sync         -> sync de volta do Google Calendar (labs_gcal_sync.js)
  *
- * Coleção labs_publication_schedule (migrations 0197/0199): relação user
+ * Coleção labs_publication_schedule (migrations 0197/0199/0200): relação user
  * obrigatória, campos section/item_id/title/url/scheduled_at/status/
  * auto_share/networks/recurrence/published_at/auto_shared_at/gcal_event_id/
- * gcal_status. O cron do hook publica vencidos a cada 5 min e cria o evento
- * no Google Calendar do dono (owner mode); falha de auto-share/gcal nunca
- * quebra a publicação.
+ * gcal_status/reminder_minutes/reminder_sent_at/outlook_event_id/outlook_status.
+ * O cron do hook publica vencidos a cada 5 min, cria o evento no Google
+ * Calendar e no Outlook Calendar do dono (owner mode) e dispara lembretes;
+ * falha de auto-share/gcal/outlook nunca quebra a publicação.
  */
 
 export interface LabsScheduleItem {
@@ -31,6 +33,10 @@ export interface LabsScheduleItem {
   recurrence: string
   gcalStatus: string
   gcalEventId: string
+  outlookStatus: string
+  outlookEventId: string
+  reminderMinutes: number
+  reminderSentAt: string
   publishedAt: string
   autoSharedAt: string
   created: string
@@ -48,6 +54,18 @@ export interface LabsScheduleInput {
   autoShare?: boolean
   networks?: string[]
   recurrence?: 'none' | 'weekly' | 'monthly'
+  /** Minutos antes da publicação: 0 = sem lembrete, 15, 60 ou 1440. */
+  reminderMinutes?: number
+}
+
+/** Evento sincronizado DE VOLTA do Google Calendar do dono (labs_gcal_events). */
+export interface LabsGcalEvent {
+  id: string
+  gcalEventId: string
+  summary: string
+  startAt: string
+  endAt: string
+  htmlLink: string
 }
 
 /** Redes alvo do auto-share (rastro gravado pelo cron; envio real é externo). */
@@ -59,8 +77,17 @@ export const LABS_SHARE_NETWORKS = [
   { value: 'whatsapp', label: 'WhatsApp' },
 ] as const
 
+/** Opções do select de lembrete do LabsScheduleDialog. */
+export const LABS_REMINDER_OPTIONS = [
+  { value: 0, label: 'Nenhum' },
+  { value: 15, label: '15 min antes' },
+  { value: 60, label: '1 h antes' },
+  { value: 1440, label: '1 dia antes' },
+] as const
+
 const NETWORKS_ALLOWED: string[] = LABS_SHARE_NETWORKS.map((n) => n.value)
 const RECURRENCE_ALLOWED = ['none', 'weekly', 'monthly']
+const REMINDER_ALLOWED = [0, 15, 60, 1440]
 
 const sanitizeInput = (input: LabsScheduleInput) => ({
   id: input.id || undefined,
@@ -76,6 +103,10 @@ const sanitizeInput = (input: LabsScheduleInput) => ({
   recurrence: RECURRENCE_ALLOWED.includes(String(input.recurrence || 'none'))
     ? String(input.recurrence)
     : 'none',
+  reminderMinutes:
+    typeof input.reminderMinutes === 'number' && REMINDER_ALLOWED.includes(input.reminderMinutes)
+      ? input.reminderMinutes
+      : 0,
 })
 
 /** Lista os agendamentos do admin autenticado (máx. 300, ordenados por data). */
@@ -101,6 +132,10 @@ export async function listLabsSchedule(): Promise<LabsScheduleItem[]> {
       : 'none',
     gcalStatus: String(it.gcalStatus || ''),
     gcalEventId: String(it.gcalEventId || ''),
+    outlookStatus: String(it.outlookStatus || ''),
+    outlookEventId: String(it.outlookEventId || ''),
+    reminderMinutes: typeof it.reminderMinutes === 'number' ? it.reminderMinutes : 0,
+    reminderSentAt: String(it.reminderSentAt || ''),
     publishedAt: String(it.publishedAt || ''),
     autoSharedAt: String(it.autoSharedAt || ''),
     created: String(it.created || ''),
@@ -126,8 +161,8 @@ export async function createLabsSchedule(
 }
 
 /**
- * Edita um agendamento existente: data/hora, redes de auto-share e
- * recorrência. Título/section/item não mudam (são do item editorial).
+ * Edita um agendamento existente: data/hora, redes de auto-share, recorrência
+ * e lembrete. Título/section/item não mudam (são do item editorial).
  */
 export async function updateLabsSchedule(
   input: LabsScheduleInput & { id: string },
@@ -155,4 +190,38 @@ export async function cancelLabsSchedule(id: string): Promise<boolean> {
     body: { id },
   })
   return res.success === true
+}
+
+/**
+ * Sincroniza os eventos DE VOLTA do Google Calendar do dono (owner mode via
+ * hook labs_gcal_sync.js, upsert em labs_gcal_events por gcal_event_id).
+ * Nunca lança: devolve success=false + erro para a aba mostrar o estado.
+ */
+export async function syncLabsGcal(): Promise<{
+  success: boolean
+  synced: number
+  items: LabsGcalEvent[]
+  error?: string
+}> {
+  try {
+    const res = await pb.send<{
+      success: boolean
+      synced?: number
+      items?: LabsGcalEvent[]
+      error?: string
+    }>('/backend/v1/labs/gcal/sync', { method: 'GET' })
+    return {
+      success: res.success === true,
+      synced: typeof res.synced === 'number' ? res.synced : 0,
+      items: Array.isArray(res.items) ? res.items : [],
+      error: typeof res.error === 'string' ? res.error : undefined,
+    }
+  } catch (err) {
+    return {
+      success: false,
+      synced: 0,
+      items: [],
+      error: err instanceof Error ? err.message : 'Falha ao sincronizar o Google Calendar.',
+    }
+  }
 }
