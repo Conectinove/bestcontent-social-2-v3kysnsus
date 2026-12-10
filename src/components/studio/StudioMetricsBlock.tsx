@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import {
   BarChart3,
   Video,
@@ -13,6 +13,7 @@ import {
   Layers,
   CheckCircle2,
   Cpu,
+  Download,
   Send,
   Clock,
   Repeat,
@@ -22,18 +23,69 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StudioUsageMetrics } from '@/services/studio-metrics'
+import {
+  calculateSharesMetrics,
+  downloadSharesCsv,
+  studioSharesRangeLabel,
+  STUDIO_SHARES_RANGES,
+  type StudioSharesRangeId,
+} from '@/services/studio-share-export'
+import type { StudioCreationRecord } from '@/services/ai-studio'
+import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { useToast } from '@/hooks/use-toast'
 
 interface StudioMetricsBlockProps {
   metrics: StudioUsageMetrics | null
+  /** Criações brutas — habilitam o filtro de período e o CSV do bloco de compartilhamentos. */
+  creations?: StudioCreationRecord[]
   loading?: boolean
   externalStatusBadge?: string
 }
 
 export const StudioMetricsBlock: React.FC<StudioMetricsBlockProps> = ({
   metrics,
+  creations,
   loading = false,
   externalStatusBadge,
 }) => {
+  // Período do bloco "Compartilhamentos & Agendamentos" (padrão do painel admin).
+  const [rangeId, setRangeId] = useState<StudioSharesRangeId>('all')
+  const { toast } = useToast()
+
+  const shares =
+    !creations || rangeId === 'all'
+      ? metrics?.shares
+      : (calculateSharesMetrics(creations, rangeId) ?? {
+          totalShared: 0,
+          toFeed: 0,
+          toLibrary: 0,
+          scheduledPending: 0,
+          recurringActive: 0,
+        })
+
+  const handleExportSharesCsv = () => {
+    if (!creations || creations.length === 0) return
+    const rows = downloadSharesCsv(creations, rangeId)
+    if (rows === 0) {
+      toast({
+        title: 'Nada para exportar',
+        description: 'Nenhum compartilhamento ou agendamento no período selecionado.',
+      })
+      return
+    }
+    toast({
+      title: 'Relatório exportado',
+      description: rows + ' linha(s) — ' + studioSharesRangeLabel(rangeId) + '.',
+    })
+  }
+
   if (loading) {
     return (
       <div className="rounded-2xl border border-border/80 bg-card p-4 space-y-4">
@@ -81,7 +133,6 @@ export const StudioMetricsBlock: React.FC<StudioMetricsBlockProps> = ({
   const {
     totalCreations,
     creationsByType,
-    shares,
     creditsSpentMonth,
     creditsSpentTotal,
     creditsSpentLastMonth,
@@ -433,13 +484,42 @@ export const StudioMetricsBlock: React.FC<StudioMetricsBlockProps> = ({
 
         {/* ================= BLOCO COMPARTILHAMENTOS E AGENDAMENTOS ================= */}
         <div className="p-3 rounded-xl bg-muted/30 border border-border/50 space-y-2">
-          <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center justify-between gap-2 text-[11px]">
             <span className="font-semibold text-foreground flex items-center gap-1.5">
               <Send className="w-3.5 h-3.5 text-sky-400" /> Compartilhamentos & Agendamentos
             </span>
-            <span className="font-mono text-muted-foreground text-[10px]">
-              {shares.totalShared} criação(ões) com pelo menos 1 compartilhamento
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-muted-foreground text-[10px] hidden sm:inline">
+                {shares?.totalShared ?? 0} com compartilhamento
+              </span>
+              <Select value={rangeId} onValueChange={(v) => setRangeId(v as StudioSharesRangeId)}>
+                <SelectTrigger
+                  aria-label="Período dos compartilhamentos"
+                  className="h-7 w-[150px] px-2 text-[11px]"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STUDIO_SHARES_RANGES.map((r) => (
+                    <SelectItem key={r.id} value={r.id} className="text-[11px]">
+                      {r.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 gap-1 px-2 text-[11px]"
+                disabled={!creations || creations.length === 0}
+                onClick={handleExportSharesCsv}
+                aria-label="Exportar relatório de compartilhamentos (CSV)"
+              >
+                <Download className="w-3 h-3" />
+                CSV
+              </Button>
+            </div>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
             <div className="p-2.5 rounded-lg bg-muted/40 border border-border/50 space-y-0.5">
@@ -447,7 +527,7 @@ export const StudioMetricsBlock: React.FC<StudioMetricsBlockProps> = ({
                 <Send className="w-3 h-3" /> Feed
               </div>
               <p className="text-lg font-black font-archivo text-foreground leading-none">
-                {shares.toFeed}
+                {shares?.toFeed ?? 0}
               </p>
               <p className="text-[10px] text-muted-foreground">publicados no feed</p>
             </div>
@@ -456,7 +536,7 @@ export const StudioMetricsBlock: React.FC<StudioMetricsBlockProps> = ({
                 <Library className="w-3 h-3" /> Biblioteca
               </div>
               <p className="text-lg font-black font-archivo text-foreground leading-none">
-                {shares.toLibrary}
+                {shares?.toLibrary ?? 0}
               </p>
               <p className="text-[10px] text-muted-foreground">enviados à biblioteca</p>
             </div>
@@ -465,7 +545,7 @@ export const StudioMetricsBlock: React.FC<StudioMetricsBlockProps> = ({
                 <Clock className="w-3 h-3" /> Agendados pendentes
               </div>
               <p className="text-lg font-black font-archivo text-foreground leading-none">
-                {shares.scheduledPending}
+                {shares?.scheduledPending ?? 0}
               </p>
               <p className="text-[10px] text-muted-foreground">aguardando horário</p>
             </div>
@@ -474,7 +554,7 @@ export const StudioMetricsBlock: React.FC<StudioMetricsBlockProps> = ({
                 <Repeat className="w-3 h-3" /> Recorrentes ativos
               </div>
               <p className="text-lg font-black font-archivo text-foreground leading-none">
-                {shares.recurringActive}
+                {shares?.recurringActive ?? 0}
               </p>
               <p className="text-[10px] text-muted-foreground">semanal ou mensal</p>
             </div>

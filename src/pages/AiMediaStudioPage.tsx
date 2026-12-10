@@ -454,7 +454,7 @@ export default function AiMediaStudioPage() {
             </section>
 
             {/* Painel de analytics do Studio: uso + compartilhamentos/agendamentos */}
-            <StudioMetricsBlock metrics={studioMetrics} />
+            <StudioMetricsBlock metrics={studioMetrics} creations={studio.creations} />
 
             {/* Galeria — componente único com skeleton, vazio e erro + retry */}
             <StudioGallery
