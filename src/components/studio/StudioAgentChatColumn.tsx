@@ -25,6 +25,8 @@ export interface StudioAgentChatColumnProps {
   injectedPrompt?: StudioInjectedPrompt | null
   /** Coloca um texto no composer do painel. */
   onInjectPrompt: (text: string) => void
+  /** Chamado após o texto injetado ser colocado no composer. */
+  onInjectConsumed?: () => void
   /** Fecha a coluna (mobile, Sheet). */
   onClose?: () => void
   className?: string
@@ -36,6 +38,7 @@ export function StudioAgentChatColumn({
   modelName,
   injectedPrompt,
   onInjectPrompt,
+  onInjectConsumed,
   onClose,
   className,
 }: StudioAgentChatColumnProps) {
@@ -55,6 +58,7 @@ export function StudioAgentChatColumn({
           className="h-full"
           contextHint={contextHint}
           injectedPrompt={injectedPrompt}
+          onInjectConsumed={onInjectConsumed}
           onClose={onClose}
         />
       </div>

@@ -9,7 +9,7 @@
  * - galeria com skeleton, estado vazio e erro com retry
  * A geração em si fica em src/services/ai-studio.ts (sem mudança de fluxo).
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Boxes,
@@ -18,7 +18,6 @@ import {
   Maximize2,
   Minimize2,
   Music,
-  Palette,
   RefreshCw,
   Send,
   Sparkles,
@@ -32,7 +31,7 @@ import { STUDIO_QUALITY_OPTIONS } from '@/services/ai-studio'
 import { StudioThemeSwitcher } from '@/components/studio/StudioThemeSwitcher'
 import { StudioAgentChatColumn } from '@/components/studio/StudioAgentChatColumn'
 import { StudioGallery } from '@/components/studio/StudioGallery'
-import { StudioDetailsModal, StudioGallerySkeleton } from '@/components/studio/StudioDetailsModal'
+import { StudioDetailsModal } from '@/components/studio/StudioDetailsModal'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -48,6 +47,7 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { StudioInjectedPrompt } from '@/components/StudioAgentPanel'
 import { cn } from '@/lib/utils'
 import type { StudioCreationRecord } from '@/services/ai-studio'
 
@@ -97,6 +97,14 @@ export default function AiMediaStudioPage() {
   }, [studio.activeTab])
 
   const maximized = studio.windowMode === 'maximized'
+
+  // Chips do agente preenchem o composer do próprio painel (via injectedPrompt,
+  // consumido pelo StudioAgentPanel com onInjectConsumed).
+  const [injectedPrompt, setInjectedPrompt] = useState<StudioInjectedPrompt | null>(null)
+  const injectAgentPrompt = useCallback((text: string) => {
+    setInjectedPrompt({ text, id: Date.now() })
+  }, [])
+  const consumeInjectedPrompt = useCallback(() => setInjectedPrompt(null), [])
 
   const qualityGrid = (
     <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Nível de qualidade">
@@ -204,6 +212,9 @@ export default function AiMediaStudioPage() {
                   generatorPrompt={studio.prompt}
                   activeTab={studio.activeTab}
                   modelName={agentModelName}
+                  injectedPrompt={injectedPrompt}
+                  onInjectPrompt={injectAgentPrompt}
+                  onInjectConsumed={consumeInjectedPrompt}
                 />
               </div>
             </SheetContent>
@@ -382,55 +393,15 @@ export default function AiMediaStudioPage() {
               </div>
             </section>
 
-            {/* Galeria */}
-            <section aria-label="Criações recentes" className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-1.5 text-sm font-bold">
-                  <Palette className="h-4 w-4 text-primary" />
-                  Criações recentes
-                </h2>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={studio.reloadCreations}
-                  className="gap-1.5 text-xs"
-                  aria-label="Recarregar criações"
-                >
-                  <RefreshCw
-                    className={cn('h-3.5 w-3.5', studio.isLoadingCreations && 'animate-spin')}
-                  />
-                  Atualizar
-                </Button>
-              </div>
-
-              {studio.creationsError ? (
-                <div className="flex flex-col items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-center">
-                  <AlertTriangle className="h-5 w-5 text-destructive" />
-                  <p className="text-sm text-destructive">{studio.creationsError}</p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={studio.reloadCreations}
-                    className="gap-1.5"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" /> Tentar novamente
-                  </Button>
-                </div>
-              ) : studio.isLoadingCreations ? (
-                <StudioGallerySkeleton />
-              ) : studio.creations.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border p-8 text-center">
-                  <Sparkles className="h-6 w-6 text-muted-foreground/60" />
-                  <p className="text-sm font-medium">Nenhuma criação ainda</p>
-                  <p className="max-w-xs text-xs text-muted-foreground">
-                    Descreva a mídia acima, escolha modelo e qualidade e clique em “Gerar mídia” — o
-                    resultado aparece aqui.
-                  </p>
-                </div>
-              ) : (
-                <StudioGallery items={studio.creations} onSelect={openDetails} />
-              )}
-            </section>
+            {/* Galeria — componente único com skeleton, vazio e erro + retry */}
+            <StudioGallery
+              creations={studio.creations}
+              isLoading={studio.isLoadingCreations}
+              loadError={Boolean(studio.creationsError)}
+              onRetry={studio.reloadCreations}
+              onSelect={openDetails}
+              onDelete={(creation) => void studio.removeCreation(creation)}
+            />
           </div>
         </ScrollArea>
 
@@ -443,6 +414,9 @@ export default function AiMediaStudioPage() {
             generatorPrompt={studio.prompt}
             activeTab={studio.activeTab}
             modelName={agentModelName}
+            injectedPrompt={injectedPrompt}
+            onInjectPrompt={injectAgentPrompt}
+            onInjectConsumed={consumeInjectedPrompt}
           />
         </aside>
       </div>

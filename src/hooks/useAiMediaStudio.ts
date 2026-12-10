@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   createStudioMedia,
+  deleteStudioCreation,
   getStudioCreations,
   STUDIO_MODELS,
   type StudioCreationRecord,
@@ -193,6 +194,8 @@ export function useAiMediaStudio(brands: Brand[]) {
     setQualityTier,
     isGenerating,
     generateError,
+    setGenerateError,
+    clearGenerateError,
     generate,
     // galeria
     creations,
