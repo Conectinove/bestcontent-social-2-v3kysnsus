@@ -1800,6 +1800,26 @@ routerAdd(
       const q = e.requestInfo().query || {}
       const months = Math.min(24, Math.max(3, parseInt(String(q.months || '12'), 10) || 12))
 
+      // Filtro de período opcional (?from=YYYY-MM-DD&to=YYYY-MM-DD): quando
+      // aplicado, receita/ticket/falha/LTV e o comparativo refletem SOMENTE a
+      // janela pedida (e a janela imediatamente anterior, de mesmo tamanho).
+      // MRR/churn seguem globais (são estado atual, não histórico).
+      const fromDate = String(q.from || '').trim()
+      const toDate = String(q.to || '').trim()
+      const hasPeriod =
+        /^\d{4}-\d{2}-\d{2}$/.test(fromDate) &&
+        /^\d{4}-\d{2}-\d{2}$/.test(toDate) &&
+        fromDate <= toDate
+      let prevFromDate = ''
+      let prevToDate = ''
+      if (hasPeriod) {
+        const fMs = new Date(fromDate + 'T00:00:00Z').getTime()
+        const tMs = new Date(toDate + 'T00:00:00Z').getTime()
+        const lenMs = Math.max(86400000, tMs - fMs)
+        prevToDate = new Date(fMs - 86400000).toISOString().slice(0, 10)
+        prevFromDate = new Date(fMs - 86400000 - lenMs).toISOString().slice(0, 10)
+      }
+
       const all = e.app.findRecordsByFilter('payments', '', '-created', 5000, 0)
 
       // Chaves dos últimos N meses + janela anterior (comparativo)
@@ -1917,6 +1937,65 @@ routerAdd(
       const churnBase = activeSubs + cancelledSubs
       const churnRate = churnBase > 0 ? Math.round((cancelledSubs / churnBase) * 1000) / 10 : 0
 
+      // Agregados do período pedido (e da janela anterior de mesmo tamanho) +
+      // LTV: receita paga dividida pelos clientes pagantes distintos.
+      let perRevenue = 0
+      let perCount = 0
+      let perFailures = 0
+      let prevPerRevenue = 0
+      let prevPerCount = 0
+      let prevPerFailures = 0
+      let ltvRevenue = 0
+      const ltvPayers = new Map()
+      for (let i = 0; i < all.length; i++) {
+        const r = all[i]
+        const d10 = String(r.getString('created') || '').slice(0, 10)
+        const amount = r.getFloat('amount') || 0
+        const st = r.getString('status')
+        const isPaid = st === 'paid' || st === 'confirmed'
+        if (!hasPeriod) {
+          // LTV global: todo pagamento confirmado de toda a história
+          if (isPaid) {
+            ltvRevenue += amount
+            ltvPayers.set(r.getString('user'), true)
+          }
+          continue
+        }
+        if (d10 >= fromDate && d10 <= toDate) {
+          if (isPaid) {
+            perRevenue += amount
+            perCount++
+            ltvRevenue += amount
+            ltvPayers.set(r.getString('user'), true)
+          } else if (st === 'failed' || st === 'overdue') {
+            perFailures++
+          }
+        } else if (d10 >= prevFromDate && d10 <= prevToDate) {
+          if (isPaid) {
+            prevPerRevenue += amount
+            prevPerCount++
+          } else if (st === 'failed' || st === 'overdue') {
+            prevPerFailures++
+          }
+        }
+      }
+      const kpiRevenue = hasPeriod ? perRevenue : curRevenue
+      const kpiCount = hasPeriod ? perCount : curCount
+      const kpiFailures = hasPeriod ? perFailures : curFailures
+      const kpiPrevRevenue = hasPeriod ? prevPerRevenue : prevRevenue
+      const kpiPrevCount = hasPeriod ? prevPerCount : prevCount
+      const kpiPrevFailures = hasPeriod ? prevPerFailures : prevFailures
+      const kpiDenom = kpiCount + kpiFailures
+      const kpiFailureRate = kpiDenom > 0 ? Math.round((kpiFailures / kpiDenom) * 1000) / 10 : 0
+      const kpiAvgTicket = kpiCount > 0 ? Math.round((kpiRevenue / kpiCount) * 100) / 100 : 0
+      const kpiPrevDenom = kpiPrevCount + kpiPrevFailures
+      const kpiPrevFailureRate =
+        kpiPrevDenom > 0 ? Math.round((kpiPrevFailures / kpiPrevDenom) * 1000) / 10 : 0
+      const kpiPrevAvgTicket =
+        kpiPrevCount > 0 ? Math.round((kpiPrevRevenue / kpiPrevCount) * 100) / 100 : 0
+      const ltvPayerCount = ltvPayers.size
+      const ltvValue = ltvPayerCount > 0 ? Math.round((ltvRevenue / ltvPayerCount) * 100) / 100 : 0
+
       return e.json(200, {
         mrr: {
           total: Math.round(mrrTotal * 100) / 100,
@@ -1936,16 +2015,26 @@ routerAdd(
         })),
         byStatus: byStatus,
         current: {
-          revenue: Math.round(curRevenue * 100) / 100,
-          paidCount: curCount,
-          avgTicket: avgTicket,
-          failureRate: failureRate,
+          revenue: Math.round(kpiRevenue * 100) / 100,
+          paidCount: kpiCount,
+          avgTicket: kpiAvgTicket,
+          failureRate: kpiFailureRate,
         },
         previous: {
-          revenue: Math.round(prevRevenue * 100) / 100,
-          paidCount: prevCount,
-          avgTicket: prevAvgTicket,
-          failureRate: prevFailureRate,
+          revenue: Math.round(kpiPrevRevenue * 100) / 100,
+          paidCount: kpiPrevCount,
+          avgTicket: kpiPrevAvgTicket,
+          failureRate: kpiPrevFailureRate,
+        },
+        ltv: {
+          value: ltvValue,
+          totalRevenue: Math.round(ltvRevenue * 100) / 100,
+          payingCustomers: ltvPayerCount,
+        },
+        period: {
+          from: hasPeriod ? fromDate : '',
+          to: hasPeriod ? toDate : '',
+          applied: hasPeriod,
         },
       })
     } catch (err) {
