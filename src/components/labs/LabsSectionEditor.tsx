@@ -13,7 +13,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Loader2, Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react'
-import type { LabsSectionOverride } from '@/services/labs-editorial'
+import type { LabsEditorialItem, LabsSectionOverride } from '@/services/labs-editorial'
 
 const SECTION_LABELS: Record<string, string> = {
   hero: 'Hero (topo)',
@@ -25,9 +25,9 @@ const SECTION_LABELS: Record<string, string> = {
   footer: 'Rodapé',
 }
 
-const ITEM_FIELDS = ['title', 'subtitle', 'image', 'url'] as const
+const ITEM_FIELDS = ['title', 'summary', 'url'] as const
 
-type Item = Record<string, string>
+type Item = { title?: string; summary?: string; url?: string }
 
 interface LabsSectionEditorProps {
   open: boolean
@@ -51,11 +51,18 @@ export function LabsSectionEditor({
   const [items, setItems] = useState<Item[]>([])
 
   useEffect(() => {
-    setItems(Array.isArray(section.items) ? section.items.map((i) => ({ ...i })) : [])
+    setItems(
+      Array.isArray(section.items)
+        ? section.items.map((i) => ({
+            title: i.title ?? '',
+            summary: i.summary ?? '',
+            url: i.url ?? '',
+          }))
+        : [],
+    )
   }, [section, open])
 
-  const pushItem = () =>
-    setItems((prev) => [...prev, { title: '', subtitle: '', image: '', url: '' }])
+  const pushItem = () => setItems((prev) => [...prev, { title: '', summary: '', url: '' }])
 
   const removeItem = (idx: number) => setItems((prev) => prev.filter((_, i) => i !== idx))
 
@@ -71,7 +78,7 @@ export function LabsSectionEditor({
     })
 
   const applyItems = () => {
-    const cleaned = items
+    const cleaned: LabsEditorialItem[] = items
       .map((i) => {
         const out: Item = {}
         for (const f of ITEM_FIELDS) {
@@ -116,7 +123,7 @@ export function LabsSectionEditor({
               id="labs-section-title"
               value={section.title ?? ''}
               onChange={(e) => onChange({ title: e.target.value })}
-              maxLength={5000}
+              maxLength={500}
             />
           </div>
 
@@ -126,19 +133,7 @@ export function LabsSectionEditor({
               id="labs-section-subtitle"
               value={section.subtitle ?? ''}
               onChange={(e) => onChange({ subtitle: e.target.value })}
-              maxLength={5000}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="labs-section-image">Imagem (URL)</Label>
-            <Input
-              id="labs-section-image"
-              type="url"
-              value={section.image ?? ''}
-              onChange={(e) => onChange({ image: e.target.value })}
-              placeholder="https://..."
-              maxLength={5000}
+              maxLength={500}
             />
           </div>
 
@@ -149,7 +144,7 @@ export function LabsSectionEditor({
               rows={3}
               value={section.description ?? ''}
               onChange={(e) => onChange({ description: e.target.value })}
-              maxLength={5000}
+              maxLength={2000}
             />
           </div>
 
@@ -203,16 +198,16 @@ export function LabsSectionEditor({
                   {ITEM_FIELDS.map((f) => (
                     <div key={f} className="space-y-1">
                       <Label htmlFor={`labs-item-${idx}-${f}`} className="text-xs capitalize">
-                        {f === 'image' ? 'Imagem (URL)' : f}
+                        {f === 'url' ? 'Link (URL)' : f === 'summary' ? 'Resumo' : 'Título'}
                       </Label>
                       <Input
                         id={`labs-item-${idx}-${f}`}
                         value={item[f] ?? ''}
-                        type={f === 'image' ? 'url' : 'text'}
-                        inputMode={f === 'image' ? 'url' : 'text'}
+                        type="text"
                         onChange={(e) => {
+                          const value = e.target.value
                           setItems((prev) =>
-                            prev.map((it, i) => (i === idx ? { ...it, [f]: e.target.value } : it)),
+                            prev.map((it, i) => (i === idx ? { ...it, [f]: value } : it)),
                           )
                         }}
                       />

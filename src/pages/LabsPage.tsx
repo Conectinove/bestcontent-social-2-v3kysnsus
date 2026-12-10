@@ -39,6 +39,7 @@ import { useLabsEditorial } from '@/hooks/use-labs-editorial'
 import { LabsSectionEditor, SECTION_LABELS } from '@/components/labs/LabsSectionEditor'
 import { Pencil, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react'
 import { LAB_FEATURES, type LabFeature, type FeatureStatus } from '@/services/labs-features'
+import type { LabsEditorialItem } from '@/services/labs-editorial'
 import { LabsBlogTab } from '@/components/labs/LabsBlogTab'
 import { LabsWebTab } from '@/components/labs/LabsWebTab'
 import { LabsEmailTab } from '@/components/labs/LabsEmailTab'
@@ -206,7 +207,7 @@ export function LabsPage() {
   // Itens editoriais: override do admin (imagem/título/resumo/url) com
   // preenchimento dos metadados do acervo padrão pelo id, quando casado.
   const mergeItems = (
-    overrideItems: Record<string, string>[] | undefined,
+    overrideItems: LabsEditorialItem[] | undefined,
     defaults: ArticleEntry[],
   ): ArticleEntry[] => {
     if (!overrideItems || overrideItems.length === 0) return defaults
@@ -223,10 +224,10 @@ export function LabsPage() {
         id: key,
         date: base?.date ?? '',
         title: item.title || base?.title || '',
-        summary: item.subtitle || base?.summary || '',
+        summary: item.summary || base?.summary || '',
         category: base?.category ?? 'Editorial',
         author:
-          item.title && !item.subtitle
+          item.title && !item.summary
             ? (base?.author ?? '')
             : (base?.author ?? 'Redação MidiaViva Labs'),
         readTime: base?.readTime ?? 'Leitura',

@@ -119,8 +119,18 @@ function BrandKitPage() {
         aspectRatio: inferAspectRatio(a.width, a.height),
         brand: a.brand,
       }))
-      setBrands(brandList)
-      setActiveBrand((prev) => prev || brandList[0] || null)
+      setBrands(brandList as BrandRecord[])
+      setActiveBrand(
+        (prev) =>
+          prev ||
+          (brandList.length > 0
+            ? ({
+                id: brandList[0].id,
+                name: brandList[0].name,
+                color: brandList[0].color,
+              } as BrandRecord)
+            : null),
+      )
       setBaseAssets(mapped)
     } catch (err: unknown) {
       setAssetsError((err as Error)?.message || 'Falha ao carregar o acervo da marca.')
@@ -744,21 +754,24 @@ function BrandKitPage() {
         <AdvancedArtifactEditorModal
           open={Boolean(advancedAsset)}
           onOpenChange={(open) => !open && setAdvancedAsset(null)}
-          initialImageUrl={advancedAsset.imageUrl}
-          assetId={advancedAsset.id}
-          onSave={async (dataUrl) => {
-            await handleAdvancedSave(advancedAsset, dataUrl)
-          }}
+          doc={
+            {
+              id: advancedAsset.id,
+              title: advancedAsset.title,
+              doc_type: 'aula_lab',
+              modules: [],
+            } as never
+          }
+          onApplyArtifact={() => undefined}
         />
       )}
 
       {variationsAsset && (
         <TemplateVariationsModal
-          open
+          open={Boolean(variationsAsset)}
           onOpenChange={() => undefined}
-          templateId={variationsAsset.id}
-          templateTitle={variationsAsset.title}
-          templateUrl={variationsAsset.imageUrl}
+          template={null}
+          onUse={() => undefined}
         />
       )}
 

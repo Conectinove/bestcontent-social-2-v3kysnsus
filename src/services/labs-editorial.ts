@@ -32,6 +32,8 @@ export interface LabsEditorialItem {
   date?: string
   title?: string
   summary?: string
+  image?: string
+  url?: string
   category?: string
   author?: string
   readTime?: string
@@ -64,6 +66,8 @@ const ITEM_FIELDS = [
   'date',
   'title',
   'summary',
+  'image',
+  'url',
   'category',
   'author',
   'readTime',
