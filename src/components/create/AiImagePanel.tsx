@@ -10,8 +10,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { generateAiImage, listAiImages, type AiImageRecord } from '@/services/ai-images'
+import { generateAiImage, listMyAiImages, type AiImageGeneration } from '@/services/ai-images'
 import { cn } from '@/lib/utils'
+import { useToast } from '@/hooks/use-toast'
 
 const STYLE_SUGGESTIONS = [
   'fotografia realista',
@@ -29,15 +30,18 @@ interface AiImagePanelProps {
 }
 
 export function AiImagePanel({ onUseImage, className }: AiImagePanelProps) {
+  const { toast } = useToast()
   const [prompt, setPrompt] = useState('')
   const [style, setStyle] = useState(STYLE_SUGGESTIONS[0])
   const [loading, setLoading] = useState(false)
-  const [gallery, setGallery] = useState<AiImageRecord[]>([])
+  const [gallery, setGallery] = useState<AiImageGeneration[]>([])
   const [galleryLoading, setGalleryLoading] = useState(true)
+
+  const effectivePrompt = prompt.trim() ? `${prompt.trim()}, estilo: ${style}` : ''
 
   const loadGallery = useCallback(async () => {
     try {
-      const items = await listAiImages()
+      const items = await listMyAiImages()
       setGallery(items)
     } catch {
       /* silencioso: galeria vazia */
@@ -55,18 +59,19 @@ export function AiImagePanel({ onUseImage, className }: AiImagePanelProps) {
     if (!p || loading) return
     setLoading(true)
     try {
-      const rec = await generateAiImage({ prompt: p, style })
-      if (rec) {
-        setGallery((prev) => [rec, ...prev].slice(0, 24))
-      }
+      await generateAiImage({ prompt: effectivePrompt, styleHint: style })
+      await loadGallery()
     } catch (err) {
       console.warn('[ai-image] falha na geração', err)
+      toast({
+        title: 'Falha na geração',
+        description: 'Tente novamente em instantes — a IA pode estar ocupada.',
+        variant: 'destructive',
+      })
     } finally {
       setLoading(false)
     }
-  }, [prompt, style, loading])
-
-  const effectivePrompt = prompt.trim() ? `${prompt.trim()}, estilo: ${style}` : ''
+  }, [prompt, style, loading, effectivePrompt, loadGallery])
 
   return (
     <div className={cn('space-y-4', className)}>
