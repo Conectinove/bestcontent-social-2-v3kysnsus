@@ -1,5 +1,4 @@
-import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Download,
   CheckSquare,
@@ -14,10 +13,6 @@ import {
   ImageIcon,
   X,
   Search,
-  Bot,
-  Megaphone,
-  Shirt,
-  BookOpen,
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -48,32 +43,104 @@ import { BrandGuidelinesArea } from '@/components/brandkit/area/BrandGuidelinesA
 import { BrandFashionArea } from '@/components/brandkit/area/BrandFashionArea'
 import { BrandSocialArea } from '@/components/brandkit/area/BrandSocialArea'
 import { MudarCursoLogoKit } from '@/components/brandkit/MudarCursoLogoKit'
-import { toast as legacyToast } from '@/hooks/use-toast'
-
-import { useBrandKit } from '@/hooks/use-brand-kit'
-import { useStudioEditPresets } from '@/hooks/use-studio-edit-presets'
+import { useToast } from '@/hooks/use-toast'
 import { useAuth } from '@/context/AuthContext'
-import { pb } from '@/lib/pocketbase/client'
-import { getAssetUrl, uploadImageBankAsset } from '@/lib/image-upload'
-import { getImageUrlErrorMessage } from '@/lib/pocketbase/errors'
-import { dataUrlToFile } from '@/lib/preset-file'
-import { downloadAssetMedia } from '@/lib/download-utils'
-import { rasterizeImageToFormat, type RasterizeFormat } from '@/lib/rasterize'
-import { applyPresetToAssets } from '@/lib/bulk-preset'
-import type { StudioEditPreset } from '@/hooks/use-studio-edit-presets'
+import { getBrands } from '@/services/brands'
+import { getImageBankAssets, getAssetUrl, uploadImageBankAsset } from '@/services/image-bank'
+import { listEditPresets } from '@/services/studio-edit-presets'
+import type { StudioEditPreset } from '@/services/studio-edit-presets'
+import { applyPresetToAssets } from '@/services/bulk-preset'
+import { dataUrlToFile, rasterizeImageToFormat, type RasterizeFormat } from '@/lib/rasterize'
 
-import '@/pages/brandKit/brand-kit.css'
+interface BrandAsset {
+  id: string
+  title: string
+  description: string
+  category: string
+  imageUrl: string
+  aspectRatio: string
+  brand?: string
+}
 
-const brandKitPage = () => {
+interface BrandRecord {
+  id: string
+  name: string
+  color?: string
+}
+
+const EDITED_URLS_KEY = 'brandkit:edited-urls'
+
+const inferAspectRatio = (w?: number, h?: number): string => {
+  if (!w || !h) return '1:1'
+  const ratio = w / h
+  if (ratio < 0.7) return '9:16'
+  if (ratio > 1.5) return '16:9'
+  return '1:1'
+}
+
+const loadEditedUrls = (): Record<string, string> => {
+  try {
+    return JSON.parse(localStorage.getItem(EDITED_URLS_KEY) || '{}')
+  } catch {
+    return {}
+  }
+}
+
+function BrandKitPage() {
   const { user } = useAuth()
-  const {
-    brands,
-    activeBrand,
-    assets: baseAssets,
-    loading: assetsLoading,
-    error: assetsError,
-    reload,
-  } = useBrandKit()
+  const { toast } = useToast()
+
+  // Acervo (image_bank_assets) + marcas do usuário — lógica do antigo useBrandKit inline.
+  const [brands, setBrands] = useState<BrandRecord[]>([])
+  const [activeBrand, setActiveBrand] = useState<BrandRecord | null>(null)
+  const [baseAssets, setBaseAssets] = useState<BrandAsset[]>([])
+  const [assetsLoading, setAssetsLoading] = useState(true)
+  const [assetsError, setAssetsError] = useState<string | null>(null)
+
+  const reload = useCallback(async () => {
+    if (!user?.id) {
+      setAssetsLoading(false)
+      setAssetsError('Faça login para ver o brand kit.')
+      return
+    }
+    setAssetsLoading(true)
+    setAssetsError(null)
+    try {
+      const [brandList, assetList] = await Promise.all([
+        getBrands(user.id).catch(() => [] as BrandRecord[]),
+        getImageBankAssets({}),
+      ])
+      const mapped: BrandAsset[] = (assetList || []).map((a) => ({
+        id: a.id,
+        title: a.name,
+        description: (a.tags || []).join(', '),
+        category: a.category || 'geral',
+        imageUrl: getAssetUrl(a),
+        aspectRatio: inferAspectRatio(a.width, a.height),
+        brand: a.brand,
+      }))
+      setBrands(brandList)
+      setActiveBrand((prev) => prev || brandList[0] || null)
+      setBaseAssets(mapped)
+    } catch (err: unknown) {
+      setAssetsError((err as Error)?.message || 'Falha ao carregar o acervo da marca.')
+    } finally {
+      setAssetsLoading(false)
+    }
+  }, [user?.id])
+
+  useEffect(() => {
+    void reload()
+  }, [reload])
+
+  // Presets de edição avançada (coleção studio_edit_presets, serviço real).
+  const [presets, setPresets] = useState<StudioEditPreset[]>([])
+  useEffect(() => {
+    if (!user?.id) return
+    listEditPresets()
+      .then(setPresets)
+      .catch(() => setPresets([]))
+  }, [user?.id])
 
   const categories = useMemo(() => {
     const unique = new Set<string>()
@@ -98,7 +165,7 @@ const brandKitPage = () => {
   const [selectMode, setSelectMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [advancedAsset, setAdvancedAsset] = useState<BrandAsset | null>(null)
-  const [variationsAsset, setVariationsAsset] = useState<BrandAsset | null>(null)
+  const [variationsAsset] = useState<BrandAsset | null>(null)
   const [bulkOpen, setBulkOpen] = useState(false)
   const [bulkProgress, setBulkProgress] = useState<{
     done: number
@@ -112,22 +179,11 @@ const brandKitPage = () => {
   const [exportFormat, setExportFormat] = useState<RasterizeFormat>('png')
   const [exporting, setExporting] = useState(false)
   const [savingEdit, setSavingEdit] = useState(false)
-  const [downloadingEditedId, setDownloadingEditedId] = useState<string | null>(null)
-  const [editedUrls, setEditedUrls] = useState<Record<string, string>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('brandkit:edited-urls') || '{}')
-    } catch {
-      return {}
-    }
-  })
-  const [agentArea, setAgentArea] = useState<BrandAgentArea>('logos')
+  const [editedUrls, setEditedUrls] = useState<Record<string, string>>(loadEditedUrls)
+  const [agentArea, setAgentArea] = useState<'logos' | 'guias' | 'fashion' | 'redes'>('logos')
   const [seedPrompt, setSeedPrompt] = useState<string | null>(null)
 
-  const presets = useStudioEditPresets()
-  const presetsLoading = presets.length === 0
-
   const activeBrandName = activeBrand?.name || 'MidiaViva'
-  const activeBrandColor = activeBrand?.color || '#7c3aed'
 
   const filteredAssets = useMemo(() => {
     let list = baseAssets
@@ -147,7 +203,7 @@ const brandKitPage = () => {
     return list
   }, [baseAssets, activeCategory, searchQuery, sortBy])
 
-  const askAgent = (prompt: string, area?: BrandAgentArea) => {
+  const askAgent = (prompt: string, area?: typeof agentArea) => {
     if (area) setAgentArea(area)
     setSeedPrompt(prompt + (seedPrompt ? '\n' : ''))
   }
@@ -156,7 +212,7 @@ const brandKitPage = () => {
     e.stopPropagation()
     setFavorites((prev) => {
       const next = { ...prev, [id]: !prev[id] }
-      legacyToast({
+      toast({
         title: next[id] ? 'Adicionado aos favoritos' : 'Removido dos favoritos',
         description: 'Asset atualizado no seu Brand Kit.',
       })
@@ -164,19 +220,18 @@ const brandKitPage = () => {
     })
   }
 
-  const handleDownload = (
-    asset: BrandAsset,
-    format: 'thumb' | 'social' | 'banner' | 'original',
-  ) => {
-    const url = asset.downloadOptions?.[format] || asset.imageUrl
+  const handleDownload = (asset: BrandAsset, format: 'original' | 'editada') => {
+    const url = format === 'editada' ? editedUrls[asset.id] || asset.imageUrl : asset.imageUrl
     window.open(url, '_blank')
-    toast.success(`Download do asset "${asset.title}" (${format.toUpperCase()}) iniciado.`)
+    toast({
+      title: `Download do asset "${asset.title}" iniciado.`,
+    })
   }
 
   const handleCopyLink = (asset: BrandAsset) => {
     navigator.clipboard.writeText(asset.imageUrl)
     setCopiedId(asset.id)
-    toast.success('Link copiado!')
+    toast({ title: 'Link copiado!' })
     setTimeout(() => setCopiedId(null), 2500)
   }
 
@@ -197,39 +252,42 @@ const brandKitPage = () => {
   }
 
   const handleDownloadFullKit = () => {
-    toast.info(`Compilando Kit Completo da marca ${activeBrandName}…`)
+    toast({
+      title: `Compilando Kit Completo da marca ${activeBrandName}…`,
+      description: 'O download das variações principais começou.',
+    })
     if (baseAssets[0]) window.open(baseAssets[0].imageUrl, '_blank')
   }
 
   const handleApplyBulkPreset = async (preset: StudioEditPreset) => {
     const items = selectedIds
       .map((id) => baseAssets.find((a) => a.id === id))
-      .filter(Boolean)
+      .filter((a): a is BrandAsset => Boolean(a))
       .map((a) => ({
         assetId: a.id,
         srcUrl: a.imageUrl,
         name: a.title,
         category: a.category || 'geral',
         brand: activeBrand?.id,
+        aspectRatio: a.aspectRatio,
         previousEditedUrl: editedUrls[a.id],
       }))
     setPresetPickerOpen(false)
     setBulkOpen(true)
     setBulkProgress({ done: 0, total: items.length, currentName: '', ok: 0, failed: 0 })
-    const result = await applyPresetToAssets(items, preset, setBulkProgress)
-    try {
-      const raw = localStorage.getItem('brandkit:edited-urls')
-      if (raw) setEditedUrls(JSON.parse(raw))
-    } catch {
-      /* ignore */
-    }
+    const result = await applyPresetToAssets(items, {
+      name: preset.name,
+      settings: preset.settings,
+    })
+    setEditedUrls(loadEditedUrls())
     setBulkOpen(false)
     setBulkProgress(null)
     setSelectMode(false)
     setSelectedIds([])
-    toast.success(
-      `Preset "${preset.name}" aplicado em ${result.ok} asset(s)${result.failed ? `, ${result.failed} falharam` : ''}.`,
-    )
+    void reload()
+    toast({
+      title: `Preset "${preset.name}" aplicado em ${result.ok} asset(s)${result.failed ? `, ${result.failed} falharam` : ''}.`,
+    })
   }
 
   const handleAdvancedSave = async (asset: BrandAsset, resultUrl: string) => {
@@ -251,12 +309,18 @@ const brandKitPage = () => {
         tags: ['brand_kit', 'edicao_avancada'],
         brand: activeBrand?.id,
       })
-      if (saved?.id) {
-        setEditedUrls((prev) => ({ ...prev, [asset.id]: getAssetUrl(saved) }))
+      const savedUrl = getAssetUrl(saved)
+      if (savedUrl) {
+        setEditedUrls((prev) => ({ ...prev, [asset.id]: savedUrl }))
       }
-      toast.success('Edição salva no acervo da marca.')
-    } catch (err) {
-      toast.error(getImageUrlErrorMessage(err))
+      toast({ title: 'Edição salva no acervo da marca.' })
+      甚
+    } catch (err: unknown) {
+      toast({
+        title: 'Falha ao salvar a edição',
+        description: (err as Error)?.message || 'Tente novamente.',
+        variant: 'destructive',
+      })
     } finally {
       setSavingEdit(false)
     }
@@ -276,26 +340,21 @@ const brandKitPage = () => {
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)
-      toast.success(`Exportado em ${exportFormat.toUpperCase()}.`)
+      toast({ title: `Exportado em ${exportFormat.toUpperCase()}.` })
       setExportTarget(null)
     } catch {
-      try {
-        await downloadAssetMedia(editedUrl, {
-          filename: `${asset.title.toLowerCase().replace(/[^a-z0-9]+/gi, '-')}-editada.${exportFormat === 'jpeg' ? 'jpg' : exportFormat}`,
-          mediaType: 'image',
-        })
-        setExportTarget(null)
-      } catch {
-        window.open(editedUrl, '_blank')
-        toast.error('O navegador bloqueou o download direto (CORS). Use "Salvar imagem como…".')
-      }
+      window.open(editedUrl, '_blank')
+      toast({
+        title: 'Download indireto',
+        description: 'O navegador bloqueou o download (CORS). Use "Salvar imagem como…".',
+      })
+      setExportTarget(null)
     } finally {
       setExporting(false)
     }
   }
 
   const isLoading = assetsLoading
-  const hasLoadedOnce = !isLoading
 
   return (
     <div className="min-h-dvh bg-background">
@@ -351,7 +410,7 @@ const brandKitPage = () => {
             <X className="h-8 w-8 text-destructive mx-auto" />
             <h3 className="font-bold">Erro ao carregar o brand kit</h3>
             <p className="text-sm text-muted-foreground">{assetsError}</p>
-            <Button variant="outline" onClick={reload} className="rounded-xl">
+            <Button variant="outline" onClick={() => void reload()} className="rounded-xl">
               Tentar novamente
             </Button>
           </Card>
@@ -605,18 +664,14 @@ const brandKitPage = () => {
                                 size="sm"
                                 onClick={(e) => {
                                   e.stopPropagation()
-                                  if (editedUrls[asset.id]) setExportTarget(asset)
+                                  if (editedUrls[asset.id]) handleDownload(asset, 'editada')
                                   else handleDownload(asset, 'original')
                                 }}
                                 className="flex-1 h-9 rounded-xl gap-1.5 font-bold text-xs"
                               >
                                 <Download className="h-3.5 w-3.5" />
                                 <span>
-                                  {downloadingEditedId === asset.id
-                                    ? 'Baixando…'
-                                    : editedUrls[asset.id]
-                                      ? 'Baixar Editada'
-                                      : 'Baixar Original'}
+                                  {editedUrls[asset.id] ? 'Baixar Editada' : 'Baixar Original'}
                                 </span>
                               </Button>
                               <Button
@@ -701,7 +756,7 @@ const brandKitPage = () => {
       {variationsAsset && (
         <TemplateVariationsModal
           open
-          onOpenChange={(open) => !open && setVariationsAsset(null)}
+          onOpenChange={() => undefined}
           templateId={variationsAsset.id}
           templateTitle={variationsAsset.title}
           templateUrl={variationsAsset.imageUrl}
@@ -769,4 +824,4 @@ const brandKitPage = () => {
   )
 }
 
-export default brandKitPage
+export default BrandKitPage
