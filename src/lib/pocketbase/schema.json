@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T00:34:10.599Z",
+  "generatedAt": "2026-12-10T00:51:00.501Z",
   "collections": [
     {
       "name": "users",
@@ -2594,6 +2594,12 @@
         },
         {
           "name": "failure_notified",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "invoice_sent",
           "type": "bool",
           "required": false,
           "system": false
@@ -8327,6 +8333,53 @@
       ],
       "indexes": [
         "CREATE UNIQUE INDEX idx_payment_failure_alerts_payment ON payment_failure_alerts (asaas_payment_id)"
+      ]
+    },
+    {
+      "name": "payment_invoice_mails",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": "",
+        "update": "",
+        "delete": ""
+      },
+      "fields": [
+        {
+          "name": "asaas_payment_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "event",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "amount",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "user_email",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_payment_invoice_mails_payment ON payment_invoice_mails (asaas_payment_id)"
       ]
     }
   ]

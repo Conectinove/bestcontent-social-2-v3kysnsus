@@ -12,7 +12,6 @@ export interface CreateAsaasPaymentInput {
 
 export interface AsaasPaymentResult {
   success: boolean
-  mockMode?: boolean
   paymentId?: string
   asaasId?: string
   status: string

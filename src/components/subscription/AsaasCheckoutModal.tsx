@@ -81,9 +81,7 @@ export function AsaasCheckoutModal({
       setResult(res)
       toast({
         title: 'Cobrança gerada!',
-        description: res.mockMode
-          ? 'Gateway pronto (chave Asaas em configuração). Prossiga com as instruções de teste.'
-          : 'Cobrança oficial criada no Asaas com sucesso.',
+        description: 'Cobrança oficial criada no Asaas com sucesso.',
       })
     } catch (err: any) {
       toast({
@@ -199,12 +197,12 @@ export function AsaasCheckoutModal({
           <div className="p-3 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-xs space-y-1">
             <div className="flex items-center gap-1.5 font-bold text-purple-700 dark:text-purple-300">
               <Key className="w-3.5 h-3.5" />
-              <span>Chave ASAAS_API_KEY aguardada</span>
+              <span>Chave ASAAS_API_KEY não configurada</span>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              O checkout funcionará em modo demonstração/homologação até a chave oficial ser
-              adicionada no painel Skip Cloud. Ao adicionar o segredo, o modo real é ativado em
-              tempo de execução sem necessidade de rebuild.
+              Enquanto a chave oficial não for adicionada nos segredos do Skip Cloud, a geração da
+              cobrança é bloqueada (nenhum pagamento é criado). Ao adicionar o segredo, o modo real
+              é ativado em tempo de execução sem necessidade de rebuild.
             </p>
           </div>
         )}
@@ -279,19 +277,6 @@ export function AsaasCheckoutModal({
         {/* Exibição da cobrança gerada */}
         {result && (
           <div className="space-y-4 pt-1">
-            {result.mockMode && (
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
-                <div>
-                  <p className="font-bold">Pagamento em Configuração</p>
-                  <p className="text-[11px] opacity-90">
-                    O checkout está 100% pronto. Cole sua chave de API do Asaas nos Segredos da
-                    plataforma para cobranças reais.
-                  </p>
-                </div>
-              </div>
-            )}
-
             {/* Pix Detalhes */}
             {billingType === 'PIX' && (
               <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-muted/40 border border-border/80 text-center space-y-3">

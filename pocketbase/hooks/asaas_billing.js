@@ -68,64 +68,13 @@ routerAdd(
     const usersCol = e.app.findCollectionByNameOrId('_pb_users_auth_')
     const user = e.app.findRecordById(usersCol.id, authRecord.id)
 
-    // Se a chave Asaas ainda não foi cadastrada nos segredos pelo usuário:
+    // Fail-closed: sem ASAAS_API_KEY configurada nos segredos, nenhuma cobrança
+    // é gerada e NADA é gravado localmente (mesmo padrão das rotas
+    // cancel-subscription/refund). Um PIX fake nunca é devolvido ao usuário.
     if (!apiKey) {
-      // Registra a tentativa de pagamento como 'pending' no banco local
-      // e devolve resposta amigável de configuração com dados simulados/amigáveis
-      const localPayment = new Record(paymentsCol)
-      localPayment.set('user', user.id)
-      localPayment.set('type', type)
-      localPayment.set('item_id', itemId)
-      localPayment.set(
-        'item_title',
-        itemTitle || (type === 'plan' ? `Plano ${itemId}` : `${creditsAmount} créditos`),
-      )
-      localPayment.set('amount', amount)
-      localPayment.set('billing_type', billingType)
-      localPayment.set('status', 'pending')
-      localPayment.set('credits_amount', creditsAmount)
-      localPayment.set(
-        'metadata',
-        JSON.stringify({
-          source: 'midiaviva_checkout',
-          mockMode: true,
-          reason: 'asaas_key_not_configured',
-          cycle: cycle,
-        }),
-      )
-      e.app.save(localPayment)
-
-      return e.json(200, {
-        success: true,
-        mockMode: true,
-        environment: 'sandbox',
-        paymentId: localPayment.id,
-        status: 'pending',
-        message:
-          'Checkout em modo de configuração/demonstração. Insira a chave ASAAS_API_KEY no painel do Skip Cloud para ativar pagamentos reais.',
-        details: {
-          billingType,
-          amount,
-          itemTitle:
-            itemTitle || (type === 'plan' ? `Plano ${itemId}` : `${creditsAmount} Créditos Extras`),
-          pix:
-            billingType === 'PIX'
-              ? {
-                  copyPaste:
-                    '00020126580014br.gov.bcb.pix0136midiaviva-bestcontent-asaas-checkout520400005303986540' +
-                    amount.toFixed(2) +
-                    '5802BR5915MIDIAVIVA BESTC6009SAO PAULO62070503***6304E8A2',
-                  qrCodeUrl:
-                    'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=midiaviva-asaas-checkout-' +
-                    localPayment.id,
-                }
-              : null,
-          bankSlipUrl:
-            billingType === 'BOLETO'
-              ? 'https://sandbox.asaas.com/b/pdf/demo-' + localPayment.id
-              : null,
-          invoiceUrl: 'https://sandbox.asaas.com/i/demo-' + localPayment.id,
-        },
+      return e.json(400, {
+        error:
+          'Pagamento indisponível: a chave ASAAS_API_KEY não está configurada nos segredos do Skip Cloud. Nenhuma cobrança foi gerada.',
       })
     }
 
@@ -531,6 +480,148 @@ routerAdd('POST', '/backend/v1/asaas/webhook', (e) => {
     }
   }
 
+  // sendPaymentInvoiceEmail — INLINE no callback (regra da casa: o JSVM não
+  // enxerga declarações do topo do arquivo). Envia a fatura ao usuário quando
+  // um pagamento é confirmado. Anti-duplicidade em DUAS camadas (mesmo padrão
+  // do notifyPaymentFailure): flag payments.invoice_sent + coleção
+  // payment_invoice_mails (chave ÚNICA por asaas_payment_id, migration 0180).
+  const sendPaymentInvoiceEmail = function (
+    e,
+    paymentRecord,
+    userRec,
+    usersCol,
+    asaasPaymentId,
+    event,
+  ) {
+    try {
+      // Camada 1: flag no próprio pagamento
+      if (paymentRecord.getBool('invoice_sent')) {
+        console.log('[Asaas InvoiceEmail] Fatura já enviada para:', asaasPaymentId)
+        return
+      }
+
+      const amount = paymentRecord.getFloat('amount') || 0
+      const amountBRL = 'R$ ' + amount.toFixed(2).replace('.', ',')
+      const itemTitle =
+        paymentRecord.getString('item_title') ||
+        paymentRecord.getString('item_id') ||
+        'Assinatura MidiaViva'
+      const paidAt = paymentRecord.getString('paid_at') || ''
+      const paidAtBRL = paidAt
+        ? new Date(paidAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+        : new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+      const billingType = paymentRecord.getString('billing_type') || ''
+      const billingLabel =
+        billingType === 'PIX'
+          ? 'PIX'
+          : billingType === 'CREDIT_CARD'
+            ? 'Cartão de crédito'
+            : billingType === 'BOLETO'
+              ? 'Boleto bancário'
+              : billingType || '—'
+      const asaasInvoiceUrl = paymentRecord.getString('asaas_invoice_url') || ''
+      const userEmail = String(userRec.getString('email') || '').trim()
+      const userName = userRec.getString('name') || 'Cliente'
+      if (!userEmail) {
+        console.log('[Asaas InvoiceEmail] Sem e-mail no usuário do pagamento:', asaasPaymentId)
+        return
+      }
+
+      // Camada 2: registro imutável com chave única por pagamento
+      let ledgerColId = ''
+      try {
+        ledgerColId = e.app.findCollectionByNameOrId('payment_invoice_mails').id
+      } catch (_) {
+        console.log(
+          '[Asaas InvoiceEmail] Coleção payment_invoice_mails ausente — rodar a migration 0180.',
+        )
+      }
+
+      const detailRows =
+        '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Produto</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
+        itemTitle +
+        '</td></tr>' +
+        '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Valor pago</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;font-weight:bold;color:#7c3aed;">' +
+        amountBRL +
+        '</td></tr>' +
+        '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Forma de pagamento</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
+        billingLabel +
+        '</td></tr>' +
+        '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Data do pagamento</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
+        paidAtBRL +
+        '</td></tr>' +
+        '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Pagamento (Asaas)</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;"><code>' +
+        asaasPaymentId +
+        '</code></td></tr>'
+
+      const html =
+        '<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">' +
+        '<h2 style="color:#7c3aed;margin:0 0 4px;">✅ Pagamento confirmado — fatura</h2>' +
+        '<p style="color:#555;font-size:13px;margin:0 0 16px;">MidiaViva · Nota fiscal simples</p>' +
+        '<p style="color:#555;font-size:13px;margin:0 0 14px;">Olá ' +
+        userName +
+        ', recebemos seu pagamento com sucesso. Segue a fatura da sua cobrança:</p>' +
+        '<table style="border-collapse:collapse;width:100%;font-size:13px;">' +
+        '<tr style="background:#f5f3ff;"><th style="padding:6px 10px;text-align:left;">Campo</th><th style="padding:6px 10px;text-align:right;">Detalhe</th></tr>' +
+        detailRows +
+        '</table>' +
+        (asaasInvoiceUrl
+          ? '<p style="margin:14px 0 0;"><a href="' +
+            asaasInvoiceUrl +
+            '" style="display:inline-block;background:#7c3aed;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:bold;text-decoration:none;">Ver fatura completa na Asaas</a></p>'
+          : '') +
+        '<p style="color:#555;font-size:13px;margin:14px 0 0;">Histórico completo em <a href="https://midiaviva.ai/app/pagamentos" style="color:#7c3aed;font-weight:bold;">midiaviva.ai/app/pagamentos</a>.</p>' +
+        '<p style="color:#999;font-size:11px;margin-top:16px;">E-mail automático do portal MidiaViva.ai — integração Asaas.</p>' +
+        '</div>'
+
+      let sent = false
+      try {
+        const message = new MailerMessage({
+          fromMail: $app.settings().meta.senderAddress,
+          fromName: $app.settings().meta.senderName,
+          to: [{ address: userEmail }],
+          subject: 'MidiaViva · Pagamento confirmado — ' + amountBRL + ' (' + itemTitle + ')',
+          html: html,
+        })
+        $app.newMailClient().send(message)
+        sent = true
+      } catch (mailErr) {
+        console.log('[Asaas InvoiceEmail] Erro ao enviar fatura para ' + userEmail + ':', mailErr)
+      }
+
+      // Marca as flags APENAS se o e-mail realmente saiu (reenvio seguro num
+      // webhook reenviado pela Asaas enquanto o envio estiver falhando).
+      if (sent) {
+        paymentRecord.set('invoice_sent', true)
+        e.app.save(paymentRecord)
+
+        if (ledgerColId) {
+          try {
+            const entry = new Record(e.app.findCollectionByNameOrId('payment_invoice_mails'))
+            entry.set('asaas_payment_id', asaasPaymentId)
+            entry.set('event', event)
+            entry.set('amount', amount)
+            entry.set('user_email', userEmail)
+            e.app.save(entry)
+          } catch (lErr) {
+            console.log('[Asaas InvoiceEmail] Erro ao registrar no ledger:', lErr)
+          }
+        }
+      }
+
+      if (sent) {
+        console.log(
+          '[Asaas InvoiceEmail] Fatura enviada para',
+          userEmail,
+          '— pagamento',
+          asaasPaymentId,
+        )
+      }
+    } catch (err) {
+      console.log('[Asaas InvoiceEmail] Erro geral (webhook preservado):', err)
+    }
+  }
+
   // 1. EVENTO: PAGAMENTO CONFIRMADO
   if (isConfirmed) {
     // IDEMPOTÊNCIA: Se já foi marcado como pago/confirmado, não credita novamente!
@@ -560,6 +651,9 @@ routerAdd('POST', '/backend/v1/asaas/webhook', (e) => {
         e.app.save(userRec)
         console.log('[Asaas Webhook] Plano atualizado para', itemId, 'para o usuário', userId)
       }
+
+      // Fatura por e-mail (automática na confirmação), com anti-duplicidade.
+      sendPaymentInvoiceEmail(e, paymentRecord, userRec, usersCol, asaasPaymentId, event)
     } catch (userErr) {
       console.log('[Asaas Webhook] Erro ao creditar usuário:', userErr)
     }
