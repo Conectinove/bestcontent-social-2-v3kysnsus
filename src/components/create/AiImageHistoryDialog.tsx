@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/hooks/use-toast'
-import { listMyAiImages, type AiImageRecord } from '@/services/ai-images'
+import { listMyAiImages, type AiImageGeneration as AiImageRecord } from '@/services/ai-images'
 
 interface Props {
   open: boolean
