@@ -63,6 +63,43 @@ function csvEscape(v: string): string {
   return `"${(v || '').replace(/"/g, '""')}"`
 }
 
+/** Situação do bloqueio na lista: agendado para o futuro, ativo, ou expirado. */
+function domainStatus(d: CommunityBlockedDomain): {
+  label: string
+  detail: string
+  tone: string
+} {
+  const startMs = d.start_at ? new Date(d.start_at).getTime() : NaN
+  const endMs = d.end_at ? new Date(d.end_at).getTime() : NaN
+  const now = Date.now()
+  if (!Number.isNaN(startMs) && startMs > now) {
+    return {
+      label: 'Agendado',
+      detail: `agendado para ${formatDate(d.start_at)}`,
+      tone: 'text-amber-700 dark:text-amber-400 border-amber-300 dark:border-amber-700',
+    }
+  }
+  if (!Number.isNaN(endMs) && endMs <= now) {
+    return {
+      label: 'Expirado',
+      detail: `vigia até ${formatDate(d.end_at)}`,
+      tone: 'text-muted-foreground border-border',
+    }
+  }
+  if (!Number.isNaN(endMs)) {
+    return {
+      label: 'Ativo',
+      detail: `ativo desde ${formatDate(d.start_at)} · até ${formatDate(d.end_at)}`,
+      tone: 'text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-700',
+    }
+  }
+  return {
+    label: 'Ativo',
+    detail: d.start_at ? `ativo desde ${formatDate(d.start_at)}` : 'ativo desde sempre',
+    tone: 'text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-700',
+  }
+}
+
 function exportRejectionsCsv(items: CommunityImportRejection[]): void {
   const head = ['Data', 'Motivo', 'Host', 'URL', 'Usuário']
   const lines = items.map((it) =>
@@ -106,6 +143,9 @@ export default function CommunityImportSecurityPanel({ mode }: CommunityImportSe
   const [domainsLoading, setDomainsLoading] = useState(false)
   const [newDomain, setNewDomain] = useState('')
   const [newNote, setNewNote] = useState('')
+  // Agendamento: início obrigatório (default = agora), fim opcional.
+  const [newStartAt, setNewStartAt] = useState('')
+  const [newEndAt, setNewEndAt] = useState('')
   const [isAdding, setIsAdding] = useState(false)
   const [removeTarget, setRemoveTarget] = useState<CommunityBlockedDomain | null>(null)
   const [isRemoving, setIsRemoving] = useState(false)
@@ -193,12 +233,38 @@ export default function CommunityImportSecurityPanel({ mode }: CommunityImportSe
       toast({ title: 'Informe o domínio a bloquear', variant: 'destructive' })
       return
     }
+    const startValue = newStartAt ? new Date(newStartAt).toISOString() : new Date().toISOString()
+    if (newStartAt && Number.isNaN(new Date(newStartAt).getTime())) {
+      toast({ title: 'Data de início inválida', variant: 'destructive' })
+      return
+    }
+    let endValue = ''
+    if (newEndAt) {
+      const endMs = new Date(newEndAt).getTime()
+      if (Number.isNaN(endMs)) {
+        toast({ title: 'Data de fim inválida', variant: 'destructive' })
+        return
+      }
+      if (endMs <= new Date(startValue).getTime()) {
+        toast({ title: 'A data de fim deve ser posterior à de início', variant: 'destructive' })
+        return
+      }
+      endValue = new Date(newEndAt).toISOString()
+    }
     setIsAdding(true)
     try {
-      await addBlockedDomain(domain, newNote.trim())
-      toast({ title: 'Domínio bloqueado!' })
+      await addBlockedDomain(domain, newNote.trim(), startValue, endValue)
+      toast({
+        title: endValue
+          ? 'Domínio bloqueado (com prazo)!'
+          : startValue > new Date().toISOString()
+            ? 'Bloqueio agendado!'
+            : 'Domínio bloqueado!',
+      })
       setNewDomain('')
       setNewNote('')
+      setNewStartAt('')
+      setNewEndAt('')
       await loadDomains()
     } catch (err: any) {
       toast({
@@ -375,7 +441,8 @@ export default function CommunityImportSecurityPanel({ mode }: CommunityImportSe
     <div className="space-y-3" data-testid="admin-blocked-domains-panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          Domínios banidos do importador de notícias — links desses sites são sempre recusados.
+          Domínios banidos do importador de notícias — com agendamento: o bloqueio vale a partir da
+          data de início (e até a data de fim, se definida), podendo ser cancelado antes.
         </p>
         <Button
           type="button"
@@ -426,7 +493,7 @@ export default function CommunityImportSecurityPanel({ mode }: CommunityImportSe
       <form onSubmit={handleAddDomain} className="space-y-2" data-testid="admin-domain-create">
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="flex-1 space-y-1">
-            <Label htmlFor="blocked-domain" className="text-xs font-semibold sr-only">
+            <Label htmlFor="blocked-domain" className="text-xs font-semibold">
               Domínio a bloquear
             </Label>
             <Input
@@ -439,7 +506,7 @@ export default function CommunityImportSecurityPanel({ mode }: CommunityImportSe
             />
           </div>
           <div className="flex-1 space-y-1">
-            <Label htmlFor="blocked-domain-note" className="text-xs font-semibold sr-only">
+            <Label htmlFor="blocked-domain-note" className="text-xs font-semibold">
               Observação (opcional)
             </Label>
             <Input
@@ -454,7 +521,7 @@ export default function CommunityImportSecurityPanel({ mode }: CommunityImportSe
           <Button
             type="submit"
             size="sm"
-            className="rounded-xl text-xs gap-1.5 self-start"
+            className="rounded-xl text-xs gap-1.5 self-start sm:self-end"
             disabled={isAdding}
           >
             {isAdding ? (
@@ -464,6 +531,35 @@ export default function CommunityImportSecurityPanel({ mode }: CommunityImportSe
             )}
             Bloquear
           </Button>
+        </div>
+        {/* Agendamento: início (obrigatório, default agora) e fim (opcional) */}
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex-1 space-y-1">
+            <Label htmlFor="blocked-domain-start" className="text-xs font-semibold">
+              Início do bloqueio
+            </Label>
+            <Input
+              id="blocked-domain-start"
+              type="datetime-local"
+              autoComplete="off"
+              value={newStartAt}
+              onChange={(e) => setNewStartAt(e.target.value)}
+              className="rounded-xl text-xs h-9"
+            />
+          </div>
+          <div className="flex-1 space-y-1">
+            <Label htmlFor="blocked-domain-end" className="text-xs font-semibold">
+              Fim do bloqueio (opcional)
+            </Label>
+            <Input
+              id="blocked-domain-end"
+              type="datetime-local"
+              autoComplete="off"
+              value={newEndAt}
+              onChange={(e) => setNewEndAt(e.target.value)}
+              className="rounded-xl text-xs h-9"
+            />
+          </div>
         </div>
       </form>
 
@@ -475,6 +571,7 @@ export default function CommunityImportSecurityPanel({ mode }: CommunityImportSe
       ) : (
         <ul className="space-y-2 max-h-64 overflow-y-auto pr-1">
           {domains.map((d) => {
+            const status = domainStatus(d)
             const rejects = rejectionsByHost
               .filter(([host]) => host === d.domain || host.endsWith(`.${d.domain}`))
               .reduce((acc, [, n]) => acc + n, 0)
@@ -486,9 +583,15 @@ export default function CommunityImportSecurityPanel({ mode }: CommunityImportSe
               >
                 <Globe className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-foreground truncate">{d.domain}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs font-semibold text-foreground truncate">{d.domain}</p>
+                    <Badge variant="outline" className={`text-[10px] shrink-0 ${status.tone}`}>
+                      {status.label}
+                    </Badge>
+                  </div>
                   <p className="text-[10px] text-muted-foreground truncate">
-                    {d.note ? `${d.note} · ` : ''}adicionado em {formatDate(d.created)}
+                    {d.note ? `${d.note} · ` : ''}
+                    {status.detail}
                     {rejects > 0 ? ` · ${rejects} recusa${rejects > 1 ? 's' : ''}` : ''}
                   </p>
                 </div>

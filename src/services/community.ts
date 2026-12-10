@@ -371,6 +371,10 @@ export interface CommunityBlockedDomain {
   id: string
   domain: string
   note: string
+  /** Quando o bloqueio passa a valer (ISO). Vazio/legado = já vale. */
+  start_at: string
+  /** Quando o bloqueio deixa de valer (ISO). Vazio = sem prazo. */
+  end_at: string
   created: string
 }
 
@@ -386,10 +390,15 @@ export async function listBlockedDomains(): Promise<CommunityBlockedDomain[]> {
   return Array.isArray(res?.items) ? res.items : []
 }
 
-export async function addBlockedDomain(domain: string, note: string): Promise<void> {
+export async function addBlockedDomain(
+  domain: string,
+  note: string,
+  startAt?: string,
+  endAt?: string,
+): Promise<void> {
   await pb.send('/backend/v1/community/blocked-domains', {
     method: 'POST',
-    body: JSON.stringify({ domain, note }),
+    body: JSON.stringify({ domain, note, start_at: startAt, end_at: endAt }),
   })
 }
 

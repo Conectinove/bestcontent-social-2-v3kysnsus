@@ -135,6 +135,10 @@ routerAdd(
 
     // Domínios bloqueados pelo admin: o host e cada sufixo com pelo menos
     // dois rótulos (ex.: a.b.site.com → a.b.site.com, b.site.com, site.com).
+    // Bloqueio com agendamento (migration 0194): só vale quando
+    // agora >= start_at (e, se houver end_at, agora <= end_at). Enquanto o
+    // agendamento não começou (ou já terminou), a importação funciona normal.
+    const nowMs = Date.now()
     const hostParts = targetHost.split('.')
     for (let i = 0; i < hostParts.length - 1; i++) {
       const candidate = hostParts.slice(i).join('.')
@@ -147,9 +151,25 @@ routerAdd(
         { d: candidate },
       )
       if (hits && hits.length > 0) {
+        const rec = hits[0]
+        const startRaw = rec.getString('start_at')
+        // Registros sem start_at (legado): bloqueio vale desde sempre.
+        if (startRaw) {
+          const startMs = new Date(startRaw).getTime()
+          if (isNaN(startMs) || nowMs < startMs) {
+            continue // agendamento ainda não começou: domínio liberado
+          }
+          const endRaw = rec.getString('end_at')
+          if (endRaw) {
+            const endMs = new Date(endRaw).getTime()
+            if (!isNaN(endMs) && nowMs > endMs) {
+              continue // bloqueio já expirou: domínio liberado
+            }
+          }
+        }
         return refuse(
           'blocked_domain',
-          'Domínio bloqueado pelo administrador. Esta notícia não pode ser importada deste site.',
+          'Domínio bloqueado pelo administrador (bloqueio vigente). Esta notícia não pode ser importada deste site.',
         )
       }
     }
