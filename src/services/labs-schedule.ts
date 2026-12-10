@@ -5,15 +5,17 @@ import { pb } from '@/lib/pocketbase/client'
  *
  * Backend: hook labs_schedule.js — rotas já deployadas com $apis.requireAuth()
  * e checagem de admin server-side:
- *   GET  /backend/v1/labs/schedule         -> { items: LabsScheduleItem[] }
- *   POST /backend/v1/labs/schedule         -> cria/atualiza (upsert por id)
- *   POST /backend/v1/labs/schedule/delete  -> remove (cancela)
+ *   GET  /backend/v1/labs/schedule          -> { items: LabsScheduleItem[] }
+ *   POST /backend/v1/labs/schedule          -> cria/atualiza (upsert por id)
+ *   POST /backend/v1/labs/schedule/update   -> edita data/hora/redes/recorrência
+ *   POST /backend/v1/labs/schedule/delete   -> remove (cancela)
  *
- * Coleção labs_publication_schedule (migrations 0197/0198): relação user
+ * Coleção labs_publication_schedule (migrations 0197/0199): relação user
  * obrigatória, campos section/item_id/title/url/scheduled_at/status/
- * auto_share/networks/published_at/auto_shared_at. O cron do hook publica
- * vencidos a cada 5 min; falha de auto-share nunca quebra a publicação
- * (o rastro fica em auto_shared_at).
+ * auto_share/networks/recurrence/published_at/auto_shared_at/gcal_event_id/
+ * gcal_status. O cron do hook publica vencidos a cada 5 min e cria o evento
+ * no Google Calendar do dono (owner mode); falha de auto-share/gcal nunca
+ * quebra a publicação.
  */
 
 export interface LabsScheduleItem {
@@ -26,6 +28,9 @@ export interface LabsScheduleItem {
   status: string
   autoShare: boolean
   networks: string[]
+  recurrence: string
+  gcalStatus: string
+  gcalEventId: string
   publishedAt: string
   autoSharedAt: string
   created: string
@@ -42,7 +47,27 @@ export interface LabsScheduleInput {
   scheduledAt: string
   autoShare?: boolean
   networks?: string[]
+  recurrence?: 'none' | 'weekly' | 'monthly'
 }
+
+const NETWORKS_ALLOWED = ['instagram', 'facebook', 'linkedin', 'x', 'whatsapp']
+const RECURRENCE_ALLOWED = ['none', 'weekly', 'monthly']
+
+const sanitizeInput = (input: LabsScheduleInput) => ({
+  id: input.id || undefined,
+  section: String(input.section || '').slice(0, 100),
+  itemId: String(input.itemId || '').slice(0, 200),
+  title: String(input.title || '').slice(0, 2000),
+  url: String(input.url || '').slice(0, 2000),
+  scheduledAt: input.scheduledAt,
+  autoShare: input.autoShare === true,
+  networks: Array.isArray(input.networks)
+    ? input.networks.filter((n) => NETWORKS_ALLOWED.includes(n)).slice(0, 10)
+    : [],
+  recurrence: RECURRENCE_ALLOWED.includes(String(input.recurrence || 'none'))
+    ? String(input.recurrence)
+    : 'none',
+})
 
 /** Lista os agendamentos do admin autenticado (máx. 300, ordenados por data). */
 export async function listLabsSchedule(): Promise<LabsScheduleItem[]> {
@@ -62,6 +87,11 @@ export async function listLabsSchedule(): Promise<LabsScheduleItem[]> {
     status: String(it.status || 'scheduled'),
     autoShare: it.autoShare === true,
     networks: Array.isArray(it.networks) ? it.networks.map((n) => String(n)).slice(0, 10) : [],
+    recurrence: ['none', 'weekly', 'monthly'].includes(String(it.recurrence))
+      ? String(it.recurrence)
+      : 'none',
+    gcalStatus: String(it.gcalStatus || ''),
+    gcalEventId: String(it.gcalEventId || ''),
     publishedAt: String(it.publishedAt || ''),
     autoSharedAt: String(it.autoSharedAt || ''),
     created: String(it.created || ''),
@@ -80,19 +110,32 @@ export async function createLabsSchedule(
     '/backend/v1/labs/schedule',
     {
       method: 'POST',
-      body: {
-        id: input.id || undefined,
-        section: String(input.section || '').slice(0, 100),
-        itemId: String(input.itemId || '').slice(0, 200),
-        title: String(input.title || '').slice(0, 2000),
-        url: String(input.url || '').slice(0, 2000),
-        scheduledAt: input.scheduledAt,
-        autoShare: input.autoShare === true,
-        networks: Array.isArray(input.networks) ? input.networks.slice(0, 10) : [],
-      },
+      body: sanitizeInput(input),
     },
   )
   return { success: res.success === true, item: res.item }
+}
+
+/**
+ * Edita um agendamento existente: data/hora, redes de auto-share e
+ * recorrência. Título/section/item não mudam (são do item editorial).
+ */
+export async function updateLabsSchedule(
+  input: LabsScheduleInput & { id: string },
+): Promise<{ success: boolean; item?: LabsScheduleItem; rescheduled?: boolean }> {
+  if (!input.id) throw new Error('Agendamento sem id para editar.')
+  if (!input.scheduledAt || isNaN(Date.parse(input.scheduledAt))) {
+    throw new Error('Informe uma data/hora válida.')
+  }
+  const res = await pb.send<{
+    success: boolean
+    item?: LabsScheduleItem
+    rescheduled?: boolean
+  }>('/backend/v1/labs/schedule/update', {
+    method: 'POST',
+    body: sanitizeInput(input),
+  })
+  return { success: res.success === true, item: res.item, rescheduled: res.rescheduled === true }
 }
 
 /** Cancela (remove) um agendamento do Labs. */

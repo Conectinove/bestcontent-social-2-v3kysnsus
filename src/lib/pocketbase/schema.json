@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T19:35:38.286Z",
+  "generatedAt": "2026-12-10T20:02:47.346Z",
   "collections": [
     {
       "name": "users",
@@ -9144,6 +9144,18 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "gcal_event_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "gcal_status",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [

@@ -11,6 +11,7 @@ import {
   RotateCcw,
   FileDown,
   FileText as FileTextIcon,
+  Share2,
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -22,6 +23,11 @@ import { getBrands } from '@/services/brands'
 import { listLabsBlogPosts, type LabsBlogPost } from '@/services/labs-blog'
 import { listLabsEmailTemplates, type LabsEmailTemplate } from '@/services/labs-email-templates'
 import { fetchLabsEditorial, type LabsEditorialSections } from '@/services/labs-editorial'
+import {
+  listLabsSchedule,
+  LABS_SHARE_NETWORKS,
+  type LabsScheduleItem,
+} from '@/services/labs-schedule'
 
 /**
  * Métricas dos Labs (só admin master) — números reais dos conteúdos
@@ -66,22 +72,26 @@ export function LabsMetricsPanel() {
   const [webVisible, setWebVisible] = useState(0)
   const [editorialSections, setEditorialSections] = useState<LabsEditorialSections | null>(null)
   const [editorialUpdated, setEditorialUpdated] = useState<string | undefined>(undefined)
+  const [schedule, setSchedule] = useState<LabsScheduleItem[]>([])
+  const [periodDays, setPeriodDays] = useState(0) // 0 = tudo
 
   const load = useCallback(async () => {
     if (!user?.id) return
     setLoading(true)
     setError(null)
     try {
-      // Blog e Email já têm serviços com filtro por usuário.
-      const [blogPosts, emailTemplates, editorial] = await Promise.all([
+      // Blog, Email, editorial e agendamentos (serviços com filtro por usuário).
+      const [blogPosts, emailTemplates, editorial, scheduleItems] = await Promise.all([
         listLabsBlogPosts(user.id).catch(() => [] as LabsBlogPost[]),
         listLabsEmailTemplates(user.id).catch(() => [] as LabsEmailTemplate[]),
         fetchLabsEditorial().catch(() => ({ sections: null, updated: undefined })),
+        listLabsSchedule().catch(() => [] as LabsScheduleItem[]),
       ])
       setBlog(blogPosts)
       setEmails(emailTemplates)
       setEditorialSections(editorial.sections)
       setEditorialUpdated(editorial.updated)
+      setSchedule(scheduleItems)
 
       // Posts sociais (coleção posts, filtro por usuário, página única limitada).
       try {
@@ -184,6 +194,67 @@ export function LabsMetricsPanel() {
     return Object.keys(editorialSections).length
   }, [editorialSections])
 
+  // ============ Métricas por rede social (auto-share dos agendamentos) ====
+  const periodFilteredSchedule = useMemo(() => {
+    if (periodDays <= 0) return schedule
+    const min = Date.now() - periodDays * 24 * 60 * 60 * 1000
+    return schedule.filter((s) => {
+      const t = Date.parse(s.scheduledAt || '')
+      return !isNaN(t) && t >= min
+    })
+  }, [schedule, periodDays])
+
+  const networkMetrics = useMemo(() => {
+    const byNetwork = new Map<
+      string,
+      { scheduled: number; sharesPending: number; sharesDone: number; gcalSynced: number }
+    >()
+    for (const n of LABS_SHARE_NETWORKS) {
+      byNetwork.set(n.value, { scheduled: 0, sharesPending: 0, sharesDone: 0, gcalSynced: 0 })
+    }
+    for (const s of periodFilteredSchedule) {
+      if (!s.autoShare) continue
+      const sharesDone = s.status === 'published' && !!s.autoSharedAt
+      for (const n of s.networks) {
+        const entry = byNetwork.get(n)
+        if (!entry) continue
+        entry.scheduled += 1
+        if (sharesDone) entry.sharesDone += 1
+        else entry.sharesPending += 1
+      }
+      for (const n of s.networks) {
+        if (s.gcalStatus === 'synced') {
+          const entry = byNetwork.get(n)
+          if (entry) entry.gcalSynced += 1
+        }
+      }
+    }
+    return LABS_SHARE_NETWORKS.map((n) => {
+      const e = byNetwork.get(n.value)!
+      return {
+        network: n.value,
+        label: n.label,
+        scheduled: e.scheduled,
+        sharesPending: e.sharesPending,
+        sharesDone: e.sharesDone,
+        gcalSynced: e.gcalSynced,
+      }
+    })
+  }, [periodFilteredSchedule])
+
+  const totalNetworkShares = useMemo(
+    () =>
+      networkMetrics.reduce(
+        (acc, n) => ({
+          scheduled: acc.scheduled + n.scheduled,
+          pending: acc.pending + n.sharesPending,
+          done: acc.done + n.sharesDone,
+        }),
+        { scheduled: 0, pending: 0, done: 0 },
+      ),
+    [networkMetrics],
+  )
+
   // Atividade recente: últimos eventos entre blog, templates e posts.
   const recentEvents: RecentEvent[] = useMemo(() => {
     const events: RecentEvent[] = []
@@ -217,13 +288,32 @@ export function LabsMetricsPanel() {
       lines.push([esc(s.label), s.total, s.published ?? '—', s.drafts, esc(s.note)].join(';'))
     }
     lines.push('')
+    lines.push(
+      `Redes sociais (auto-share)${
+        periodDays > 0 ? ` — últimos ${periodDays} dias` : ' — período completo'
+      }`,
+    )
+    lines.push('Rede;Agendamentos;Shares pendentes;Shares executados;Google Calendar sincronizado')
+    for (const n of networkMetrics) {
+      lines.push([esc(n.label), n.scheduled, n.sharesPending, n.sharesDone, n.gcalSynced].join(';'))
+    }
+    lines.push(
+      [
+        esc('Total'),
+        totalNetworkShares.scheduled,
+        totalNetworkShares.pending,
+        totalNetworkShares.done,
+        '',
+      ].join(';'),
+    )
+    lines.push('')
     lines.push('Atividade recente')
     lines.push('Seção;Título;Data')
     for (const e of recentEvents) {
       lines.push([esc(e.section), esc(e.title), esc(e.date)].join(';'))
     }
     return `\uFEFF${lines.join('\n')}`
-  }, [sections, recentEvents])
+  }, [sections, recentEvents, networkMetrics, totalNetworkShares, periodDays])
 
   const exportCsv = useCallback(() => {
     const blob = new Blob([buildCsv()], { type: 'text/csv;charset=utf-8;' })
@@ -257,6 +347,16 @@ export function LabsMetricsPanel() {
           }</td><td>${s.drafts}</td><td>${escHtml(s.note)}</td></tr>`,
       )
       .join('')
+    const networkRows = networkMetrics
+      .map(
+        (n) =>
+          `<tr><td>${escHtml(n.label)}</td><td>${n.scheduled}</td><td>${n.sharesPending}</td><td>${
+            n.sharesDone
+          }</td><td>${n.gcalSynced}</td></tr>`,
+      )
+      .join('')
+    const networkTotalRow = `<tr><td><strong>Total</strong></td><td>${totalNetworkShares.scheduled}</td><td>${totalNetworkShares.pending}</td><td>${totalNetworkShares.done}</td><td>—</td></tr>`
+    const periodLabel = periodDays > 0 ? `últimos ${periodDays} dias` : 'período completo'
     const activityRows = recentEvents
       .map(
         (e) =>
@@ -277,17 +377,20 @@ td:first-child{font-weight:bold}
 @media print{body{padding:0}}
 </style></head><body>
 <h1>Métricas dos Labs — MidiaViva</h1>
-<p class="meta">Gerado em ${new Date().toLocaleString('pt-BR')} · Admin master</p>
+<p class="meta">Gerado em ${new Date().toLocaleString('pt-BR')} · Admin master · Redes: ${periodLabel}</p>
 <h2>Publicações por seção</h2>
 <table><thead><tr><th>Seção</th><th>Total</th><th>Publicado(s)</th><th>Rascunho(s)</th><th>Observação</th></tr></thead>
 <tbody>${rows}</tbody></table>
+<h2>Auto-share por rede social</h2>
+<table><thead><tr><th>Rede</th><th>Agendamentos</th><th>Shares pendentes</th><th>Shares executados</th><th>Google Calendar sincronizado</th></tr></thead>
+<tbody>${networkRows}${networkTotalRow}</tbody></table>
 <h2>Atividade recente</h2>
 <table><thead><tr><th>Seção</th><th>Título</th><th>Data</th></tr></thead>
 <tbody>${activityRows}</tbody></table>
 <script>window.onload=function(){setTimeout(function(){window.print()},150)}</script>
 </body></html>`)
     win.document.close()
-  }, [sections, recentEvents, toast])
+  }, [sections, recentEvents, networkMetrics, totalNetworkShares, periodDays, toast])
 
   return (
     <section aria-label="Métricas dos Labs" className="space-y-4 pt-4">
@@ -312,6 +415,17 @@ td:first-child{font-weight:bold}
           </div>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
+          <select
+            aria-label="Período das métricas"
+            value={periodDays}
+            onChange={(e) => setPeriodDays(Number(e.target.value))}
+            className="rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs font-bold"
+          >
+            <option value={0}>Período: tudo</option>
+            <option value={7}>Últimos 7 dias</option>
+            <option value={30}>Últimos 30 dias</option>
+            <option value={90}>Últimos 90 dias</option>
+          </select>
           <Button
             type="button"
             variant="outline"
@@ -450,6 +564,65 @@ td:first-child{font-weight:bold}
                   </li>
                 ))}
               </ul>
+            )}
+          </Card>
+
+          <Card className="p-4 rounded-2xl border border-border/80 bg-card space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-[10px] font-mono uppercase font-bold text-muted-foreground flex items-center gap-1.5">
+                <Share2 className="w-3.5 h-3.5 text-primary" />
+                Auto-share por rede social
+              </span>
+              <span className="text-[11px] text-muted-foreground">
+                {periodDays > 0
+                  ? `Últimos ${periodDays} dias · ${totalNetworkShares.scheduled} agendamento(s) com auto-share`
+                  : `Período completo · ${totalNetworkShares.scheduled} agendamento(s) com auto-share`}
+              </span>
+            </div>
+            {networkMetrics.every((n) => n.scheduled === 0) ? (
+              <p className="text-xs text-muted-foreground py-3 text-center">
+                Nenhum agendamento com compartilhamento automático no período — ative o auto-share
+                ao agendar um item editorial.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="text-left text-[10px] uppercase tracking-wider text-muted-foreground">
+                      <th scope="col" className="py-1.5 pr-3 font-bold">
+                        Rede
+                      </th>
+                      <th scope="col" className="py-1.5 pr-3 font-bold">
+                        Agend.
+                      </th>
+                      <th scope="col" className="py-1.5 pr-3 font-bold">
+                        Pendentes
+                      </th>
+                      <th scope="col" className="py-1.5 pr-3 font-bold">
+                        Executados
+                      </th>
+                      <th scope="col" className="py-1.5 font-bold">
+                        GCal
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {networkMetrics.map((n) => (
+                      <tr key={n.network} className="border-t border-border/60">
+                        <td className="py-1.5 pr-3 font-semibold text-foreground">{n.label}</td>
+                        <td className="py-1.5 pr-3 font-mono">{n.scheduled}</td>
+                        <td className="py-1.5 pr-3 font-mono text-amber-600 dark:text-amber-400">
+                          {n.sharesPending}
+                        </td>
+                        <td className="py-1.5 pr-3 font-mono text-emerald-600 dark:text-emerald-400">
+                          {n.sharesDone}
+                        </td>
+                        <td className="py-1.5 font-mono text-muted-foreground">{n.gcalSynced}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </Card>
         </>

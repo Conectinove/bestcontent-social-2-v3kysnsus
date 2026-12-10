@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarClock, CalendarPlus, Loader2, Share2, Trash2, X } from 'lucide-react'
+import { CalendarClock, CalendarPlus, Loader2, Pencil, Share2, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -20,13 +20,15 @@ import {
   cancelLabsSchedule,
   createLabsSchedule,
   listLabsSchedule,
+  updateLabsSchedule,
   type LabsScheduleItem,
 } from '@/services/labs-schedule'
 
 // =========================================================================
 // Modal de agendamento de publicação editorial dos Labs (/app/labs).
 // Data/hora futura + compartilhamento automático (auto-share) ao publicar.
-// Lista os agendamentos existentes do item com status e permite cancelar.
+// Lista os agendamentos existentes do item com status e permite editar
+// (data/hora, redes, recorrência) ou cancelar cada um deles.
 // Backend: hook labs_schedule.js (rotas /backend/v1/labs/schedule*).
 // =========================================================================
 
@@ -42,6 +44,12 @@ export const LABS_SHARE_NETWORKS = [
 const NETWORK_LABEL: Record<string, string> = Object.fromEntries(
   LABS_SHARE_NETWORKS.map((n) => [n.value, n.label]),
 )
+
+const RECURRENCE_OPTIONS = [
+  { value: 'none', label: 'Não repetir' },
+  { value: 'weekly', label: 'Semanal' },
+  { value: 'monthly', label: 'Mensal' },
+] as const
 
 const formatDateTime = (value?: string): string => {
   if (!value) return '—'
@@ -64,6 +72,16 @@ const defaultDateTime = (): string => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+/** ISO/datetime do backend -> valor de <input type="datetime-local">. */
+const toLocalInput = (value?: string): string => {
+  if (!value) return defaultDateTime()
+  const d = new Date(value)
+  if (isNaN(d.getTime())) return defaultDateTime()
+  d.setSeconds(0, 0)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 export interface LabsScheduleDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -71,7 +89,7 @@ export interface LabsScheduleDialogProps {
   item: { section: string; itemId: string; title: string; url?: string } | null
   /** Quando muda, recarrega a lista (ex.: após criar/cancelar lá fora). */
   reloadKey?: number
-  /** Chamado após criar/cancelar, para a página recarregar badges. */
+  /** Chamado após criar/editar/cancelar, para a página recarregar badges. */
   onChanged?: () => void
 }
 
@@ -90,6 +108,25 @@ export function LabsScheduleDialog({
   const [dateTime, setDateTime] = useState(defaultDateTime)
   const [autoShare, setAutoShare] = useState(false)
   const [networks, setNetworks] = useState<string[]>([])
+  const [recurrence, setRecurrence] = useState<'none' | 'weekly' | 'monthly'>('none')
+  // Agendamento em edição (null = criando um novo).
+  const [editing, setEditing] = useState<LabsScheduleItem | null>(null)
+
+  const startEdit = (s: LabsScheduleItem) => {
+    setEditing(s)
+    setDateTime(toLocalInput(s.scheduledAt))
+    setAutoShare(s.autoShare)
+    setNetworks(s.networks)
+    setRecurrence(s.recurrence === 'weekly' || s.recurrence === 'monthly' ? s.recurrence : 'none')
+  }
+
+  const resetForm = () => {
+    setEditing(null)
+    setDateTime(defaultDateTime())
+    setAutoShare(false)
+    setNetworks([])
+    setRecurrence('none')
+  }
 
   const load = useCallback(async () => {
     if (!item) return
@@ -131,24 +168,48 @@ export function LabsScheduleDialog({
     }
     setSaving(true)
     try {
-      await createLabsSchedule({
-        section: item.section,
-        itemId: item.itemId,
-        title: item.title,
-        url: item.url || '',
-        scheduledAt: dateTime,
-        autoShare,
-        networks: autoShare ? networks : [],
-      })
-      toast({
-        title: 'Publicação agendada',
-        description: `${item.title} — ${formatDateTime(dateTime)}${autoShare ? ` · auto-share: ${networks.map((n) => NETWORK_LABEL[n] || n).join(', ')}` : ''}`,
-      })
+      if (editing) {
+        const res = await updateLabsSchedule({
+          id: editing.id,
+          section: editing.section,
+          itemId: editing.itemId,
+          title: editing.title,
+          url: editing.url,
+          scheduledAt: dateTime,
+          autoShare,
+          networks: autoShare ? networks : [],
+          recurrence,
+        })
+        if (res.rescheduled) {
+          toast({
+            title: 'Agendamento atualizado',
+            description: `${formatDateTime(dateTime)} — o evento do Google Calendar será recriado na próxima publicação.`,
+          })
+        } else {
+          toast({ title: 'Agendamento atualizado' })
+        }
+      } else {
+        await createLabsSchedule({
+          section: item.section,
+          itemId: item.itemId,
+          title: item.title,
+          url: item.url || '',
+          scheduledAt: dateTime,
+          autoShare,
+          networks: autoShare ? networks : [],
+          recurrence,
+        })
+        toast({
+          title: 'Publicação agendada',
+          description: `${item.title} — ${formatDateTime(dateTime)}${autoShare ? ` · auto-share: ${networks.map((n) => NETWORK_LABEL[n] || n).join(', ')}` : ''}`,
+        })
+      }
+      resetForm()
       await load()
       onChanged?.()
     } catch (err) {
       toast({
-        title: 'Falha ao agendar',
+        title: editing ? 'Falha ao salvar edição' : 'Falha ao agendar',
         description: getErrorMessage(err),
         variant: 'destructive',
       })
@@ -162,6 +223,7 @@ export function LabsScheduleDialog({
     try {
       await cancelLabsSchedule(id)
       toast({ title: 'Agendamento cancelado' })
+      if (editing?.id === id) resetForm()
       await load()
       onChanged?.()
     } catch (err) {
@@ -188,6 +250,23 @@ export function LabsScheduleDialog({
         </DialogHeader>
 
         <div className="space-y-4">
+          {editing && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2">
+              <p className="text-[11px] font-semibold text-foreground min-w-0 truncate">
+                Editando agendamento de {formatDateTime(editing.scheduledAt)}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-6 text-[10px] rounded-full"
+                onClick={resetForm}
+              >
+                <X className="w-3 h-3" /> Cancelar edição
+              </Button>
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <Label htmlFor="labs-schedule-datetime" className="text-xs font-semibold">
               Data e hora da publicação
@@ -236,12 +315,26 @@ export function LabsScheduleDialog({
                 })}
               </div>
             )}
-            {autoShare && (
-              <p className="text-[10px] text-muted-foreground pl-6">
-                No horário marcado, o registro ganha o rastro de auto-share. Uma falha de
-                compartilhamento nunca impede a publicação.
-              </p>
-            )}
+            <div className="space-y-1 pt-1">
+              <Label
+                htmlFor="labs-recurrence"
+                className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground"
+              >
+                Repetir
+              </Label>
+              <select
+                id="labs-recurrence"
+                value={recurrence}
+                onChange={(e) => setRecurrence(e.target.value as 'none' | 'weekly' | 'monthly')}
+                className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs"
+              >
+                {RECURRENCE_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </Card>
 
           <div className="space-y-2">
@@ -260,11 +353,9 @@ export function LabsScheduleDialog({
               <div className="space-y-1.5">
                 {items.map((s) => {
                   const isScheduled = s.status === 'scheduled'
+                  const isEditing = editing?.id === s.id
                   return (
-                    <div
-                      key={s.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-border/60 px-2.5 py-1.5"
-                    >
+                    <div key={s.id} className={cnRound(isEditing)}>
                       <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                         <Badge
                           variant="outline"
@@ -291,21 +382,33 @@ export function LabsScheduleDialog({
                         )}
                       </div>
                       {isScheduled && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          aria-label={`Cancelar agendamento de ${formatDateTime(s.scheduledAt)}`}
-                          className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
-                          disabled={busyId === s.id}
-                          onClick={() => void handleCancel(s.id)}
-                        >
-                          {busyId === s.id ? (
-                            <Loader2 className="w-3 h-3 animate-spin" />
-                          ) : (
-                            <Trash2 className="w-3 h-3" />
-                          )}
-                        </Button>
+                        <div className="flex items-center gap-0.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`Editar agendamento de ${formatDateTime(s.scheduledAt)}`}
+                            className="h-6 w-6 p-0 text-muted-foreground hover:text-primary"
+                            onClick={() => (isEditing ? resetForm() : startEdit(s))}
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`Cancelar agendamento de ${formatDateTime(s.scheduledAt)}`}
+                            className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
+                            disabled={busyId === s.id}
+                            onClick={() => void handleCancel(s.id)}
+                          >
+                            {busyId === s.id ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3 h-3" />
+                            )}
+                          </Button>
+                        </div>
                       )}
                     </div>
                   )
@@ -334,13 +437,21 @@ export function LabsScheduleDialog({
           >
             {saving ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : editing ? (
+              <Pencil className="w-3.5 h-3.5" />
             ) : (
               <CalendarPlus className="w-3.5 h-3.5" />
             )}
-            Agendar
+            {editing ? 'Salvar edição' : 'Agendar'}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   )
 }
+
+/** Destaque sutil na linha em edição. */
+const cnRound = (isEditing: boolean): string =>
+  `flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 ${
+    isEditing ? 'border-primary/60 bg-primary/5' : 'border-border/60'
+  }`
