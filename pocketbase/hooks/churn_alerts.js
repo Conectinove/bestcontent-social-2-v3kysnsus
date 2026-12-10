@@ -14,6 +14,16 @@
 //   3) GET /backend/v1/admin/churn-alerts — lista dos alertas enviados (só
 //      admin fail-closed, padrão de admin_dashboard_metrics.js).
 //
+// WHATSAPP (complemento): para cada assinante em risco com users.phone
+// preenchido, envia também mensagem de texto via WhatsApp usando a CONTA DO
+// DONO conectada (owner_toolkits: ["whatsapp"], $connectors.executeAsOwner
+// com WHATSAPP_SEND_MESSAGE). O Phone Number ID do número do dono vem do env
+// WHATSAPP_PHONE_NUMBER_ID (set_env); sem ele, o WhatsApp é pulado com log.
+// Dedup próprio: mesma dedup_key da camada 1 com sufixo "|wa" (o índice
+// único da 0185 aceita, é outra chave) — reexecução do cron não reenvia.
+// Falha de WhatsApp NUNCA aborta o fluxo do assinante (try/catch próprio) e
+// o ledger só grava após envio com sucesso.
+//
 // REGRA DA CASA JSVM: NENHUMA constante/função de topo do arquivo pode ser
 // referenciada dentro de callbacks (cron/router) — o JSVM executa callbacks em
 // um pool separado e o deploy falha com "Hook scoping error". TODA a lógica e
@@ -162,6 +172,23 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
         continue
       }
 
+      let userPhone = ''
+      try {
+        userPhone = String(userRec.getString('phone') || '').trim()
+      } catch (_) {
+        userPhone = '' // campo phone ainda não existe — migration 0189
+      }
+      // Normaliza para formato internacional: só dígitos; BR sem DDI
+      // (10-11 dígitos) ganha prefixo 55 — Meta API exige E.164 completo.
+      if (userPhone) {
+        const digits = userPhone.replace(/\D/g, '')
+        if (digits.length === 10 || digits.length === 11) {
+          userPhone = '55' + digits
+        } else {
+          userPhone = digits
+        }
+      }
+
       const amountBRL = 'R$ ' + (risk.amountCents / 100).toFixed(2).replace('.', ',')
       const dueDateBRL = risk.dueDate ? risk.dueDate.split('-').reverse().join('/') : ''
 
@@ -212,6 +239,81 @@ cronAdd('churnAlertsDaily', '0 13 * * *', (e) => {
         sent = true
       } catch (mailErr) {
         console.log(LOG + ' Erro ao enviar para ' + userEmail + ':', mailErr)
+      }
+
+      // ---- WhatsApp (conta do dono, owner_toolkits) -------------------------
+      // Só quando há phone preenchido e o Phone Number ID está no env.
+      // Dedup próprio (sufixo |wa) + ledger após sucesso; erro isolado.
+      try {
+        const waDedupKey = dedupKey + '|wa'
+        let waAlreadySent = false
+        if (alertsColId && userPhone) {
+          try {
+            e.app.findFirstRecordByFilter('churn_alerts', 'dedup_key = {:k}', { k: waDedupKey })
+            waAlreadySent = true
+          } catch (_) {
+            waAlreadySent = false
+          }
+        }
+
+        if (userPhone && !waAlreadySent) {
+          const phoneNumberId = ($os.getenv('WHATSAPP_PHONE_NUMBER_ID') || '').trim()
+          if (!phoneNumberId) {
+            console.log(LOG + ' WHATSAPP_PHONE_NUMBER_ID ausente — WhatsApp pulado para ' + userId)
+          } else {
+            const waText =
+              '⚠️ MidiaViva · Notamos um problema com seu pagamento\n\n' +
+              'Olá ' +
+              userName +
+              ', ' +
+              risk.detail +
+              '\n\n' +
+              'Plano: ' +
+              risk.itemTitle +
+              '\n' +
+              'Valor: ' +
+              amountBRL +
+              (dueDateBRL ? '\nVencimento: ' + dueDateBRL : '') +
+              '\n\nRegularize em midiaviva.ai/app/subscription — leva menos de 2 minutos.'
+
+            let waOk = false
+            try {
+              const waRes = $connectors.executeAsOwner('whatsapp', 'WHATSAPP_SEND_MESSAGE', {
+                text: waText,
+                to_number: userPhone,
+                phone_number_id: phoneNumberId,
+              })
+              if (waRes && waRes.successful) {
+                waOk = true
+              } else {
+                console.log(LOG + ' WhatsApp falhou p/ ' + userId + ':', waRes && waRes.error)
+              }
+            } catch (waErr) {
+              console.log(LOG + ' Erro de conector WhatsApp p/ ' + userId + ':', waErr)
+            }
+
+            if (waOk && alertsColId) {
+              try {
+                const waEntry = new Record(e.app.findCollectionByNameOrId('churn_alerts'))
+                waEntry.set('dedup_key', waDedupKey)
+                waEntry.set('user_id', userId)
+                waEntry.set('user_email', userEmail)
+                waEntry.set('user_name', userName)
+                waEntry.set('reason', risk.reason)
+                waEntry.set('reason_detail', risk.detail)
+                waEntry.set('plan_slug', risk.itemTitle)
+                waEntry.set('amount_cents', risk.amountCents)
+                waEntry.set('asaas_payment_id', risk.paymentId)
+                waEntry.set('next_due_date', risk.dueDate)
+                e.app.save(waEntry)
+              } catch (waLErr) {
+                console.log(LOG + ' Erro no ledger WhatsApp (dedup |wa):', waLErr)
+              }
+            }
+          }
+        }
+      } catch (waOuterErr) {
+        console.log(LOG + ' Erro inesperado no bloco WhatsApp p/ ' + userId + ':', waOuterErr)
       }
 
       // Ledger SÓ depois de enviar com sucesso (mesmo padrão da fatura).

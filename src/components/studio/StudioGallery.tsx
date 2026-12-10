@@ -3,8 +3,9 @@
  * carregamento, vazio e erro — extraída da página para mantê-la enxuta.
  * Cada card expõe "Gerar variações" e "Compartilhar" (colaboração do Studio).
  * Esta rodada: barra de busca por texto (título/prompt), filtros por tipo de
- * mídia (vídeo/imagem/áudio/3D) e badge "Agendado para DD/MM HH:mm" nas
- * criações com compartilhamento agendado (migration 0188).
+ * mídia (vídeo/imagem/áudio/3D), badge "Agendado para DD/MM HH:mm" nas
+ * criações com compartilhamento agendado (migration 0188) e filtro por
+ * período de criação (data inicial/final sobre o campo created).
  */
 import { useMemo, useState } from 'react'
 import {
@@ -18,6 +19,7 @@ import {
   Search,
   X,
   CalendarClock,
+  CalendarDays,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -86,11 +88,24 @@ export function StudioGallery({
 }: StudioGalleryProps) {
   const [query, setQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('todos')
+  // Filtro por período de criação (YYYY-MM-DD, inclusivo nas duas pontas).
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
+  const [showDateFilter, setShowDateFilter] = useState(false)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
+    // Limites em ms: "from" pega o início do dia; "to", o fim do dia.
+    const fromMs = fromDate ? new Date(fromDate + 'T00:00:00').getTime() : null
+    const toMs = toDate ? new Date(toDate + 'T23:59:59.999').getTime() : null
     return creations.filter((c) => {
       if (typeFilter !== 'todos' && c.type !== typeFilter) return false
+      if (fromMs !== null || toMs !== null) {
+        const createdMs = new Date(c.created || '').getTime()
+        if (isNaN(createdMs)) return false
+        if (fromMs !== null && createdMs < fromMs) return false
+        if (toMs !== null && createdMs > toMs) return false
+      }
       if (!q) return true
       const haystack = [c.title, c.prompt, c.model_name, c.model_id]
         .filter(Boolean)
@@ -98,12 +113,16 @@ export function StudioGallery({
         .toLowerCase()
       return haystack.includes(q)
     })
-  }, [creations, query, typeFilter])
+  }, [creations, query, typeFilter, fromDate, toDate])
 
-  const hasActiveFilters = query.trim() !== '' || typeFilter !== 'todos'
+  const hasActiveFilters =
+    query.trim() !== '' || typeFilter !== 'todos' || fromDate !== '' || toDate !== ''
   const clearFilters = () => {
     setQuery('')
     setTypeFilter('todos')
+    setFromDate('')
+    setToDate('')
+    setShowDateFilter(false)
   }
 
   const getTypeCount = (type: TypeFilter) =>
@@ -156,6 +175,46 @@ export function StudioGallery({
               >
                 <X className="h-3.5 w-3.5" />
               </button>
+            )}
+          </div>
+
+          {/* Filtro por período de criação (toggle + inputs de data) */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowDateFilter((v) => !v)}
+              aria-expanded={showDateFilter}
+              aria-controls="studio-gallery-date-filter"
+              className={cn(
+                'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary',
+                fromDate || toDate || showDateFilter
+                  ? 'bg-primary text-primary-foreground border-primary'
+                  : 'border-border/70 text-muted-foreground hover:text-foreground hover:border-foreground/40',
+              )}
+            >
+              <CalendarDays className="h-3 w-3" aria-hidden />
+              <span>Período</span>
+            </button>
+            {showDateFilter && (
+              <div id="studio-gallery-date-filter" className="flex flex-wrap items-center gap-1.5">
+                <Input
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  aria-label="Criado a partir de"
+                  className="h-8 w-[140px] text-[11px]"
+                />
+                <span className="text-[11px] text-muted-foreground" aria-hidden>
+                  até
+                </span>
+                <Input
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  aria-label="Criado até"
+                  className="h-8 w-[140px] text-[11px]"
+                />
+              </div>
             )}
           </div>
 

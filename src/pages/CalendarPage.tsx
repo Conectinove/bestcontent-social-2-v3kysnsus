@@ -77,6 +77,7 @@ export default function CalendarPage() {
   const [isDistributing, setIsDistributing] = useState(false)
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false)
   const [editingScheduleItem, setEditingScheduleItem] = useState<any | null>(null)
+  const [scheduleInitialDate, setScheduleInitialDate] = useState<Date | undefined>(undefined)
   const [syncingCalendar, setSyncingCalendar] = useState(false)
 
   // Sincroniza o calendário editorial com a Google Agenda do usuário (per-user)
@@ -694,6 +695,14 @@ export default function CalendarPage() {
           onSelectPost={(s) => {
             setSelectedDay([s])
           }}
+          onScheduleAt={(day: Date) => {
+            // meio-dia local para evitar shift de fuso ao converter
+            setScheduleInitialDate(
+              new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12, 0, 0),
+            )
+            setEditingScheduleItem(null)
+            setScheduleModalOpen(true)
+          }}
         />
       )}
 
@@ -937,9 +946,13 @@ export default function CalendarPage() {
         open={scheduleModalOpen}
         onOpenChange={(op) => {
           setScheduleModalOpen(op)
-          if (!op) setEditingScheduleItem(null)
+          if (!op) {
+            setEditingScheduleItem(null)
+            setScheduleInitialDate(undefined)
+          }
         }}
         editingScheduled={editingScheduleItem}
+        initialDate={scheduleInitialDate}
         onSuccess={() => load()}
       />
 

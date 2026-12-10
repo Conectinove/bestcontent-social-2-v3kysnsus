@@ -19,6 +19,8 @@ interface CalendarScheduleViewProps {
   scheduledPosts: ScheduledPostRecord[]
   onPostRescheduled: () => void
   onSelectPost?: (post: ScheduledPostRecord) => void
+  /** Abre o modal de agendamento já preenchido com o dia clicado */
+  onScheduleAt?: (date: Date) => void
 }
 
 const MONTHS = [
@@ -42,6 +44,7 @@ export function CalendarScheduleView({
   scheduledPosts,
   onPostRescheduled,
   onSelectPost,
+  onScheduleAt,
 }: CalendarScheduleViewProps) {
   const [calendarView, setCalendarView] = useState<'month' | 'week'>('month')
   const [currentDate, setCurrentDate] = useState(() => new Date())
@@ -342,6 +345,18 @@ export function CalendarScheduleView({
                           </Badge>
                         )}
                       </div>
+                      {onScheduleAt && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onScheduleAt(new Date(year, month, dayNum, 12, 0, 0))}
+                          className="h-6 px-2 text-[10px] font-bold text-primary hover:bg-primary/15 rounded-lg gap-1 motion-reduce:transition-none"
+                          aria-label={`Agendar post para o dia ${dayNum}/${month + 1}`}
+                        >
+                          <Sparkles className="w-3 h-3 shrink-0" />
+                          <span>Agendar</span>
+                        </Button>
+                      )}
 
                       {/* Lista de posts do dia */}
                       <div className="space-y-1 overflow-y-auto max-h-[72px] pr-0.5">
@@ -471,6 +486,18 @@ export function CalendarScheduleView({
                     </div>
 
                     <div className="space-y-1.5 flex-1 overflow-y-auto">
+                      {onScheduleAt && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onScheduleAt(new Date(dYear, dMonth, dayNum, 12, 0, 0))}
+                          className="h-6 px-2 text-[10px] font-bold text-primary hover:bg-primary/15 rounded-lg gap-1 w-full motion-reduce:transition-none"
+                          aria-label={`Agendar post para ${dayNum}/${dMonth + 1}`}
+                        >
+                          <Sparkles className="w-3 h-3 shrink-0" />
+                          <span>Agendar</span>
+                        </Button>
+                      )}
                       {dayPosts.length === 0 ? (
                         <div className="h-full flex items-center justify-center text-[11px] text-muted-foreground/60 italic py-6 text-center">
                           Arraste posts aqui
