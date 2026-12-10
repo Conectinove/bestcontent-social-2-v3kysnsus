@@ -126,6 +126,70 @@ routerAdd(
         externalReference: user.id + '|' + type + '|' + itemId + '|' + creditsAmount,
       }
 
+      // CREDIT_CARD: dados do cartão vão DIRETO para a Asaas nesta chamada
+      // (nunca são persistidos localmente — só o nome do titular fica no log
+      // de auditoria, sem número/CVV). Campos aceitos pela API v3:
+      // creditCard{holderName,number,expiryMonth,expiryYear,ccv} +
+      // creditCardHolderInfo{name,email,cpfCnpj,postalCode,addressNumber,
+      // addressComplement,phone}.
+      let creditCard = null
+      if (billingType === 'CREDIT_CARD') {
+        const rawCard = body.creditCard || {}
+        const holderName = String(rawCard.holderName || '').trim()
+        const number = String(rawCard.number || '').replace(/[^0-9]/g, '')
+        const expiryMonth = String(rawCard.expiryMonth || '').replace(/[^0-9]/g, '')
+        const expiryYear = String(rawCard.expiryYear || '').replace(/[^0-9]/g, '')
+        const ccv = String(rawCard.ccv || '').replace(/[^0-9]/g, '')
+        const holderCpf = String(rawCard.cpf || '').replace(/[^0-9]/g, '')
+        const holderInfo = body.creditCardHolderInfo || {}
+
+        if (
+          !holderName ||
+          number.length < 13 ||
+          number.length > 19 ||
+          !expiryMonth ||
+          !expiryYear ||
+          !ccv
+        ) {
+          return e.json(400, {
+            error:
+              'Dados do cartão incompletos: informe número, validade (MM/AAAA), CVV e nome do titular.',
+          })
+        }
+        if (holderCpf.length !== 11) {
+          return e.json(400, { error: 'CPF do titular do cartão inválido (11 dígitos).' })
+        }
+        if (!/\S+@\S+\.\S+/.test(String(holderInfo.email || ''))) {
+          return e.json(400, { error: 'E-mail do titular do cartão inválido.' })
+        }
+
+        creditCard = {
+          holderName: holderName,
+          number: number,
+          expiryMonth: expiryMonth,
+          expiryYear: expiryYear,
+          ccv: ccv,
+        }
+        paymentPayload.creditCard = creditCard
+        paymentPayload.creditCardHolderInfo = {
+          name: String(holderInfo.name || holderName).trim(),
+          email: String(holderInfo.email || '').trim(),
+          cpfCnpj: holderCpf,
+          postalCode: String(holderInfo.postalCode || '').replace(/[^0-9]/g, ''),
+          addressNumber: String(holderInfo.addressNumber || '0').trim(),
+          addressComplement: String(holderInfo.addressComplement || '').trim(),
+          phone: String(holderInfo.phone || '').replace(/[^0-9]/g, ''),
+        }
+        if (
+          !paymentPayload.creditCardHolderInfo.postalCode ||
+          !paymentPayload.creditCardHolderInfo.phone
+        ) {
+          return e.json(400, {
+            error: 'A Asaas exige CEP e telefone do titular para pagamento com cartão.',
+          })
+        }
+      }
+
       const payRes = $http.send({
         url: asaasBaseUrl + '/payments',
         method: 'POST',
@@ -134,18 +198,44 @@ routerAdd(
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(paymentPayload),
-        timeout: 20,
+        timeout: 25,
       })
 
       if (payRes.statusCode < 200 || payRes.statusCode >= 300) {
         console.log('Asaas Payment Error:', payRes.raw)
-        return e.json(502, {
-          error: 'Erro ao gerar cobrança no Asaas. Verifique sua chave de API.',
-        })
+        // Recusa de cartão: traduz o erro da Asaas para algo legível
+        let declineMessage = 'Erro ao gerar cobrança no Asaas. Verifique sua chave de API.'
+        try {
+          const errData = JSON.parse(payRes.raw)
+          if (errData && Array.isArray(errData.errors) && errData.errors.length > 0) {
+            const codes = (errData.errors || [])
+              .map(function (er) {
+                return String(er.code || '') + ': ' + String(er.description || '')
+              })
+              .join(' · ')
+            declineMessage = 'Cobrança recusada pela Asaas — ' + codes
+          }
+        } catch (_) {}
+        return e.json(502, { error: declineMessage })
       }
 
       const asaasPayment = JSON.parse(payRes.raw)
       const asaasId = asaasPayment.id
+      // Cartão é cobrado na hora: a Asaas confirma (status RECEIVED/CONFIRMED)
+      // ou recusa; PIX fica aguardando pagamento.
+      let resolvedStatus = 'pending'
+      const asaasStatus = String(asaasPayment.status || '').toUpperCase()
+      if (billingType === 'CREDIT_CARD') {
+        if (
+          asaasStatus === 'RECEIVED' ||
+          asaasStatus === 'CONFIRMED' ||
+          asaasStatus === 'RECEIVED_IN_CASH'
+        ) {
+          resolvedStatus = 'paid'
+        } else if (asaasStatus === 'DECLINED') {
+          resolvedStatus = 'failed'
+        }
+      }
 
       // 4. Se for PIX, buscar QR Code e copia e cola
       let pixQrCode = ''
@@ -170,7 +260,8 @@ routerAdd(
         }
       }
 
-      // 5. Salvar na coleção local de payments
+      // 5. Salvar na coleção local de payments (sem NENHUM dado do cartão —
+      //    número, CVV e CPF do titular ficam apenas na Asaas).
       const newPayment = new Record(paymentsCol)
       newPayment.set('user', user.id)
       newPayment.set('type', type)
@@ -178,13 +269,17 @@ routerAdd(
       newPayment.set('item_title', itemTitle)
       newPayment.set('amount', amount)
       newPayment.set('billing_type', billingType)
-      newPayment.set('status', 'pending')
+      newPayment.set('status', resolvedStatus)
       newPayment.set('asaas_payment_id', asaasId)
       newPayment.set('asaas_invoice_url', asaasPayment.invoiceUrl || '')
       newPayment.set('bank_slip_url', asaasPayment.bankSlipUrl || '')
       newPayment.set('pix_qr_code', pixQrCode)
       newPayment.set('pix_copy_paste', pixCopyPaste)
       newPayment.set('credits_amount', creditsAmount)
+      if (resolvedStatus === 'paid') {
+        newPayment.set('paid_at', new Date().toISOString())
+      }
+      newPayment.set('next_due_date', asaasPayment.nextDueDate || dueDate)
       newPayment.set(
         'metadata',
         JSON.stringify({
@@ -194,17 +289,36 @@ routerAdd(
       )
       e.app.save(newPayment)
 
+      // Cartão confirmado na hora: aplica o efeito local (plano/créditos) sem
+      // esperar o webhook (que também fará isso de forma idempotente).
+      if (resolvedStatus === 'paid') {
+        try {
+          if (type === 'credits' && creditsAmount > 0) {
+            const curCredits = user.getInt('extra_credits') || 0
+            user.set('extra_credits', curCredits + creditsAmount)
+            e.app.save(user)
+          } else if (type === 'plan' && itemId) {
+            user.set('plan', itemId)
+            e.app.save(user)
+          }
+        } catch (applyErr) {
+          console.log('[Asaas CreatePayment] Erro ao aplicar efeito do pagamento pago:', applyErr)
+        }
+      }
+
       return e.json(200, {
         success: true,
         mockMode: false,
         environment: isLive ? 'production' : 'sandbox',
         paymentId: newPayment.id,
         asaasId: asaasId,
-        status: 'pending',
+        status: resolvedStatus,
+        declined: resolvedStatus === 'failed',
         details: {
           billingType,
           amount,
           itemTitle,
+          status: asaasStatus,
           pix:
             billingType === 'PIX'
               ? {
@@ -2008,6 +2122,29 @@ routerAdd(
         const subPrices = new Map()
         subPrices.set('pro', { monthly: 69.9, yearly: 578.76 })
         subPrices.set('max', { monthly: 129.9, yearly: 1075.56 })
+        // Planos gerenciados no admin sobrescrevem os preços canônicos (fallback
+        // acima mantém MRR correto se a coleção estiver vazia).
+        try {
+          const planRows = e.app.findRecordsByFilter(
+            'asaas_plans',
+            'is_active = true',
+            'sort_order',
+            50,
+            0,
+          )
+          for (let pIdx = 0; pIdx < planRows.length; pIdx++) {
+            const pr = planRows[pIdx]
+            const slug = String(pr.getString('slug') || '').toLowerCase()
+            if (slug) {
+              subPrices.set(slug, {
+                monthly: (pr.getInt('monthly_price_cents') || 0) / 100,
+                yearly: (pr.getInt('annual_price_cents') || 0) / 100,
+              })
+            }
+          }
+        } catch (_) {
+          // coleção ausente (migration 0181 não aplicada): mantém o fallback
+        }
         for (let s = 0; s < subscribers.length; s++) {
           const u = subscribers[s]
           const p = String(u.getString('plan') || '').toLowerCase()
@@ -2138,3 +2275,598 @@ routerAdd(
   },
   $apis.requireAuth(),
 )
+
+/**
+ * GET /backend/v1/asaas/plans — lista de planos para o CHECKOUT e o seletor
+ * "Mudar de plano". Público (não exige login) e tolerante: se a coleção
+ * asaas_plans estiver vazia ou ausente, devolve os preços canônicos Pro/Max
+ * (fallback) para não quebrar assinaturas existentes.
+ */
+routerAdd('GET', '/backend/v1/asaas/plans', (e) => {
+  const fallbackPlans = [
+    {
+      slug: 'pro',
+      name: 'Pro',
+      description: 'Para criadores que produzem conteúdo com constância.',
+      monthlyPriceCents: 6990,
+      annualPriceCents: 57876,
+      credits: 200,
+      features: [
+        'Geração ilimitada de posts com IA',
+        'Calendário editorial e fila de publicação',
+        'Kit de marca completo',
+      ],
+      isActive: true,
+      sortOrder: 1,
+      source: 'fallback',
+    },
+    {
+      slug: 'max',
+      name: 'Max',
+      description: 'Para agências e times que operam vários clientes.',
+      monthlyPriceCents: 12990,
+      annualPriceCents: 107556,
+      credits: 600,
+      features: [
+        'Tudo do Pro',
+        'Portal de cliente com domínio próprio',
+        'Relatórios avançados e exportação em PDF',
+      ],
+      isActive: true,
+      sortOrder: 2,
+      source: 'fallback',
+    },
+  ]
+
+  try {
+    const rows = e.app.findRecordsByFilter('asaas_plans', 'is_active = true', 'sort_order', 50, 0)
+    const plans = []
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i]
+      let features = []
+      try {
+        const parsed = JSON.parse(r.getString('features') || '[]')
+        if (Array.isArray(parsed)) features = parsed.map(String)
+      } catch (_) {}
+      plans.push({
+        id: r.id,
+        slug: String(r.getString('slug') || '').toLowerCase(),
+        name: r.getString('name'),
+        description: r.getString('description'),
+        monthlyPriceCents: r.getInt('monthly_price_cents') || 0,
+        annualPriceCents: r.getInt('annual_price_cents') || 0,
+        credits: r.getInt('credits') || 0,
+        features: features,
+        isActive: r.getBool('is_active'),
+        sortOrder: r.getInt('sort_order') || 0,
+        source: 'admin',
+      })
+    }
+    if (plans.length === 0) {
+      return e.json(200, { plans: fallbackPlans, source: 'fallback' })
+    }
+    return e.json(200, { plans: plans, source: 'admin' })
+  } catch (err) {
+    // Coleção ausente (migration 0181 não aplicada) → fallback canônico
+    return e.json(200, { plans: fallbackPlans, source: 'fallback' })
+  }
+})
+
+/**
+ * ROTAS ADMIN DE GESTÃO DE PLANOS (SÓ admin — checado NO SERVIDOR):
+ * - POST   /backend/v1/asaas/admin/plans         cria plano
+ * - PUT    /backend/v1/asaas/admin/plans/{id}    edita plano
+ * - DELETE /backend/v1/asaas/admin/plans/{id}    remove plano
+ * Lógica 100% INLINE em cada callback (JSVM não enxerga o topo do arquivo).
+ * Gestão de planos é dado local (não toca na Asaas) — o fail-closed da chave
+ * fica nas rotas de cobrança.
+ */
+routerAdd(
+  'POST',
+  '/backend/v1/asaas/admin/plans',
+  (e) => {
+    const authRecord = e.auth
+    if (!authRecord) {
+      return e.json(401, { error: 'Não autorizado' })
+    }
+    const isAdmin =
+      authRecord.getString('role') === 'admin' ||
+      String(authRecord.getString('email') || '') === 'midiaviva@bestcontent.ai'
+    if (!isAdmin) {
+      return e.json(403, { error: 'Acesso restrito a administradores' })
+    }
+
+    try {
+      const plansCol = e.app.findCollectionByNameOrId('asaas_plans')
+      const body = e.requestInfo().body || {}
+      // Campos copiados por LISTA ESCRITA de nomes (regra da casa)
+      const slug = String(body.slug || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, '')
+      const name = String(body.name || '').trim()
+      const description = String(body.description || '').trim()
+      const monthlyPriceCents = Math.max(0, Math.round(Number(body.monthlyPriceCents || 0)))
+      const annualPriceCents = Math.max(0, Math.round(Number(body.annualPriceCents || 0)))
+      const credits = Math.max(0, Math.round(Number(body.credits || 0)))
+      const isActive = body.isActive !== false
+      const sortOrder = Math.max(0, Math.round(Number(body.sortOrder || 0)))
+      let features = []
+      if (Array.isArray(body.features)) {
+        features = body.features.map(String).filter(function (f) {
+          return f.trim().length > 0
+        })
+      }
+
+      if (!slug || !name) {
+        return e.json(400, { error: 'Slug e nome do plano são obrigatórios.' })
+      }
+      if (monthlyPriceCents <= 0 && annualPriceCents <= 0) {
+        return e.json(400, { error: 'Informe pelo menos um preço (mensal ou anual).' })
+      }
+
+      let dup = null
+      try {
+        dup = e.app.findFirstRecordByFilter('asaas_plans', 'slug = "' + slug + '"')
+      } catch (_) {
+        dup = null
+      }
+      if (dup) {
+        return e.json(409, { error: 'Já existe um plano com esse slug: ' + slug })
+      }
+
+      const rec = new Record(plansCol)
+      rec.set('user', authRecord.id) // todo record da casa exige user
+      rec.set('slug', slug)
+      rec.set('name', name)
+      rec.set('description', description)
+      rec.set('monthly_price_cents', monthlyPriceCents)
+      rec.set('annual_price_cents', annualPriceCents)
+      rec.set('credits', credits)
+      rec.set('features', JSON.stringify(features))
+      rec.set('is_active', isActive)
+      rec.set('sort_order', sortOrder)
+      e.app.save(rec)
+
+      return e.json(200, {
+        success: true,
+        plan: {
+          id: rec.id,
+          slug: slug,
+          name: name,
+          description: description,
+          monthlyPriceCents: monthlyPriceCents,
+          annualPriceCents: annualPriceCents,
+          credits: credits,
+          features: features,
+          isActive: isActive,
+          sortOrder: sortOrder,
+          source: 'admin',
+        },
+      })
+    } catch (err) {
+      console.log('[Asaas AdminPlans] Erro:', err)
+      return e.json(500, { error: 'Falha ao criar o plano (migration 0181 aplicada?)' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+routerAdd(
+  'PUT',
+  '/backend/v1/asaas/admin/plans/{id}',
+  (e) => {
+    const authRecord = e.auth
+    if (!authRecord) {
+      return e.json(401, { error: 'Não autorizado' })
+    }
+    const isAdmin =
+      authRecord.getString('role') === 'admin' ||
+      String(authRecord.getString('email') || '') === 'midiaviva@bestcontent.ai'
+    if (!isAdmin) {
+      return e.json(403, { error: 'Acesso restrito a administradores' })
+    }
+
+    try {
+      const planId = e.request.pathParam('id')
+      const plansCol = e.app.findCollectionByNameOrId('asaas_plans')
+      const rec = e.app.findRecordById(plansCol.id, planId)
+      const body = e.requestInfo().body || {}
+      // Campos copiados por LISTA ESCRITA de nomes (regra da casa)
+      const slug = String(body.slug || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, '')
+      const name = String(body.name || '').trim()
+      const description = String(body.description || '').trim()
+      const monthlyPriceCents = Math.max(0, Math.round(Number(body.monthlyPriceCents || 0)))
+      const annualPriceCents = Math.max(0, Math.round(Number(body.annualPriceCents || 0)))
+      const credits = Math.max(0, Math.round(Number(body.credits || 0)))
+      const isActive = body.isActive !== false
+      const sortOrder = Math.max(0, Math.round(Number(body.sortOrder || 0)))
+      let features = []
+      if (Array.isArray(body.features)) {
+        features = body.features.map(String).filter(function (f) {
+          return f.trim().length > 0
+        })
+      }
+
+      if (!slug || !name) {
+        return e.json(400, { error: 'Slug e nome do plano são obrigatórios.' })
+      }
+      if (monthlyPriceCents <= 0 && annualPriceCents <= 0) {
+        return e.json(400, { error: 'Informe pelo menos um preço (mensal ou anual).' })
+      }
+
+      // Slug único (exceto o próprio registro)
+      let dup = null
+      try {
+        dup = e.app.findFirstRecordByFilter(
+          'asaas_plans',
+          'slug = "' + slug + '" && id != "' + planId + '"',
+        )
+      } catch (_) {
+        dup = null
+      }
+      if (dup) {
+        return e.json(409, { error: 'Já existe um plano com esse slug: ' + slug })
+      }
+
+      rec.set('slug', slug)
+      rec.set('name', name)
+      rec.set('description', description)
+      rec.set('monthly_price_cents', monthlyPriceCents)
+      rec.set('annual_price_cents', annualPriceCents)
+      rec.set('credits', credits)
+      rec.set('features', JSON.stringify(features))
+      rec.set('is_active', isActive)
+      rec.set('sort_order', sortOrder)
+      e.app.save(rec)
+
+      return e.json(200, {
+        success: true,
+        plan: {
+          id: rec.id,
+          slug: slug,
+          name: name,
+          description: description,
+          monthlyPriceCents: monthlyPriceCents,
+          annualPriceCents: annualPriceCents,
+          credits: credits,
+          features: features,
+          isActive: isActive,
+          sortOrder: sortOrder,
+          source: 'admin',
+        },
+      })
+    } catch (err) {
+      console.log('[Asaas AdminPlans] Erro:', err)
+      return e.json(500, { error: 'Falha ao salvar o plano' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+routerAdd(
+  'DELETE',
+  '/backend/v1/asaas/admin/plans/{id}',
+  (e) => {
+    const authRecord = e.auth
+    if (!authRecord) {
+      return e.json(401, { error: 'Não autorizado' })
+    }
+    const isAdmin =
+      authRecord.getString('role') === 'admin' ||
+      String(authRecord.getString('email') || '') === 'midiaviva@bestcontent.ai'
+    if (!isAdmin) {
+      return e.json(403, { error: 'Acesso restrito a administradores' })
+    }
+
+    try {
+      const planId = e.request.pathParam('id')
+      const plansCol = e.app.findCollectionByNameOrId('asaas_plans')
+      const rec = e.app.findRecordById(plansCol.id, planId)
+      e.app.delete(rec)
+      return e.json(200, { success: true, deleted: planId })
+    } catch (err) {
+      console.log('[Asaas AdminPlans] Erro ao remover:', err)
+      return e.json(500, { error: 'Falha ao remover o plano' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+/**
+ * GET /backend/v1/asaas/admin/churn-report — relatório detalhado de churn
+ * (SÓ admin). Lista assinaturas canceladas (subscription_cancelled=true) com
+ * usuário, plano, valor mensal equivalente, data de início (último pagamento
+ * de plano pago) e data do cancelamento. Query: ?from&to (YYYY-MM-DD, filtra
+ * pela data de cancelamento) &limit.
+ */
+routerAdd(
+  'GET',
+  '/backend/v1/asaas/admin/churn-report',
+  (e) => {
+    const authRecord = e.auth
+    if (!authRecord) {
+      return e.json(401, { error: 'Não autorizado' })
+    }
+    const isAdmin =
+      authRecord.getString('role') === 'admin' ||
+      String(authRecord.getString('email') || '') === 'midiaviva@bestcontent.ai'
+    if (!isAdmin) {
+      return e.json(403, { error: 'Acesso restrito a administradores' })
+    }
+
+    try {
+      const q = e.requestInfo().query || {}
+      const fromDate = String(q.from || '').trim()
+      const toDate = String(q.to || '').trim()
+      const hasPeriod =
+        /^\d{4}-\d{2}-\d{2}$/.test(fromDate) &&
+        /^\d{4}-\d{2}-\d{2}$/.test(toDate) &&
+        fromDate <= toDate
+      const limit = Math.min(500, Math.max(10, parseInt(String(q.limit || '200'), 10) || 200))
+
+      const cancelled = e.app.findRecordsByFilter(
+        'users',
+        'subscription_cancelled = true',
+        '-updated',
+        1000,
+        0,
+      )
+
+      const subPrices = new Map()
+      subPrices.set('pro', { monthly: 69.9, yearly: 578.76 })
+      subPrices.set('max', { monthly: 129.9, yearly: 1075.56 })
+      try {
+        const planRows = e.app.findRecordsByFilter(
+          'asaas_plans',
+          'is_active = true',
+          'sort_order',
+          50,
+          0,
+        )
+        for (let pIdx = 0; pIdx < planRows.length; pIdx++) {
+          const pr = planRows[pIdx]
+          const slug = String(pr.getString('slug') || '').toLowerCase()
+          if (slug) {
+            subPrices.set(slug, {
+              monthly: (pr.getInt('monthly_price_cents') || 0) / 100,
+              yearly: (pr.getInt('annual_price_cents') || 0) / 100,
+            })
+          }
+        }
+      } catch (_) {}
+
+      const items = []
+      let lostMrr = 0
+      const byPlanCounts = Object.create(null)
+      for (let i = 0; i < cancelled.length; i++) {
+        const u = cancelled[i]
+        const cancelledAt = String(u.getString('subscription_cancelled_at') || '')
+        const c10 = cancelledAt ? cancelledAt.slice(0, 10) : ''
+        if (hasPeriod && (!c10 || c10 < fromDate || c10 > toDate)) continue
+
+        const plan = String(u.getString('plan') || '').toLowerCase() || 'free'
+        const cyc =
+          String(u.getString('plan_cycle') || 'monthly') === 'annual' ? 'yearly' : 'monthly'
+        const priceRow = subPrices.get(plan) || { monthly: 0, yearly: 0 }
+        const monthlyEquiv =
+          Math.round((cyc === 'yearly' ? priceRow.yearly / 12 : priceRow.monthly) * 100) / 100
+
+        // Início da assinatura: último pagamento de plano pago do usuário
+        let startedAt = ''
+        try {
+          const paid = e.app.findRecordsByFilter(
+            'payments',
+            'user = "' + u.id + '" && type = "plan" && status = "paid"',
+            '-paid_at',
+            1,
+            0,
+          )
+          if (paid.length > 0) startedAt = String(paid[0].getString('paid_at') || '')
+        } catch (_) {}
+
+        lostMrr += monthlyEquiv
+        byPlanCounts[plan] = (byPlanCounts[plan] || 0) + 1
+
+        items.push({
+          userId: u.id,
+          userName: u.getString('name'),
+          userEmail: u.getString('email'),
+          plan: plan,
+          cycle: cyc,
+          monthlyAmount: monthlyEquiv,
+          startedAt: startedAt,
+          cancelledAt: cancelledAt,
+          cancelReason: String(u.getString('subscription_cancel_reason') || ''),
+        })
+      }
+
+      return e.json(200, {
+        items: items,
+        summary: {
+          cancelledCount: items.length,
+          lostMrr: Math.round(lostMrr * 100) / 100,
+          byPlan: byPlanCounts,
+        },
+        period: {
+          from: hasPeriod ? fromDate : '',
+          to: hasPeriod ? toDate : '',
+          applied: hasPeriod,
+        },
+      })
+    } catch (err) {
+      console.log('[Asaas ChurnReport] Erro:', err)
+      return e.json(500, { error: 'Falha ao gerar relatório de churn' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
+/**
+ * CRON diário de aviso de renovação/cobrança por e-mail — 12h UTC.
+ * Encontra assinaturas ativas cuja próxima renovação está a <= X dias
+ * (padrão 3, configurável em RENEWAL_REMINDER_DAYS) e envia UM e-mail por
+ * ciclo de renovação (anti-duplicidade em 2 camadas, mesmo padrão da fatura):
+ *   1) flag payments.renewal_notified do último pagamento pago de plano
+ *   2) coleção payment_renewal_notices com dedup_key ÚNICA
+ *      user|asaas_payment_id|due_date
+ * Lógica 100% INLINE no callback (JSVM não enxerga o topo do arquivo).
+ */
+cronAdd('renewalReminders', '0 12 * * *', (e) => {
+  try {
+    const daysAhead = Math.max(
+      1,
+      parseInt(($os.getenv('RENEWAL_REMINDER_DAYS') || '3').trim(), 10) || 3,
+    )
+
+    // Janela: assinaturas cujo último pagamento de plano pago vence/renova
+    // nos próximos `daysAhead` dias (ou já venceu hoje).
+    const today = new Date()
+    const horizon = new Date(today.getTime() + daysAhead * 86400000)
+    const todayD = today.toISOString().slice(0, 10)
+    const horizonD = horizon.toISOString().slice(0, 10)
+
+    const paidPlanPayments = e.app.findRecordsByFilter(
+      'payments',
+      'type = "plan" && status = "paid" && next_due_date != ""',
+      'next_due_date',
+      500,
+      0,
+    )
+
+    let noticesColId = ''
+    try {
+      noticesColId = e.app.findCollectionByNameOrId('payment_renewal_notices').id
+    } catch (_) {
+      console.log('[Asaas RenewalCron] Coleção payment_renewal_notices ausente — migration 0181.')
+    }
+
+    const usersCol = e.app.findCollectionByNameOrId('_pb_users_auth_')
+    let sentCount = 0
+    let skippedCount = 0
+
+    for (let i = 0; i < paidPlanPayments.length; i++) {
+      const pay = paidPlanPayments[i]
+      const dueDate = String(pay.getString('next_due_date') || '')
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || dueDate < todayD || dueDate > horizonD) {
+        continue
+      }
+
+      const userId = pay.getString('user')
+      const asaasPaymentId = pay.getString('asaas_payment_id') || pay.id
+      const amount = pay.getFloat('amount') || 0
+      const amountBRL = 'R$ ' + amount.toFixed(2).replace('.', ',')
+      const itemTitle =
+        pay.getString('item_title') || pay.getString('item_id') || 'Assinatura MidiaViva'
+      const dueDateBRL = dueDate.split('-').reverse().join('/')
+
+      const dedupKey = userId + '|' + asaasPaymentId + '|' + dueDate
+
+      // Camada 1: flag no pagamento (reenvio do cron não reenvia)
+      if (pay.getBool('renewal_notified')) {
+        skippedCount++
+        continue
+      }
+      // Camada 2: ledger com índice único por dedup_key
+      if (noticesColId) {
+        try {
+          e.app.findFirstRecordByFilter('payment_renewal_notices', 'dedup_key = "' + dedupKey + '"')
+          skippedCount++
+          continue
+        } catch (_) {
+          // não existe ainda → pode enviar
+        }
+      }
+
+      // Usuário ainda precisa ter plano ativo (não cancelou)
+      let userRec = null
+      let userEmail = ''
+      let userName = ''
+      try {
+        userRec = e.app.findRecordById(usersCol.id, userId)
+        userEmail = String(userRec.getString('email') || '').trim()
+        userName = userRec.getString('name') || 'Cliente'
+      } catch (_) {
+        continue
+      }
+      if (!userEmail || userRec.getBool('subscription_cancelled')) {
+        skippedCount++
+        continue
+      }
+
+      const html =
+        '<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">' +
+        '<h2 style="color:#7c3aed;margin:0 0 4px;">🔔 Sua assinatura MidiaViva renova em breve</h2>' +
+        '<p style="color:#555;font-size:13px;margin:0 0 16px;">MidiaViva · Aviso de cobrança</p>' +
+        '<p style="color:#555;font-size:13px;margin:0 0 14px;">Olá ' +
+        userName +
+        ', passando para avisar que a cobrança da sua assinatura será processada em <b>' +
+        dueDateBRL +
+        '</b>:</p>' +
+        '<table style="border-collapse:collapse;width:100%;font-size:13px;">' +
+        '<tr style="background:#f5f3ff;"><th style="padding:6px 10px;text-align:left;">Campo</th><th style="padding:6px 10px;text-align:right;">Detalhe</th></tr>' +
+        '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Produto</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
+        itemTitle +
+        '</td></tr>' +
+        '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Valor</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;font-weight:bold;color:#7c3aed;">' +
+        amountBRL +
+        '</td></tr>' +
+        '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Data da cobrança</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;">' +
+        dueDateBRL +
+        '</td></tr>' +
+        '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;">Cobrança (Asaas)</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;"><code>' +
+        asaasPaymentId +
+        '</code></td></tr>' +
+        '</table>' +
+        '<p style="color:#555;font-size:13px;margin:14px 0 0;">Gerencie sua assinatura em <a href="https://midiaviva.ai/app/assinatura" style="color:#7c3aed;font-weight:bold;">midiaviva.ai/app/assinatura</a>.</p>' +
+        '<p style="color:#999;font-size:11px;margin-top:16px;">E-mail automático do portal MidiaViva.ai — integração Asaas.</p>' +
+        '</div>'
+
+      let sent = false
+      try {
+        const message = new MailerMessage({
+          fromMail: $app.settings().meta.senderAddress,
+          fromName: $app.settings().meta.senderName,
+          to: [{ address: userEmail }],
+          subject: 'MidiaViva · Sua assinatura renova em ' + dueDateBRL + ' — ' + amountBRL,
+          html: html,
+        })
+        $app.newMailClient().send(message)
+        sent = true
+      } catch (mailErr) {
+        console.log('[Asaas RenewalCron] Erro ao enviar para ' + userEmail + ':', mailErr)
+      }
+
+      // Flags/ledger SÓ depois de enviar com sucesso (mesmo padrão da fatura)
+      if (sent) {
+        pay.set('renewal_notified', true)
+        e.app.save(pay)
+        if (noticesColId) {
+          try {
+            const entry = new Record(e.app.findCollectionByNameOrId('payment_renewal_notices'))
+            entry.set('dedup_key', dedupKey)
+            entry.set('user_id', userId)
+            entry.set('user_email', userEmail)
+            entry.set('plan_slug', itemTitle)
+            entry.set('due_date', dueDate)
+            entry.set('amount_cents', Math.round(amount * 100))
+            e.app.save(entry)
+          } catch (lErr) {
+            console.log('[Asaas RenewalCron] Erro no ledger (dedup key):', lErr)
+          }
+        }
+        sentCount++
+      }
+    }
+
+    console.log(
+      '[Asaas RenewalCron] Renovações na janela: enviados',
+      sentCount,
+      '— pulados (já avisados/cancelados):',
+      skippedCount,
+    )
+  } catch (err) {
+    console.log('[Asaas RenewalCron] Erro geral:', err)
+  }
+})
