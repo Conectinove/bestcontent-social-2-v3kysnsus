@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarClock, CalendarPlus, Loader2, Pencil, Share2, Trash2, X } from 'lucide-react'
+import {
+  CalendarClock,
+  CalendarPlus,
+  Loader2,
+  Pencil,
+  Share2,
+  Timer,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -23,6 +32,8 @@ import {
   updateLabsSchedule,
   LABS_SHARE_NETWORKS,
   LABS_REMINDER_OPTIONS,
+  LABS_REMINDER_MAX_MINUTES,
+  validateReminderMinutes,
   type LabsScheduleItem,
 } from '@/services/labs-schedule'
 
@@ -106,8 +117,13 @@ export function LabsScheduleDialog({
   const [networks, setNetworks] = useState<string[]>([])
   const [recurrence, setRecurrence] = useState<'none' | 'weekly' | 'monthly'>('none')
   const [reminderMinutes, setReminderMinutes] = useState(0)
+  // Minutos personalizados digitados pelo usuário ('' = vazio, null = modo preset).
+  const [customReminder, setCustomReminder] = useState<string | null>(null)
   // Agendamento em edição (null = criando um novo).
   const [editing, setEditing] = useState<LabsScheduleItem | null>(null)
+
+  const isReminderPresetValue = (v: number): boolean =>
+    LABS_REMINDER_OPTIONS.some((o) => o.value === v)
 
   const startEdit = (s: LabsScheduleItem) => {
     setEditing(s)
@@ -116,6 +132,11 @@ export function LabsScheduleDialog({
     setNetworks(s.networks)
     setRecurrence(s.recurrence === 'weekly' || s.recurrence === 'monthly' ? s.recurrence : 'none')
     setReminderMinutes(s.reminderMinutes)
+    if (isReminderPresetValue(s.reminderMinutes)) {
+      setCustomReminder(null)
+    } else {
+      setCustomReminder(String(s.reminderMinutes))
+    }
   }
 
   const resetForm = () => {
@@ -125,6 +146,30 @@ export function LabsScheduleDialog({
     setNetworks([])
     setRecurrence('none')
     setReminderMinutes(0)
+    setCustomReminder(null)
+  }
+
+  /** Seleção pelo select: volta ao modo preset e limpa o campo personalizado. */
+  const applyReminderPreset = (value: number) => {
+    setReminderMinutes(value)
+    setCustomReminder(null)
+  }
+
+  /** Digitação no campo personalizado: '' = sem lembrete (0); número = custom. */
+  const applyReminderCustom = (raw: string) => {
+    const trimmed = raw.trim()
+    if (trimmed === '') {
+      setCustomReminder('')
+      setReminderMinutes(0)
+      return
+    }
+    const n = Number(trimmed)
+    if (!isFinite(n)) {
+      setCustomReminder(trimmed)
+      return
+    }
+    setCustomReminder(trimmed)
+    setReminderMinutes(Math.floor(n))
   }
 
   const load = useCallback(async () => {
@@ -164,6 +209,18 @@ export function LabsScheduleDialog({
         variant: 'destructive',
       })
       return
+    }
+    // Lembrete personalizado fora da faixa bloqueia o salvamento.
+    if (customReminder !== null && customReminder !== '') {
+      const err = validateReminderMinutes(Number(customReminder))
+      if (err) {
+        toast({
+          title: 'Lembrete inválido',
+          description: err,
+          variant: 'destructive',
+        })
+        return
+      }
     }
     setSaving(true)
     try {
@@ -323,20 +380,52 @@ export function LabsScheduleDialog({
               >
                 Lembrete
               </Label>
-              <select
-                id="labs-reminder"
-                value={reminderMinutes}
-                onChange={(e) => setReminderMinutes(Number(e.target.value))}
-                className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs"
-              >
-                {LABS_REMINDER_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+              <div className="flex gap-1.5">
+                <select
+                  id="labs-reminder"
+                  value={customReminder !== null ? 'custom' : String(reminderMinutes)}
+                  onChange={(e) => {
+                    if (e.target.value === 'custom') {
+                      setCustomReminder(customReminder ?? '')
+                    } else {
+                      applyReminderPreset(Number(e.target.value))
+                    }
+                  }}
+                  className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs"
+                >
+                  {LABS_REMINDER_OPTIONS.map((o) => (
+                    <option key={o.value} value={String(o.value)}>
+                      {o.label}
+                    </option>
+                  ))}
+                  <option value="custom">Personalizado…</option>
+                </select>
+                {customReminder !== null && (
+                  <div className="relative w-36 shrink-0">
+                    <Timer
+                      className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <Input
+                      id="labs-reminder-custom"
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={LABS_REMINDER_MAX_MINUTES}
+                      step={1}
+                      placeholder="Minutos"
+                      value={customReminder}
+                      onChange={(e) => applyReminderCustom(e.target.value)}
+                      aria-label="Minutos personalizados do lembrete"
+                      className="pl-8 h-8 text-xs rounded-xl"
+                    />
+                  </div>
+                )}
+              </div>
               <p className="text-[10px] text-muted-foreground">
-                Avisamos in-app e por e-mail antes da publicação.
+                {customReminder !== null
+                  ? 'Minutos antes da publicação (0 a 20160 = 14 dias). Vazio = sem lembrete.'
+                  : 'Avisamos in-app e por e-mail antes da publicação.'}
               </p>
             </div>
             <div className="space-y-1 pt-1">

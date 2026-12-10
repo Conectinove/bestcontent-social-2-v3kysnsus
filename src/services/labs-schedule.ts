@@ -10,6 +10,7 @@ import { pb } from '@/lib/pocketbase/client'
  *   POST /backend/v1/labs/schedule/update   -> edita data/hora/redes/recorrência/lembrete
  *   POST /backend/v1/labs/schedule/delete   -> remove (cancela)
  *   GET  /backend/v1/labs/gcal/sync         -> sync de volta do Google Calendar (labs_gcal_sync.js)
+ *   GET  /backend/v1/labs/outlook/sync      -> sync de volta do Outlook Calendar (labs_outlook_sync.js)
  *
  * Coleção labs_publication_schedule (migrations 0197/0199/0200): relação user
  * obrigatória, campos section/item_id/title/url/scheduled_at/status/
@@ -68,6 +69,16 @@ export interface LabsGcalEvent {
   htmlLink: string
 }
 
+/** Evento sincronizado DE VOLTA do Outlook Calendar do dono (labs_outlook_events). */
+export interface LabsOutlookEvent {
+  id: string
+  outlookEventId: string
+  subject: string
+  startAt: string
+  endAt: string
+  webLink: string
+}
+
 /** Redes alvo do auto-share (rastro gravado pelo cron; envio real é externo). */
 export const LABS_SHARE_NETWORKS = [
   { value: 'instagram', label: 'Instagram' },
@@ -85,9 +96,28 @@ export const LABS_REMINDER_OPTIONS = [
   { value: 1440, label: '1 dia antes' },
 ] as const
 
+/** Máximo de minutos de lembrete aceito (14 dias). */
+export const LABS_REMINDER_MAX_MINUTES = 20160
+
 const NETWORKS_ALLOWED: string[] = LABS_SHARE_NETWORKS.map((n) => n.value)
 const RECURRENCE_ALLOWED = ['none', 'weekly', 'monthly']
-const REMINDER_ALLOWED = [0, 15, 60, 1440]
+
+/**
+ * Valida minutos de lembrete personalizados: inteiro entre 0 e 20160 (14 dias).
+ * Devolve mensagem de erro em pt-BR ou null quando válido.
+ */
+export function validateReminderMinutes(value: number): string | null {
+  if (typeof value !== 'number' || !isFinite(value)) {
+    return 'Digite um número de minutos válido.'
+  }
+  if (value < 0 || value > LABS_REMINDER_MAX_MINUTES) {
+    return 'O lembrete deve ficar entre 0 e 20160 minutos (14 dias).'
+  }
+  if (!Number.isInteger(value)) {
+    return 'Use minutos inteiros (sem vírgula).'
+  }
+  return null
+}
 
 const sanitizeInput = (input: LabsScheduleInput) => ({
   id: input.id || undefined,
@@ -104,8 +134,11 @@ const sanitizeInput = (input: LabsScheduleInput) => ({
     ? String(input.recurrence)
     : 'none',
   reminderMinutes:
-    typeof input.reminderMinutes === 'number' && REMINDER_ALLOWED.includes(input.reminderMinutes)
-      ? input.reminderMinutes
+    typeof input.reminderMinutes === 'number' &&
+    isFinite(input.reminderMinutes) &&
+    input.reminderMinutes >= 0 &&
+    input.reminderMinutes <= LABS_REMINDER_MAX_MINUTES
+      ? Math.floor(input.reminderMinutes)
       : 0,
 })
 
@@ -222,6 +255,40 @@ export async function syncLabsGcal(): Promise<{
       synced: 0,
       items: [],
       error: err instanceof Error ? err.message : 'Falha ao sincronizar o Google Calendar.',
+    }
+  }
+}
+
+/**
+ * Sincroniza os eventos DE VOLTA do Outlook Calendar do dono (owner mode via
+ * hook labs_outlook_sync.js, upsert em labs_outlook_events por
+ * outlook_event_id). Nunca lança: devolve success=false + erro para a aba.
+ */
+export async function syncLabsOutlook(): Promise<{
+  success: boolean
+  synced: number
+  items: LabsOutlookEvent[]
+  error?: string
+}> {
+  try {
+    const res = await pb.send<{
+      success: boolean
+      synced?: number
+      items?: LabsOutlookEvent[]
+      error?: string
+    }>('/backend/v1/labs/outlook/sync', { method: 'GET' })
+    return {
+      success: res.success === true,
+      synced: typeof res.synced === 'number' ? res.synced : 0,
+      items: Array.isArray(res.items) ? res.items : [],
+      error: typeof res.error === 'string' ? res.error : undefined,
+    }
+  } catch (err) {
+    return {
+      success: false,
+      synced: 0,
+      items: [],
+      error: err instanceof Error ? err.message : 'Falha ao sincronizar o Outlook Calendar.',
     }
   }
 }

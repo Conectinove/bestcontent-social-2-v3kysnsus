@@ -20,9 +20,10 @@
 // logada e registrada em gcal_status='failed' sem quebrar a publicação.
 // gcal_event_id preenchido impede duplicação em reexecuções.
 //
-//   POST /backend/v1/labs/schedule/update aceita reminderMinutes (0 = sem
-//   lembrete, 15/60/1440) e grava em reminder_minutes; LabsScheduleDialog
-//   manda o valor do select de lembrete.
+//   POST /backend/v1/labs/schedule e /update aceitam reminderMinutes (0 = sem
+//   lembrete; qualquer inteiro entre 1 e 20160 = 14 dias — minutos
+//   personalizados) e gravam em reminder_minutes; LabsScheduleDialog manda o
+//   valor do select OU o número digitado (modo personalizado).
 //
 // Cron (a cada 5 min): publica agendamentos vencidos, cria o evento no Google
 // Calendar DO DONO (owner mode googlecalendar) e no Outlook Calendar DO DONO
@@ -83,8 +84,12 @@ routerAdd(
         autoShare: r.getBool('auto_share'),
         networks: r.get('networks') || [],
         recurrence: r.getString('recurrence') || 'none',
+        reminderMinutes: r.getInt('reminder_minutes') || 0,
+        reminderSentAt: r.getDateTime('reminder_sent_at').string(),
         gcalStatus: r.getString('gcal_status') || '',
         gcalEventId: r.getString('gcal_event_id') || '',
+        outlookStatus: r.getString('outlook_status') || '',
+        outlookEventId: r.getString('outlook_event_id') || '',
         publishedAt: r.getDateTime('published_at').string(),
         autoSharedAt: r.getDateTime('auto_shared_at').string(),
         created: r.getString('created'),
@@ -136,9 +141,28 @@ routerAdd(
       const v = networksRaw[n]
       if (typeof v === 'string' && v.length > 0) networks.push(String(v).slice(0, 40))
     }
-    // Lembrete: 0 = nenhum; aceita 15 (15 min), 60 (1 h) e 1440 (1 dia antes).
-    const reminderRaw = typeof body.reminderMinutes === 'number' ? body.reminderMinutes : 0
-    const reminderMinutes = [0, 15, 60, 1440].indexOf(reminderRaw) !== -1 ? reminderRaw : 0
+    // Lembrete: 0 = nenhum; qualquer inteiro entre 1 e 20160 (14 dias antes).
+    // Aceita número ou string numérica (o input personalizado manda texto).
+    let reminderRaw = typeof body.reminderMinutes === 'number' ? body.reminderMinutes : NaN
+    if (typeof body.reminderMinutes === 'string' && body.reminderMinutes.trim() !== '') {
+      reminderRaw = Number(body.reminderMinutes.trim())
+    }
+    if (
+      typeof body.reminderMinutes === 'undefined' ||
+      body.reminderMinutes === null ||
+      body.reminderMinutes === ''
+    ) {
+      reminderRaw = 0
+    }
+    if (
+      typeof reminderRaw !== 'number' ||
+      !isFinite(reminderRaw) ||
+      reminderRaw < 0 ||
+      reminderRaw > 20160
+    ) {
+      return e.badRequest('Lembrete inválido: informe minutos entre 0 e 20160 (14 dias).')
+    }
+    const reminderMinutes = Math.floor(reminderRaw)
 
     // Upsert apenas em registros do próprio admin (nunca de outro user).
     let rec = null
@@ -234,9 +258,28 @@ routerAdd(
       const v = networksRaw[n]
       if (typeof v === 'string' && v.length > 0) networks.push(String(v).slice(0, 40))
     }
-    // Lembrete: 0 = nenhum; aceita 15 (15 min), 60 (1 h) e 1440 (1 dia antes).
-    const reminderRaw = typeof body.reminderMinutes === 'number' ? body.reminderMinutes : 0
-    const reminderMinutes = [0, 15, 60, 1440].indexOf(reminderRaw) !== -1 ? reminderRaw : 0
+    // Lembrete: 0 = nenhum; qualquer inteiro entre 1 e 20160 (14 dias antes).
+    // Aceita número ou string numérica (o input personalizado manda texto).
+    let reminderRaw = typeof body.reminderMinutes === 'number' ? body.reminderMinutes : NaN
+    if (typeof body.reminderMinutes === 'string' && body.reminderMinutes.trim() !== '') {
+      reminderRaw = Number(body.reminderMinutes.trim())
+    }
+    if (
+      typeof body.reminderMinutes === 'undefined' ||
+      body.reminderMinutes === null ||
+      body.reminderMinutes === ''
+    ) {
+      reminderRaw = 0
+    }
+    if (
+      typeof reminderRaw !== 'number' ||
+      !isFinite(reminderRaw) ||
+      reminderRaw < 0 ||
+      reminderRaw > 20160
+    ) {
+      return e.badRequest('Lembrete inválido: informe minutos entre 0 e 20160 (14 dias).')
+    }
+    const reminderMinutes = Math.floor(reminderRaw)
 
     let rec = null
     try {
@@ -288,6 +331,7 @@ routerAdd(
         autoShare: rec.getBool('auto_share'),
         networks: rec.get('networks') || [],
         recurrence: rec.getString('recurrence') || 'none',
+        reminderMinutes: reminderMinutes,
       },
       rescheduled: oldScheduled !== scheduledIso,
     })
@@ -492,9 +536,9 @@ cronAdd('labs_publish_scheduled', '*/5 * * * *', () => {
 cronAdd('labs_reminders', '*/5 * * * *', () => {
   const nowMs = Date.now()
   const nowIso = new Date(nowMs).toISOString().replace('T', ' ')
-  // Janela larga (1 dia = maior reminder_minutes) — o filtro de minutos é feito
-  // em código por registro, contra o reminder_minutes de cada um.
-  const horizonIso = new Date(nowMs + 24 * 60 * 60 * 1000).toISOString().replace('T', ' ')
+  // Janela larga (14 dias = maior reminder_minutes possível, 20160 min) — o
+  // filtro de minutos é feito em código por registro, contra o reminder_minutes.
+  const horizonIso = new Date(nowMs + 20160 * 60 * 1000).toISOString().replace('T', ' ')
   let upcoming = []
   try {
     upcoming = $app.findRecordsByFilter(

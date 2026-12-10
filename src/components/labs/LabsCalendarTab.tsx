@@ -8,6 +8,7 @@ import {
   listLabsSchedule,
   syncLabsGcal,
   type LabsGcalEvent,
+  type LabsOutlookEvent,
   type LabsScheduleItem,
 } from '@/services/labs-schedule'
 import { LabsScheduleDialog } from './LabsScheduleDialog'
@@ -74,14 +75,15 @@ const timeLabel = (value: string): string => {
   return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 }
 
-/** Entrada unificada da lista do dia (agendamento do Labs ou evento GCal). */
+/** Entrada unificada da lista do dia (agendamento do Labs, evento GCal ou Outlook). */
 interface DayEntry {
-  kind: 'labs' | 'gcal'
+  kind: 'labs' | 'gcal' | 'outlook'
   key: string
   time: string
   title: string
   labs?: LabsScheduleItem
   gcal?: LabsGcalEvent
+  outlook?: LabsOutlookEvent
 }
 
 export function LabsCalendarTab() {
@@ -90,6 +92,17 @@ export function LabsCalendarTab() {
   const [gcalEvents, setGcalEvents] = useState<LabsGcalEvent[]>([])
   const [gcalLoading, setGcalLoading] = useState(false)
   const [gcalError, setGcalError] = useState<string | null>(null)
+  const { outlookEvents, outlookLoading, outlookError, loadOutlook } = useLabsOutlookSync()
+  const {
+    draggingId,
+    dragOverDay,
+    isDraggable,
+    handleDragStart,
+    handleDragOver,
+    handleDragLeave,
+    handleDrop,
+    handleDragEnd,
+  } = useLabsCalendarDrag(() => void load())
   const [loading, setLoading] = useState(false)
   const [cursor, setCursor] = useState(() => {
     const now = new Date()
@@ -160,10 +173,14 @@ export function LabsCalendarTab() {
     [items, statusFilter],
   )
 
-  // Eventos do GCal respeitam o filtro (todos os estados = visíveis).
+  // Eventos do GCal/Outlook respeitam o filtro (todos os estados = visíveis).
   const gcalVisible = useMemo(
     () => (statusFilter === 'all' ? gcalEvents : []),
     [gcalEvents, statusFilter],
+  )
+  const outlookVisible = useMemo(
+    () => (statusFilter === 'all' ? outlookEvents : []),
+    [outlookEvents, statusFilter],
   )
 
   const byDay = useMemo(() => {
@@ -196,8 +213,19 @@ export function LabsCalendarTab() {
         gcal: ev,
       })
     }
+    for (const ev of outlookVisible) {
+      const key = dayKey(ev.startAt)
+      if (!key) continue
+      push(key, {
+        kind: 'outlook',
+        key: `outlook-${ev.id}`,
+        time: ev.startAt,
+        title: ev.subject,
+        outlook: ev,
+      })
+    }
     return map
-  }, [filtered, gcalVisible])
+  }, [filtered, gcalVisible, outlookVisible])
 
   const grid = useMemo(() => {
     const first = new Date(cursor.year, cursor.month, 1)
@@ -291,6 +319,37 @@ export function LabsCalendarTab() {
             )}
             Sincronizar GCal
           </Button>
+          <Badge
+            variant="outline"
+            className="text-[10px] font-bold gap-1 border-violet-500/40 text-violet-600"
+            title={
+              outlookError
+                ? `Sync falhou: ${outlookError}`
+                : 'Eventos vindos do Outlook Calendar do dono (últimos 30 dias + próximos 30)'
+            }
+          >
+            <CalendarDays className="w-3 h-3" />
+            {outlookEvents.length}{' '}
+            {outlookEvents.length === 1
+              ? 'evento do Outlook sincronizado'
+              : 'eventos do Outlook sincronizados'}
+          </Badge>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 gap-1 text-[10px] rounded-full"
+            disabled={outlookLoading}
+            aria-label="Sincronizar eventos do Outlook Calendar"
+            onClick={() => void loadOutlook()}
+          >
+            {outlookLoading ? (
+              <Loader2 className="w-3 h-3 animate-spin" />
+            ) : (
+              <RefreshCw className="w-3 h-3" />
+            )}
+            Sincronizar Outlook
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -327,6 +386,13 @@ export function LabsCalendarTab() {
         </p>
       )}
 
+      {outlookError && (
+        <p className="text-[11px] text-amber-600" role="status">
+          Outlook Calendar: {outlookError} — o calendário dos Labs continua funcionando só com os
+          agendamentos internos.
+        </p>
+      )}
+
       {loading ? (
         <p className="text-xs text-muted-foreground flex items-center gap-1.5">
           <Loader2 className="w-3.5 h-3.5 animate-spin" /> Carregando agendamentos…
@@ -349,17 +415,37 @@ export function LabsCalendarTab() {
               const isToday = key === todayKey
               const isSelected = selectedDay === key
               return (
-                <button
+                <div
                   key={key + idx}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Dia ${day.getDate()}`}
+                  aria-pressed={isSelected}
                   onClick={() => setSelectedDay(isSelected ? null : key)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      setSelectedDay(isSelected ? null : key)
+                    }
+                  }}
+                  onDragOver={(e) => {
+                    if (!draggingId) return
+                    e.preventDefault()
+                    handleDragOver(key)
+                  }}
+                  onDragLeave={() => handleDragLeave(key)}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    const dragged = items.find((it) => it.id === draggingId)
+                    void handleDrop(key, dragged)
+                  }}
                   className={`min-h-[64px] rounded-lg border p-1 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
                     isSelected
                       ? 'border-primary bg-primary/5'
                       : inMonth
                         ? 'border-border hover:border-primary/40'
                         : 'border-border/40 opacity-40'
-                  }`}
+                  } ${dragOverDay === key ? 'ring-2 ring-primary/60 bg-primary/10' : ''}`}
                 >
                   <span
                     className={`text-[10px] font-bold ${isToday ? 'text-primary' : 'text-muted-foreground'}`}
@@ -367,7 +453,7 @@ export function LabsCalendarTab() {
                     {day.getDate()}
                   </span>
                   <div className="flex flex-wrap gap-0.5 mt-0.5">
-                    {/* Pontos: azul = evento GCal; demais = status do Labs */}
+                    {/* Pontos: azul = GCal; violeta = Outlook; demais = status do Labs */}
                     {dayItems.slice(0, 3).map((entry) => (
                       <span
                         key={entry.key}
@@ -375,11 +461,13 @@ export function LabsCalendarTab() {
                         className={`h-1.5 w-1.5 rounded-full ${
                           entry.kind === 'gcal'
                             ? 'bg-blue-500'
-                            : entry.labs && entry.labs.status === 'published'
-                              ? 'bg-emerald-500'
-                              : entry.labs && entry.labs.status === 'canceled'
-                                ? 'bg-rose-400'
-                                : 'bg-amber-500'
+                            : entry.kind === 'outlook'
+                              ? 'bg-violet-500'
+                              : entry.labs && entry.labs.status === 'published'
+                                ? 'bg-emerald-500'
+                                : entry.labs && entry.labs.status === 'canceled'
+                                  ? 'bg-rose-400'
+                                  : 'bg-amber-500'
                         }`}
                       />
                     ))}
@@ -389,7 +477,7 @@ export function LabsCalendarTab() {
                       </span>
                     )}
                   </div>
-                </button>
+                </div>
               )
             })}
           </div>
@@ -409,10 +497,28 @@ export function LabsCalendarTab() {
                   {daySelected.map((entry) => (
                     <li
                       key={entry.key}
+                      draggable={entry.kind === 'labs' && isDraggable(entry.labs)}
+                      onDragStart={() => handleDragStart(entry.labs!)}
+                      onDragEnd={() => handleDragEnd()}
+                      title={
+                        entry.kind === 'labs' && entry.labs!.outlookStatus
+                          ? entry.labs!.outlookStatus === 'synced'
+                            ? 'Outlook: sincronizado'
+                            : entry.labs!.outlookStatus === 'failed'
+                              ? 'Outlook: falhou'
+                              : `Outlook: ${entry.labs!.outlookStatus}`
+                          : undefined
+                      }
                       className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 ${
                         entry.kind === 'gcal'
                           ? 'border-blue-500/40 bg-blue-500/5'
-                          : 'border-border/60'
+                          : entry.kind === 'outlook'
+                            ? 'border-violet-500/40 bg-violet-500/5'
+                            : 'border-border/60'
+                      } ${draggingId === entry.labs?.id ? 'opacity-50' : ''} ${
+                        entry.kind === 'labs' && isDraggable(entry.labs)
+                          ? 'cursor-grab active:cursor-grabbing'
+                          : ''
                       }`}
                     >
                       <div className="min-w-0">
@@ -421,7 +527,9 @@ export function LabsCalendarTab() {
                           {timeLabel(entry.time)} ·{' '}
                           {entry.kind === 'gcal'
                             ? 'Google Calendar'
-                            : STATUS_LABEL[entry.labs!.status] || entry.labs!.status}
+                            : entry.kind === 'outlook'
+                              ? 'Outlook Calendar'
+                              : STATUS_LABEL[entry.labs!.status] || entry.labs!.status}
                         </p>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
@@ -432,6 +540,13 @@ export function LabsCalendarTab() {
                           >
                             GCal
                           </Badge>
+                        ) : entry.kind === 'outlook' ? (
+                          <Badge
+                            variant="outline"
+                            className="text-[9px] font-bold border-violet-500/40 text-violet-600"
+                          >
+                            Outlook
+                          </Badge>
                         ) : (
                           <>
                             <Badge
@@ -440,6 +555,29 @@ export function LabsCalendarTab() {
                             >
                               {STATUS_LABEL[entry.labs!.status] || entry.labs!.status}
                             </Badge>
+                            {entry.labs!.status === 'published' && entry.labs!.outlookStatus && (
+                              <Badge
+                                variant="outline"
+                                title={
+                                  entry.labs!.outlookStatus === 'synced'
+                                    ? 'Evento criado no Outlook Calendar do dono'
+                                    : 'Falha ao criar o evento no Outlook Calendar do dono'
+                                }
+                                className={
+                                  entry.labs!.outlookStatus === 'synced'
+                                    ? 'text-[9px] font-bold border-emerald-500/40 text-emerald-600'
+                                    : entry.labs!.outlookStatus === 'failed'
+                                      ? 'text-[9px] font-bold border-amber-500/40 text-amber-600'
+                                      : 'text-[9px] font-bold border-border'
+                                }
+                              >
+                                {entry.labs!.outlookStatus === 'synced'
+                                  ? 'Outlook ✓'
+                                  : entry.labs!.outlookStatus === 'failed'
+                                    ? 'Outlook falhou'
+                                    : `Outlook: ${entry.labs!.outlookStatus}`}
+                              </Badge>
+                            )}
                             {entry.labs!.status === 'scheduled' && (
                               <Button
                                 type="button"
