@@ -48,8 +48,10 @@ export function buildTikTokPackage(post: {
   let fileUrl = ''
   let coverUrl = ''
   if (mediaList.length > 0 && typeof mediaList[0] === 'string') {
-    const rec = { collectionId: pb.collection('posts').collectionId || 'pbc_1125843985', id: '' }
-    const url = pb.files.getURL(rec as never, mediaList[0])
+    // Mesmo padrão dos outros services: um record "falso" só com id serve de
+    // base para montar o URL público do arquivo do post (tokens desativados).
+    const rec = { id: 'post' } as unknown as Record<string, unknown>
+    const url = pb.files.getURL(rec, mediaList[0])
     fileUrl = url
     coverUrl = url
   }
