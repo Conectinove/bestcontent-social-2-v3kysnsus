@@ -38,25 +38,39 @@ export interface AdminPlanInput {
   sort_order: number
 }
 
-function normalizePlan(r: any): AdminPlan {
+/** Corpo cru devolvido pelo hook asaas_billing.js (dialecto camelCase). */
+interface RawAdminPlan {
+  id: string
+  slug: string
+  name: string
+  monthlyPriceCents?: number
+  annualPriceCents?: number
+  monthly_price?: number
+  yearly_price?: number
+  features: unknown
+  isActive?: boolean
+  is_active?: boolean
+  sortOrder?: number
+  sort_order?: number
+}
+
+function normalizePlan(r: RawAdminPlan): AdminPlan {
   return {
     id: r.id,
     slug: r.slug,
     name: r.name,
-    monthly_price: Number(r.monthly_price) || 0,
-    yearly_price: Number(r.yearly_price) || 0,
-    features: Array.isArray(r.features) ? r.features : [],
-    is_active: r.is_active !== false,
-    sort_order: Number(r.sort_order) || 0,
-    created: r.created,
-    updated: r.updated,
+    monthly_price: Number(r.monthlyPriceCents ?? r.monthly_price) || 0,
+    yearly_price: Number(r.annualPriceCents ?? r.yearly_price) || 0,
+    features: Array.isArray(r.features) ? r.features.map(String) : [],
+    is_active: (r.isActive ?? r.is_active) !== false,
+    sort_order: Number(r.sortOrder ?? r.sort_order) || 0,
   }
 }
 
 /** Catálogo ativo para o checkout/seletor. Vazio → [] (caller aplica fallback). */
 export async function listActivePlans(): Promise<AdminPlan[]> {
   try {
-    const res = await pb.send<{ plans: AdminPlan[] }>('/backend/v1/asaas/plans', {
+    const res = await pb.send<{ plans: RawAdminPlan[] }>('/backend/v1/asaas/plans', {
       method: 'GET',
     })
     return (res?.plans || []).map(normalizePlan)
@@ -101,27 +115,43 @@ export async function getPlanCatalogWithFallback(): Promise<PlanCatalogEntry[]> 
   }))
 }
 
+/** AdminPlanInput (snake_case da UI) → dialecto do hook (camelCase). */
+function toHookBody(input: AdminPlanInput) {
+  return {
+    slug: input.slug,
+    name: input.name,
+    monthlyPriceCents: Math.max(0, Math.round(Number(input.monthly_price) || 0)),
+    annualPriceCents: Math.max(0, Math.round(Number(input.yearly_price) || 0)),
+    credits: 0,
+    features: input.features,
+    isActive: input.is_active,
+    sortOrder: Number(input.sort_order) || 0,
+  }
+}
+
 export async function listAllPlansAdmin(): Promise<AdminPlan[]> {
-  const res = await pb.send<{ plans: AdminPlan[] }>('/backend/v1/asaas/admin/plans', {
+  const res = await pb.send<{ plans: RawAdminPlan[] }>('/backend/v1/asaas/admin/plans', {
     method: 'GET',
   })
   return (res?.plans || []).map(normalizePlan)
 }
 
 export async function createPlanAdmin(input: AdminPlanInput): Promise<AdminPlan> {
-  const res = await pb.send<{ plan: AdminPlan }>('/backend/v1/asaas/admin/plans', {
+  const res = await pb.send<{ plan?: RawAdminPlan }>('/backend/v1/asaas/admin/plans', {
     method: 'POST',
-    body: JSON.stringify(input),
+    body: JSON.stringify(toHookBody(input)),
   })
-  return normalizePlan(res?.plan || res)
+  if (!res?.plan) throw new Error('Resposta inesperada ao criar o plano.')
+  return normalizePlan(res.plan)
 }
 
 export async function updatePlanAdmin(id: string, input: AdminPlanInput): Promise<AdminPlan> {
-  const res = await pb.send<{ plan: AdminPlan }>(`/backend/v1/asaas/admin/plans/${id}`, {
+  const res = await pb.send<{ plan?: RawAdminPlan }>(`/backend/v1/asaas/admin/plans/${id}`, {
     method: 'PUT',
-    body: JSON.stringify(input),
+    body: JSON.stringify(toHookBody(input)),
   })
-  return normalizePlan(res?.plan || res)
+  if (!res?.plan) throw new Error('Resposta inesperada ao salvar o plano.')
+  return normalizePlan(res.plan)
 }
 
 export async function deletePlanAdmin(id: string): Promise<void> {

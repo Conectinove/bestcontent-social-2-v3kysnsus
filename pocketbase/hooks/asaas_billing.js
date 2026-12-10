@@ -2372,6 +2372,59 @@ routerAdd('GET', '/backend/v1/asaas/plans', (e) => {
  * Gestão de planos é dado local (não toca na Asaas) — o fail-closed da chave
  * fica nas rotas de cobrança.
  */
+/**
+ * GET /backend/v1/asaas/admin/plans — lista TODOS os planos (inclusive
+ * inativos) para o CRUD admin (SÓ admin — checado NO SERVIDOR).
+ * Lógica 100% INLINE (JSVM não enxerga o topo do arquivo).
+ */
+routerAdd(
+  'GET',
+  '/backend/v1/asaas/admin/plans',
+  (e) => {
+    const authRecord = e.auth
+    if (!authRecord) {
+      return e.json(401, { error: 'Não autorizado' })
+    }
+    const isAdmin =
+      authRecord.getString('role') === 'admin' ||
+      String(authRecord.getString('email') || '') === 'midiaviva@bestcontent.ai'
+    if (!isAdmin) {
+      return e.json(403, { error: 'Acesso restrito a administradores' })
+    }
+
+    try {
+      const rows = e.app.findRecordsByFilter('asaas_plans', '', 'sort_order', 200, 0)
+      const plans = []
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i]
+        let features = []
+        try {
+          const parsed = JSON.parse(r.getString('features') || '[]')
+          if (Array.isArray(parsed)) features = parsed.map(String)
+        } catch (_) {}
+        plans.push({
+          id: r.id,
+          slug: String(r.getString('slug') || '').toLowerCase(),
+          name: r.getString('name'),
+          description: r.getString('description'),
+          monthlyPriceCents: r.getInt('monthly_price_cents') || 0,
+          annualPriceCents: r.getInt('annual_price_cents') || 0,
+          credits: r.getInt('credits') || 0,
+          features: features,
+          isActive: r.getBool('is_active'),
+          sortOrder: r.getInt('sort_order') || 0,
+          source: 'admin',
+        })
+      }
+      return e.json(200, { plans: plans, source: 'admin' })
+    } catch (err) {
+      console.log('[Asaas AdminPlans] Erro ao listar:', err)
+      return e.json(500, { error: 'Falha ao listar os planos (migration 0181 aplicada?)' })
+    }
+  },
+  $apis.requireAuth(),
+)
+
 routerAdd(
   'POST',
   '/backend/v1/asaas/admin/plans',
@@ -2490,7 +2543,11 @@ routerAdd(
       const description = String(body.description || '').trim()
       const monthlyPriceCents = Math.max(0, Math.round(Number(body.monthlyPriceCents || 0)))
       const annualPriceCents = Math.max(0, Math.round(Number(body.annualPriceCents || 0)))
-      const credits = Math.max(0, Math.round(Number(body.credits || 0)))
+      // credits não vem do painel: preserva o valor atual quando ausente
+      const credits =
+        body.credits === undefined
+          ? rec.getInt('credits') || 0
+          : Math.max(0, Math.round(Number(body.credits || 0)))
       const isActive = body.isActive !== false
       const sortOrder = Math.max(0, Math.round(Number(body.sortOrder || 0)))
       let features = []

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { getPlanCatalogWithFallback, PLAN_PRICES_FALLBACK } from '@/services/admin-plans'
 import { formatBRL } from '@/services/payments-plan'
 import {
@@ -10,6 +11,7 @@ import {
   RefreshCw,
   Gift,
   ExternalLink,
+  Scale,
   Check,
   CheckCircle2,
   Lock,
@@ -546,6 +548,13 @@ export default function Subscription() {
             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
               Escolha o plano ideal para seu volume de criação.
             </p>
+            <Link
+              to="/app/planos-comparacao"
+              className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-purple-600 hover:text-purple-700 hover:underline dark:text-purple-400 dark:hover:text-purple-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-600"
+            >
+              <Scale className="w-4 h-4" aria-hidden="true" />
+              Comparar planos
+            </Link>
           </div>
 
           {/* Mensal / Anual toggle with -31% badge */}
