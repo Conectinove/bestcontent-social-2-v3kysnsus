@@ -51,18 +51,19 @@ migrate(
     // ---- Seed idempotente: só entra se o usuário ainda não tem nenhum template.
     // 1 registro por campo exato, params object literal escrito na chamada.
     let ownerId = ''
-    const adminRecs = $app.findRecordsByFilter('users', 'is_admin = true', 'created', 1, 0)
+    // is_admin não existe no users deste projeto — o papel admin vive no select `role`.
+    const adminRecs = app.findRecordsByFilter('users', 'role = "admin"', '-created', 1, 0)
     if (adminRecs.length > 0) {
       ownerId = adminRecs[0].id
     } else {
-      const byEmail = $app.findRecordsByFilter('users', 'email = {:email}', 'created', 1, 0, {
+      const byEmail = app.findRecordsByFilter('users', 'email = {:email}', '-created', 1, 0, {
         email: 'contato@midiaviva.ai',
       })
       if (byEmail.length > 0) ownerId = byEmail[0].id
     }
     if (!ownerId) return
 
-    const existing = $app.findRecordsByFilter('edit_templates', 'user = {:user}', 'created', 1, 0, {
+    const existing = app.findRecordsByFilter('edit_templates', 'user = {:user}', 'created', 1, 0, {
       user: ownerId,
     })
     if (existing.length > 0) return
@@ -133,7 +134,7 @@ migrate(
       rec.set('type', seeds[i].type)
       rec.set('structure', seeds[i].structure)
       rec.set('hashtags', seeds[i].hashtags)
-      $app.save(rec)
+      app.save(rec)
     }
     console.log('[edit_templates] seed criado com', seeds.length, 'templates')
   },
