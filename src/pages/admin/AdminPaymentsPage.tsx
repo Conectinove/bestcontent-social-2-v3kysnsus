@@ -66,6 +66,7 @@ import {
   type AdminPaymentAnalytics,
 } from '@/services/payments-plan'
 import { PaymentAnalyticsSection } from '@/components/payments/PaymentAnalyticsSection'
+import { Label } from '@/components/ui/label'
 
 /**
  * Dashboard admin de pagamentos (/app/admin/pagamentos).
@@ -160,6 +161,9 @@ export function AdminPaymentsPage() {
   const [cancelLoading, setCancelLoading] = useState(false)
   const [analytics, setAnalytics] = useState<AdminPaymentAnalytics | null>(null)
   const [analyticsLoading, setAnalyticsLoading] = useState(false)
+  // Filtro de período da analytics: re-fetch na rota admin-analytics com from/to
+  const [analyticsFrom, setAnalyticsFrom] = useState('')
+  const [analyticsTo, setAnalyticsTo] = useState('')
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Busca com debounce: dispara só com 2+ caracteres (backend também exige)
@@ -218,12 +222,15 @@ export function AdminPaymentsPage() {
     if (isAdmin) load(statusFilter)
   }, [isAdmin, statusFilter, load])
 
-  // Analytics admin (receita mês a mês, aprovação, falhas)
+  // Analytics admin (receita mês a mês, aprovação, falhas) — reflete o período from/to
   useEffect(() => {
     if (!isAdmin) return
     let alive = true
     setAnalyticsLoading(true)
-    getAdminPaymentAnalytics(12)
+    getAdminPaymentAnalytics(12, {
+      from: analyticsFrom || undefined,
+      to: analyticsTo || undefined,
+    })
       .then((res) => {
         if (alive) setAnalytics(res)
       })
@@ -237,7 +244,7 @@ export function AdminPaymentsPage() {
     return () => {
       alive = false
     }
-  }, [isAdmin])
+  }, [isAdmin, analyticsFrom, analyticsTo])
 
   const analyticsMax = useMemo(
     () => Math.max(1, ...(analytics?.monthlyRevenue || []).map((m) => m.revenue)),
@@ -379,7 +386,52 @@ export function AdminPaymentsPage() {
         analytics={analytics}
         loading={analyticsLoading}
         maxRevenue={analyticsMax}
-      />
+        periodLabel={
+          analyticsFrom || analyticsTo
+            ? `${analyticsFrom || 'início'} → ${analyticsTo || 'hoje'}`
+            : undefined
+        }
+      >
+        {/* Filtro de período da analytics: re-fetch com from/to + botão Limpar */}
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="grid gap-1.5">
+            <Label htmlFor="analytics-from" className="text-xs font-bold text-muted-foreground">
+              Data inicial
+            </Label>
+            <Input
+              id="analytics-from"
+              type="date"
+              value={analyticsFrom}
+              onChange={(e) => setAnalyticsFrom(e.target.value)}
+              className="h-9 rounded-xl text-xs bg-background w-40"
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="analytics-to" className="text-xs font-bold text-muted-foreground">
+              Data final
+            </Label>
+            <Input
+              id="analytics-to"
+              type="date"
+              value={analyticsTo}
+              onChange={(e) => setAnalyticsTo(e.target.value)}
+              className="h-9 rounded-xl text-xs bg-background w-40"
+            />
+          </div>
+          {(analyticsFrom || analyticsTo) && (
+            <Button
+              variant="ghost"
+              className="rounded-xl text-xs gap-1.5 h-9"
+              onClick={() => {
+                setAnalyticsFrom('')
+                setAnalyticsTo('')
+              }}
+            >
+              <X className="w-3.5 h-3.5" /> Limpar
+            </Button>
+          )}
+        </div>
+      </PaymentAnalyticsSection>
 
       {/* Distribuição por status */}
       {!loading && totals && (
@@ -611,6 +663,9 @@ export function AdminPaymentsPage() {
               analytics,
               summary,
               STATUS_OPTIONS.find((o) => o.value === statusFilter)?.label || 'Todos',
+              analyticsFrom || analyticsTo
+                ? `período ${analyticsFrom || 'início'} a ${analyticsTo || 'hoje'}`
+                : undefined,
             )
           }
         >

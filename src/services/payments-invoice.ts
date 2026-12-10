@@ -170,6 +170,7 @@ export function printAdminAnalyticsPdf(
   analytics: AdminPaymentAnalytics,
   summary: AdminBillingSummary | null,
   filterLabel = 'Todos',
+  periodLabel?: string,
 ): void {
   const byStatus = analytics.byStatus || {}
   const confirmed = (byStatus.confirmed || 0) + (byStatus.paid || 0)
@@ -249,7 +250,7 @@ export function printAdminAnalyticsPdf(
   </div>
 
   <h1>Analytics de pagamentos</h1>
-  <div class="sub">Últimos ${escHtml(String(analytics.months || 12))} meses · filtro de status: ${escHtml(filterLabel)} · gerado em ${formatDateTime(new Date().toISOString())}</div>
+  <div class="sub">${periodLabel ? `Período: ${escHtml(periodLabel)} · ` : ''}Últimos ${escHtml(String(analytics.months || 12))} meses · filtro de status: ${escHtml(filterLabel)} · gerado em ${formatDateTime(new Date().toISOString())}</div>
 
   <div class="grid">
     <div class="kpi"><div class="l">Receita do período</div><div class="n">${formatBRL(monthTotal)}</div><div class="h">${formatBRL(analytics.current?.revenue || 0)} neste mês</div></div>
@@ -257,6 +258,7 @@ export function printAdminAnalyticsPdf(
     <div class="kpi"><div class="l">Ticket médio</div><div class="n">${formatBRL(analytics.current?.avgTicket || 0)}</div><div class="h">anterior: ${formatBRL(analytics.previous?.avgTicket || 0)}</div></div>
     <div class="kpi"><div class="l">MRR</div><div class="n">${formatBRL(mrr?.total || 0)}</div><div class="h">${mrr?.activeSubscriptions || 0} assinatura(s) ativa(s)</div></div>
     <div class="kpi"><div class="l">Churn</div><div class="n">${churn ? churn.churnRate.toFixed(1).replace('.', ',') + '%' : '—'}</div><div class="h">${churn?.cancelledSubscriptions || 0} cancelada(s) · ${churn?.activeSubscriptions || 0} ativa(s)</div></div>
+    <div class="kpi"><div class="l">LTV</div><div class="n">${analytics.ltv ? formatBRL(analytics.ltv.value) : '—'}</div><div class="h">${formatBRL(analytics.ltv?.totalRevenue || 0)} recebido(s) · ${analytics.ltv?.payingCustomers || 0} cliente(s) pagante(s)</div></div>
   </div>
 
   <div class="sec">Evolução mês a mês (receita confirmada)</div>

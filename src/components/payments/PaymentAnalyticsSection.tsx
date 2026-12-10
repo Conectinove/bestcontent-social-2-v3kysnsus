@@ -1,8 +1,9 @@
-import { memo } from 'react'
+import { memo, type ReactNode } from 'react'
 import {
   BarChart3,
   CheckCircle2,
   CreditCard,
+  Gem,
   TrendingUp,
   UserMinus,
   Wallet,
@@ -55,12 +56,17 @@ type Props = {
   analytics: AdminPaymentAnalytics | null
   loading: boolean
   maxRevenue: number
+  /** Rótulo do período escolhido no filtro de datas (ex.: "2026-01-01 → 2026-02-01"). */
+  periodLabel?: string
+  children?: ReactNode
 }
 
 export const PaymentAnalyticsSection = memo(function PaymentAnalyticsSection({
   analytics,
   loading,
   maxRevenue,
+  periodLabel,
+  children,
 }: Props) {
   if (loading) {
     return (
@@ -91,7 +97,14 @@ export const PaymentAnalyticsSection = memo(function PaymentAnalyticsSection({
         className="text-sm font-bold uppercase tracking-wide text-muted-foreground flex items-center gap-2"
       >
         <BarChart3 className="w-4 h-4" /> Analytics
+        {periodLabel && (
+          <Badge variant="outline" className="ml-2 normal-case tracking-normal font-semibold">
+            {periodLabel}
+          </Badge>
+        )}
       </h2>
+
+      {children}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="rounded-2xl border-border/70">
@@ -169,8 +182,8 @@ export const PaymentAnalyticsSection = memo(function PaymentAnalyticsSection({
         </Card>
       </div>
 
-      {/* MRR e churn (assinaturas) — rota /asaas/admin-analytics */}
-      <div className="grid gap-3 sm:grid-cols-2">
+      {/* MRR, churn e LTV (assinaturas) — rota /asaas/admin-analytics */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="rounded-2xl border-border/70">
           <CardContent className="p-4 flex items-start gap-3">
             <span className="w-9 h-9 rounded-xl bg-teal-500/10 text-teal-600 flex items-center justify-center shrink-0">
@@ -213,6 +226,26 @@ export const PaymentAnalyticsSection = memo(function PaymentAnalyticsSection({
               <p className="text-[11px] text-muted-foreground">
                 {analytics.churn?.cancelledSubscriptions || 0} cancelada(s) ·{' '}
                 {analytics.churn?.activeSubscriptions || 0} ativa(s)
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-2xl border-border/70">
+          <CardContent className="p-4 flex items-start gap-3">
+            <span className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0">
+              <Gem className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase font-bold tracking-wide text-muted-foreground">
+                LTV (receita por cliente)
+              </p>
+              <p className="text-lg font-extrabold tabular-nums leading-tight">
+                {analytics.ltv ? formatBRL(analytics.ltv.value) : '—'}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {formatBRL(analytics.ltv?.totalRevenue || 0)} recebido(s) ·{' '}
+                {analytics.ltv?.payingCustomers || 0} cliente(s) pagante(s) no período
               </p>
             </div>
           </CardContent>

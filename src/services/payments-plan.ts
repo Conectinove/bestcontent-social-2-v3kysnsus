@@ -58,12 +58,37 @@ export type AdminPaymentAnalytics = {
     cancelledSubscriptions: number
     churnRate: number
   }
+  /**
+   * LTV = receita paga total ÷ clientes pagantes distintos. Calculado
+   * server-side (rota admin-analytics); "previous" traz a janela anterior
+   * de mesmo tamanho quando um período (from/to) é informado.
+   */
+  ltv?: {
+    value: number
+    totalRevenue: number
+    payingCustomers: number
+  }
+}
+
+/** Parâmetros de analytics admin: janela em meses OU período explícito (from/to). */
+export type AdminAnalyticsParams = {
+  months?: number
+  /** YYYY-MM-DD (inclusivo) — enviado junto com `to` para a rota admin-analytics. */
+  from?: string
+  /** YYYY-MM-DD (inclusivo). */
+  to?: string
 }
 
 /** Analytics de pagamentos (SÓ admin): GET /backend/v1/asaas/admin-analytics. */
-export async function getAdminPaymentAnalytics(months = 12): Promise<AdminPaymentAnalytics> {
+export async function getAdminPaymentAnalytics(
+  months = 12,
+  period: { from?: string; to?: string } = {},
+): Promise<AdminPaymentAnalytics> {
+  const qs = new URLSearchParams({ months: String(months) })
+  if (period.from) qs.set('from', period.from)
+  if (period.to) qs.set('to', period.to)
   const res = await pb.send<AdminPaymentAnalytics>(
-    `/backend/v1/asaas/admin-analytics?months=${encodeURIComponent(String(months))}`,
+    `/backend/v1/asaas/admin-analytics?${qs.toString()}`,
     { method: 'GET' },
   )
   return res
