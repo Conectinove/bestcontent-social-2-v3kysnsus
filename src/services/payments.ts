@@ -113,11 +113,13 @@ export async function refundPaymentAdmin(paymentId: string): Promise<void> {
  * Cancela a assinatura do usuário logado: POST /asaas/cancel-subscription.
  * O backend chama a API da Asaas e só marca cancelado se ela confirmar;
  * em caso de erro (ex. ASAAS_API_KEY ausente) a exceção carrega a mensagem.
+ * `reason` é opcional — gravado em users.subscription_cancel_reason e
+ * agregado no dashboard admin ("Motivos de cancelamento").
  */
-export async function cancelMySubscription(): Promise<BillingSubscription> {
+export async function cancelMySubscription(reason?: string): Promise<BillingSubscription> {
   const res = await pb.send<{ subscription: BillingSubscription }>(
     `/backend/v1/asaas/cancel-subscription`,
-    { method: 'POST' },
+    { method: 'POST', body: JSON.stringify({ reason: (reason || '').trim() }) },
   )
   return (res?.subscription as BillingSubscription) || (res as unknown as BillingSubscription)
 }

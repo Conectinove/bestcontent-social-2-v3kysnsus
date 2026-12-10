@@ -15,6 +15,8 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/hooks/use-toast'
 import {
   AlertDialog,
@@ -69,6 +71,8 @@ export default function SubscriptionStatusCard() {
   const [loading, setLoading] = useState(true)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  const [cancelReason, setCancelReason] = useState('')
+  const [cancelReasonOther, setCancelReasonOther] = useState('')
   const [planChangeOpen, setPlanChangeOpen] = useState(false)
   const [selectedPlan, setSelectedPlan] = useState<PlanKey>('max')
   const [selectedCycle, setSelectedCycle] = useState<PlanCycle>('monthly')
@@ -129,9 +133,13 @@ export default function SubscriptionStatusCard() {
   const handleCancel = async () => {
     setCancelling(true)
     try {
-      const updated = await cancelMySubscription()
+      const reason =
+        cancelReason === 'outro' ? cancelReasonOther.trim() : CANCEL_REASONS[cancelReason] || ''
+      const updated = await cancelMySubscription(reason || undefined)
       setSub(updated)
       setConfirmOpen(false)
+      setCancelReason('')
+      setCancelReasonOther('')
       toast({
         title: 'Assinatura cancelada',
         description: 'A renovação automática foi desativada na Asaas.',

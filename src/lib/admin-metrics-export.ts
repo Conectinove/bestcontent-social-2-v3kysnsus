@@ -100,9 +100,30 @@ export function metricsToCsv(m: AdminDashboardMetrics): string {
   const lines = rows.map((r) => r.map(csvEscape).join(';'))
   // Série mensal logo abaixo
   lines.push('')
-  lines.push(['Mês', 'Receita confirmada', 'Pagamentos'].join(';'))
+  lines.push(['Mês', 'Receita confirmada', 'Pagamentos', 'Novos usuários'].join(';'))
+  const usersByMonth = new Map<string, number>()
+  for (const p of m.monthlyUsers || []) usersByMonth.set(p.month, p.users || 0)
   for (const p of m.monthly || []) {
-    lines.push([monthLabel(p.month), formatBRL(p.revenue), String(p.count)].join(';'))
+    lines.push(
+      [
+        monthLabel(p.month),
+        formatBRL(p.revenue),
+        String(p.count),
+        String(usersByMonth.get(p.month) || 0),
+      ].join(';'),
+    )
+  }
+  // Receita por produto/plano
+  lines.push('')
+  lines.push(['Receita por produto/plano', 'Valor', 'Pagamentos'].join(';'))
+  for (const it of m.revenueByProduct || []) {
+    lines.push([it.label, formatBRL(it.revenue), String(it.count)].join(';'))
+  }
+  // Motivos de cancelamento
+  lines.push('')
+  lines.push(['Motivo de cancelamento', 'Ocorrências'].join(';'))
+  for (const r of m.cancelReasons || []) {
+    lines.push([r.reason, String(r.count)].join(';'))
   }
   return '\ufeff' + lines.join('\n')
 }
@@ -195,6 +216,30 @@ function buildMetricsHtml(m: AdminDashboardMetrics, forPrint: boolean): string {
 
   <h2>Receita confirmada por mês (últimos 12 meses)</h2>
   <div class="chart">${bars}</div>
+
+  <h2>Novos usuários por mês (últimos 12 meses)</h2>
+  <table><thead><tr><th>Mês</th><th>Novos usuários</th></tr></thead><tbody>
+    ${(m.monthlyUsers || [])
+      .map((p) => `<tr><td>${escHtml(monthLabel(p.month))}</td><td>${p.users || 0}</td></tr>`)
+      .join('')}
+  </tbody></table>
+
+  <h2>Receita por produto/plano</h2>
+  <table><thead><tr><th>Produto</th><th>Receita</th><th>Pagamentos</th></tr></thead><tbody>
+    ${(m.revenueByProduct || [])
+      .map(
+        (it) =>
+          `<tr><td>${escHtml(it.label)}</td><td>${escHtml(formatBRL(it.revenue))}</td><td>${it.count}</td></tr>`,
+      )
+      .join('')}
+  </tbody></table>
+
+  <h2>Motivos de cancelamento</h2>
+  <table><thead><tr><th>Motivo</th><th>Ocorrências</th></tr></thead><tbody>
+    ${(m.cancelReasons || [])
+      .map((r) => `<tr><td>${escHtml(r.reason)}</td><td>${r.count}</td></tr>`)
+      .join('')}
+  </tbody></table>
 
   <h2>Detalhe por mês</h2>
   <table><thead><tr><th>Mês</th><th>Receita</th><th>Pagamentos</th></tr></thead><tbody>

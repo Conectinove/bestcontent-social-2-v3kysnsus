@@ -1254,8 +1254,19 @@ routerAdd(
         })
       }
 
-      // 3) A Asaas confirmou: marca o cancelamento localmente
+      // 3) A Asaas confirmou: grava o motivo informado (opcional) e marca o cancelamento
+      let cancelReason = ''
+      try {
+        const body = e.requestInfo().body || {}
+        cancelReason = String(body.reason || '')
+          .trim()
+          .slice(0, 500)
+      } catch (_) {}
+      if (cancelReason) {
+        user.set('subscription_cancel_reason', cancelReason)
+      }
       user.set('subscription_cancelled', true)
+      user.set('subscription_cancelled_at', new Date().toISOString())
       e.app.save(user)
 
       console.log(

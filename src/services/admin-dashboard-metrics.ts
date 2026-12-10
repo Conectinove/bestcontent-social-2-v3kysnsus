@@ -12,6 +12,7 @@ export interface AdminMonthlyPoint {
   month: string // YYYY-MM
   revenue: number
   count: number
+  users: number
 }
 
 export interface AdminDashboardMetrics {
@@ -36,6 +37,9 @@ export interface AdminDashboardMetrics {
     periodPaidCount: number
     periodAvgTicket: number
     prevWindowAvgTicket: number
+    lastYearPeriod: number
+    lastYearPaidCount: number
+    lastYearAvgTicket: number
   }
   payments: {
     paid: number
@@ -46,17 +50,21 @@ export interface AdminDashboardMetrics {
     refunded: number
     failureRate: number
   }
-  subscriptions: {
-    active: number
-    cancelled: number
-    churnRate: number
-  }
   mrr: {
     total: number
     byPlan: Record<string, number>
     prevProxy: number
   }
   monthly: AdminMonthlyPoint[]
+  monthlyUsers: AdminMonthlyPoint[]
+  revenueByProduct: { type: string; label: string; revenue: number; count: number }[]
+  cancelReasons: { reason: string; count: number }[]
+  subscriptions: {
+    active: number
+    cancelled: number
+    churnRate: number
+    cancelledWithoutReason?: number
+  }
   period: {
     from: string
     to: string

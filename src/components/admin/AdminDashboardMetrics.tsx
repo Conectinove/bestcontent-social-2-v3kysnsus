@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { CalendarRange } from 'lucide-react'
 import {
   Users,
   UserPlus,
@@ -16,6 +17,32 @@ import { Button } from '@/components/ui/button'
 import type { AdminDashboardMetrics as AdminDashboardMetricsData } from '@/services/admin-dashboard-metrics'
 import { DeltaBadge, deltaInfo } from '@/components/admin/DeltaBadge'
 import { formatBRL } from '@/lib/admin-metrics-export'
+
+/** "vs. ano anterior": ↑/↓ % ou "estável" contra o mesmo período há 1 ano. */
+function formatYearDelta(current: number, lastYear: number): React.ReactNode {
+  const icon = <CalendarRange className="w-3 h-3 inline mr-1 align-[-1px]" aria-hidden />
+  if (!lastYear) {
+    return (
+      <>
+        {icon}vs. ano anterior: {current > 0 ? 'novo' : '—'}
+      </>
+    )
+  }
+  const pct = ((current - lastYear) / lastYear) * 100
+  if (Math.abs(pct) < 0.5) {
+    return <>{icon}vs. ano anterior: estável</>
+  }
+  const up = pct > 0
+  return (
+    <>
+      {icon}
+      <span className={up ? 'text-emerald-600 font-semibold' : 'text-red-600 font-semibold'}>
+        {up ? '↑' : '↓'} {Math.abs(pct).toFixed(0)}%
+      </span>{' '}
+      vs. ano anterior
+    </>
+  )
+}
 
 /**
  * Cards de métricas do dashboard admin (/app/admin) — v0.0.405.
@@ -132,9 +159,14 @@ export const AdminDashboardMetrics = memo(function AdminDashboardMetrics({
       label: 'Receita do período',
       value: formatBRL(metrics.revenue.period || 0),
       footer: (
-        <DeltaBadge
-          delta={deltaInfo(metrics.revenue.period || 0, metrics.revenue.prevWindow || 0)}
-        />
+        <div className="space-y-0.5">
+          <DeltaBadge
+            delta={deltaInfo(metrics.revenue.period || 0, metrics.revenue.prevWindow || 0)}
+          />
+          <span className="block text-[11px] text-muted-foreground">
+            {formatYearDelta(metrics.revenue.period || 0, metrics.revenue.lastYearPeriod || 0)}
+          </span>
+        </div>
       ),
     },
     {

@@ -21,6 +21,9 @@ import {
 } from '@/services/admin-dashboard-metrics'
 import { AdminDashboardMetrics as AdminMetricsCards } from '@/components/admin/AdminDashboardMetrics'
 import { RevenueChart } from '@/components/admin/RevenueChart'
+import { NewUsersChart } from '@/components/admin/NewUsersChart'
+import { RevenueByProduct, type RevenueBreakdown } from '@/components/admin/RevenueByProduct'
+import { CancelReasonsBlock } from '@/components/admin/CancelReasonsBlock'
 import { PeriodFilterBar } from '@/components/admin/PeriodFilterBar'
 import {
   downloadFile,
@@ -189,6 +192,27 @@ export default function AdminDashboardPage() {
         />
 
         <RevenueChart series={metrics?.monthly || []} loading={loading} />
+
+        <NewUsersChart
+          series={(metrics?.monthlyUsers?.length ? metrics.monthlyUsers : metrics?.monthly) || []}
+          loading={loading}
+        />
+
+        <section
+          aria-label="Receita por produto e motivos de cancelamento"
+          className="grid grid-cols-1 lg:grid-cols-2 gap-4"
+        >
+          <RevenueByProduct
+            items={(metrics?.revenueByProduct as RevenueBreakdown[] | undefined) || []}
+            loading={loading}
+            period={metrics?.period || null}
+          />
+          <CancelReasonsBlock
+            reasons={metrics?.cancelReasons || []}
+            cancelledWithoutReason={metrics?.subscriptions?.cancelledWithoutReason || 0}
+            loading={loading}
+          />
+        </section>
 
         <section aria-label="Atalhos do painel admin" className="space-y-2">
           <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
