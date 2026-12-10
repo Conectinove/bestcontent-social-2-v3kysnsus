@@ -66,6 +66,7 @@ import InvoicesPage from './pages/InvoicesPage'
 import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage'
 import AdminDashboardPage from './pages/admin/AdminDashboardPage'
 import { AdminPlansPage } from './pages/admin/AdminPlansPage'
+import AdminSubscriberDetailPage from './pages/admin/AdminSubscriberDetailPage'
 import AdminRoute from './components/navigation/AdminRoute'
 import MasterModulePage from './components/master/MasterModulePage'
 import CoursesCatalogPage from './pages/CoursesCatalogPage'
@@ -223,6 +224,15 @@ const App = () => (
                     element={
                       <AdminRoute>
                         <AdminPlansPage />
+                      </AdminRoute>
+                    }
+                  />
+                  {/* Detalhes do assinante (só admin) */}
+                  <Route
+                    path="/app/admin/assinantes/:userId"
+                    element={
+                      <AdminRoute>
+                        <AdminSubscriberDetailPage />
                       </AdminRoute>
                     }
                   />

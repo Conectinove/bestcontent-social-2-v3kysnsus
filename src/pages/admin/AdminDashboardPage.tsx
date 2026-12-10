@@ -22,6 +22,7 @@ import {
 import { AdminDashboardMetrics as AdminMetricsCards } from '@/components/admin/AdminDashboardMetrics'
 import { RevenueChart } from '@/components/admin/RevenueChart'
 import { NewUsersChart } from '@/components/admin/NewUsersChart'
+import { RetentionChart } from '@/components/admin/RetentionChart'
 import { RevenueByProduct, type RevenueBreakdown } from '@/components/admin/RevenueByProduct'
 import { CancelReasonsBlock } from '@/components/admin/CancelReasonsBlock'
 import { PeriodFilterBar } from '@/components/admin/PeriodFilterBar'
@@ -197,6 +198,8 @@ export default function AdminDashboardPage() {
           series={(metrics?.monthlyUsers?.length ? metrics.monthlyUsers : metrics?.monthly) || []}
           loading={loading}
         />
+
+        <RetentionChart series={metrics?.monthly || []} loading={loading} />
 
         <section
           aria-label="Receita por produto e motivos de cancelamento"

@@ -100,16 +100,21 @@ export function metricsToCsv(m: AdminDashboardMetrics): string {
   const lines = rows.map((r) => r.map(csvEscape).join(';'))
   // Série mensal logo abaixo
   lines.push('')
-  lines.push(['Mês', 'Receita confirmada', 'Pagamentos', 'Novos usuários'].join(';'))
   const usersByMonth = new Map<string, number>()
   for (const p of m.monthlyUsers || []) usersByMonth.set(p.month, p.users || 0)
+  lines.push(
+    ['Mês', 'Receita confirmada', 'Pagamentos', 'Novos usuários', 'Retenção (%)'].join(';'),
+  )
   for (const p of m.monthly || []) {
+    const retention =
+      typeof p.retention === 'number' && Number.isFinite(p.retention) ? formatPct(p.retention) : '—'
     lines.push(
       [
         monthLabel(p.month),
         formatBRL(p.revenue),
         String(p.count),
         String(usersByMonth.get(p.month) || 0),
+        retention,
       ].join(';'),
     )
   }
@@ -242,12 +247,17 @@ function buildMetricsHtml(m: AdminDashboardMetrics, forPrint: boolean): string {
   </tbody></table>
 
   <h2>Detalhe por mês</h2>
-  <table><thead><tr><th>Mês</th><th>Receita</th><th>Pagamentos</th></tr></thead><tbody>
+  <table><thead><tr><th>Mês</th><th>Receita</th><th>Pagamentos</th><th>Retenção</th></tr></thead><tbody>
     ${series
-      .map(
-        (p) =>
-          `<tr><td>${escHtml(monthLabel(p.month))}</td><td>${escHtml(formatBRL(p.revenue))}</td><td>${p.count}</td></tr>`,
-      )
+      .map((p) => {
+        const retention =
+          typeof p.retention === 'number' && Number.isFinite(p.retention)
+            ? escHtml(formatPct(p.retention))
+            : '—'
+        return `<tr><td>${escHtml(monthLabel(p.month))}</td><td>${escHtml(
+          formatBRL(p.revenue),
+        )}</td><td>${p.count}</td><td>${retention}</td></tr>`
+      })
       .join('')}
   </tbody></table>
   ${forPrint ? '<script>window.onload = function () { setTimeout(function () { window.print() }, 250) }</script>' : '<p class="sub" style="margin-top:18px">Gerado pelo dashboard admin do MidiaViva.ai — nenhum dado pessoal incluído.</p>'}

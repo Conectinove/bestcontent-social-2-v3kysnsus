@@ -13,6 +13,8 @@ export interface AdminMonthlyPoint {
   revenue: number
   count: number
   users: number
+  /** Retenção de assinantes (0–100) do mês; null no mês corrente (ainda sem mês seguinte). */
+  retention?: number | null
 }
 
 export interface AdminDashboardMetrics {

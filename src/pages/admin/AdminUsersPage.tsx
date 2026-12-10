@@ -273,6 +273,15 @@ export function AdminUsersPage() {
                         {u.plan}
                       </Badge>
 
+                      <Button
+                        asChild
+                        variant="outline"
+                        size="sm"
+                        className="h-8 rounded-lg text-[11px] gap-1"
+                      >
+                        <Link to={`/app/admin/assinantes/${u.id}`}>Ver detalhes</Link>
+                      </Button>
+
                       {isSelf ? (
                         <Badge
                           variant="outline"
