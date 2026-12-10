@@ -2689,7 +2689,11 @@ routerAdd(
           monthlyAmount: monthlyEquiv,
           startedAt: startedAt,
           cancelledAt: cancelledAt,
-          cancelReason: String(u.getString('subscription_cancel_reason') || ''),
+          // Motivo canônico: subscription_cancel_reason (0184); fallback para
+          // cancel_reason (0183) de quem já tinha cancelado antes.
+          cancelReason: String(
+            u.getString('subscription_cancel_reason') || u.getString('cancel_reason') || '',
+          ),
         })
       }
 

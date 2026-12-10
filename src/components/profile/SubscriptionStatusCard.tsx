@@ -59,6 +59,18 @@ const LOCAL_PLAN_LABELS: Record<string, string> = {
   pro_plan: 'Pro Plan',
 }
 
+// Motivos do diálogo de cancelamento — gravado em users.cancel_reason pelo
+// hook asaas_billing.js (POST /backend/v1/asaas/cancel-subscription, body
+// { reason }) e agregado no dashboard admin ("Motivos de cancelamento").
+const CANCEL_REASONS: Record<string, string> = {
+  preco: 'Preço alto',
+  faltaRecursos: 'Faltam recursos',
+  naoUso: 'Não uso o suficiente',
+  problemaTecnico: 'Problema técnico',
+  outro: 'Outro',
+}
+const CANCEL_REASON_KEY_OUTRO = 'outro'
+
 function formatDate(iso: string): string {
   if (!iso) return ''
   const d = new Date(iso)
@@ -449,6 +461,48 @@ export default function SubscriptionStatusCard() {
                 do plano no fim do período já pago. Essa ação não pode ser desfeita aqui.
               </AlertDialogDescription>
             </AlertDialogHeader>
+            {/* Motivo do cancelamento (opcional): lista fixa + "Outro" livre */}
+            <div className="grid gap-2 py-1">
+              <Label
+                htmlFor="cancel-reason-select"
+                className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
+              >
+                Motivo do cancelamento (opcional)
+              </Label>
+              <select
+                id="cancel-reason-select"
+                className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                value={cancelReason}
+                onChange={(ev) => setCancelReason(ev.target.value)}
+                disabled={cancelling}
+              >
+                <option value="">Não quero informar</option>
+                {Object.entries(CANCEL_REASONS).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              {cancelReason === CANCEL_REASON_KEY_OUTRO && (
+                <div className="grid gap-1.5">
+                  <Label
+                    htmlFor="cancel-reason-other"
+                    className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                  >
+                    Qual motivo?
+                  </Label>
+                  <Textarea
+                    id="cancel-reason-other"
+                    value={cancelReasonOther}
+                    onChange={(ev) => setCancelReasonOther(ev.target.value)}
+                    placeholder="Conte em uma frase o que levou ao cancelamento"
+                    rows={3}
+                    maxLength={500}
+                    disabled={cancelling}
+                  />
+                </div>
+              )}
+            </div>
             <AlertDialogFooter>
               <AlertDialogCancel disabled={cancelling}>Manter assinatura</AlertDialogCancel>
               <AlertDialogAction

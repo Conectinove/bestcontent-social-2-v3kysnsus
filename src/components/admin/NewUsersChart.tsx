@@ -2,7 +2,7 @@ import { memo } from 'react'
 import { Users } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { MonthlyPoint } from '@/services/admin-dashboard-metrics'
+import type { AdminMonthlyPoint } from '@/services/admin-dashboard-metrics'
 import { monthLabel } from '@/lib/admin-metrics-export'
 
 /**
@@ -13,7 +13,7 @@ export const NewUsersChart = memo(function NewUsersChart({
   series,
   loading,
 }: {
-  series: MonthlyPoint[]
+  series: AdminMonthlyPoint[]
   loading?: boolean
 }) {
   return (
@@ -41,7 +41,7 @@ export const NewUsersChart = memo(function NewUsersChart({
   )
 })
 
-function UsersBars({ series }: { series: MonthlyPoint[] }) {
+function UsersBars({ series }: { series: AdminMonthlyPoint[] }) {
   const max = Math.max(1, ...series.map((p) => p.users || 0))
   return (
     <div
