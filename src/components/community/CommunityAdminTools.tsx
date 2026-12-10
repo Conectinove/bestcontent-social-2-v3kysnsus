@@ -17,6 +17,7 @@ import {
   MessageSquare,
   Clock,
   CalendarX,
+  ShieldBan,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -60,6 +61,7 @@ import {
   deleteCommunityCategory,
   getCommunityMetrics,
 } from '@/services/community'
+import CommunityImportSecurityPanel from './CommunityImportSecurityPanel'
 
 /** Converte HTML colado em texto puro com quebras de linha preservadas. */
 export function htmlToText(html: string): string {
@@ -142,8 +144,8 @@ export default function CommunityAdminTools({
     return topics.filter((t) => (t.expand?.user?.name || '').toLowerCase().includes(q))
   }, [topics, authorFilter])
 
-  // Abas do painel: notícias · categorias · métricas
-  const [adminTab, setAdminTab] = useState<'news' | 'categories' | 'metrics'>('news')
+  // Abas do painel: notícias · categorias · métricas · segurança de importação
+  const [adminTab, setAdminTab] = useState<'news' | 'categories' | 'metrics' | 'security'>('news')
 
   // Gestão de categorias
   const [newCategoryName, setNewCategoryName] = useState('')
@@ -469,6 +471,18 @@ export default function CommunityAdminTools({
         >
           <BarChart3 className="w-3.5 h-3.5" /> Métricas
         </Button>
+        <Button
+          type="button"
+          size="sm"
+          role="tab"
+          aria-selected={adminTab === 'security'}
+          variant={adminTab === 'security' ? 'default' : 'ghost'}
+          className="rounded-lg text-xs gap-1.5"
+          onClick={() => setAdminTab('security')}
+          data-testid="admin-tab-security"
+        >
+          <ShieldBan className="w-3.5 h-3.5" /> Segurança
+        </Button>
       </div>
 
       {/* Aba NOTÍCIAS: busca por autor + lista administrativa */}
@@ -792,6 +806,9 @@ export default function CommunityAdminTools({
           )}
         </div>
       )}
+
+      {/* Aba SEGURANÇA: histórico de recusas (com filtro por motivo) + domínios bloqueados */}
+      {adminTab === 'security' && <CommunityImportSecurityPanel />}
 
       {/* Form: inserir / editar */}
       <Dialog open={formOpen} onOpenChange={(o) => (o ? setFormOpen(o) : setFormOpen(false))}>

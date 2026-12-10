@@ -75,6 +75,7 @@ import CourseDetailPage from './pages/CourseDetailPage'
 import CourseSalesPage from './pages/CourseSalesPage'
 import StudentProfilePage from './pages/StudentProfilePage'
 import MyCoursesPage from './pages/MyCoursesPage'
+import NotificationsPage from './pages/NotificationsPage'
 
 // QueryClient único na raiz: painéis que usam react-query (ex. painel de
 // membros/permissões da organização) são montados em rotas distintas
@@ -204,6 +205,8 @@ const App = () => (
                       </AdminRoute>
                     }
                   />
+                  {/* Página de notificações do usuário logado (sino do header → "ver todas") */}
+                  <Route path="/app/notificacoes" element={<NotificationsPage />} />
                   {/* Histórico de pagamentos do usuário logado */}
                   <Route path="/app/pagamentos" element={<PaymentHistoryPage />} />
                   {/* Detalhes da assinatura do usuário logado */}

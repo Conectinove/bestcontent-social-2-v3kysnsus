@@ -366,6 +366,12 @@ export function Header({ onOpenMobileMenu, onOpenEditProfile }: HeaderProps) {
               )}
             </div>
             <div className="max-h-64 overflow-y-auto divide-y divide-border">
+              <Link
+                to="/app/notificacoes"
+                className="block w-full text-center px-3 py-2.5 text-xs font-semibold text-primary hover:bg-primary/5 border-b border-border"
+              >
+                Ver todas as notificações →
+              </Link>
               {appNotifications.length === 0 ? (
                 <p className="p-4 text-center text-xs text-muted-foreground">Sem notificações</p>
               ) : (
@@ -448,6 +454,10 @@ export function Header({ onOpenMobileMenu, onOpenEditProfile }: HeaderProps) {
             <DropdownMenuItem onClick={() => navigate('/app/indicar')}>
               <Gift className="mr-2 h-4 w-4 text-purple-600" />
               <span className="font-semibold text-foreground">Indique e Ganhe</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => navigate('/app/notificacoes')}>
+              <Bell className="mr-2 h-4 w-4 text-muted-foreground" />
+              <span className="text-foreground">Minhas notificações</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => navigate('/app/subscription')}>
               <CreditCard className="mr-2 h-4 w-4 text-muted-foreground" />

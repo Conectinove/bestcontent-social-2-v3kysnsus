@@ -74,6 +74,32 @@ export async function getMyNotifications(userId?: string, limit = 30): Promise<A
   }
 }
 
+/** Lista paginada (com filtro opcional de não lidas) para a página /app/notificacoes. */
+export async function getMyNotificationsPaged(
+  userId?: string,
+  page = 1,
+  perPage = 20,
+  onlyUnread = false,
+): Promise<{ items: AppNotification[]; totalItems: number }> {
+  if (!userId) return { items: [], totalItems: 0 }
+  try {
+    const filter = onlyUnread ? `user = "${userId}" && is_read = false` : `user = "${userId}"`
+    const records = await pb.collection(COLLECTION).getList(page, perPage, {
+      filter,
+      sort: '-created',
+      expand: 'post',
+      requestKey: null,
+    })
+    return {
+      items: (records?.items || []) as unknown as AppNotification[],
+      totalItems: records?.totalItems || 0,
+    }
+  } catch (err) {
+    console.warn('Falha ao listar notificações (paginado):', err)
+    return { items: [], totalItems: 0 }
+  }
+}
+
 export async function getUnreadNotificationsCount(userId?: string): Promise<number> {
   if (!userId) return 0
   try {
