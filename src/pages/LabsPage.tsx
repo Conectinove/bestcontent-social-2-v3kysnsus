@@ -35,6 +35,9 @@ import { Input } from '@/components/ui/input'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { useLabsFeatures } from '@/hooks/use-labs-features'
+import { useLabsEditorial } from '@/hooks/use-labs-editorial'
+import { LabsSectionEditor, SECTION_LABELS } from '@/components/labs/LabsSectionEditor'
+import { Pencil, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react'
 import { LAB_FEATURES, type LabFeature, type FeatureStatus } from '@/services/labs-features'
 import { LabsBlogTab } from '@/components/labs/LabsBlogTab'
 import { LabsWebTab } from '@/components/labs/LabsWebTab'
@@ -161,6 +164,84 @@ export function LabsPage() {
   const isAdmin = isAdminUser(user)
   const { features, featureStates, toggleFeature, enableAll, disableAll, activeCount, totalCount } =
     useLabsFeatures()
+  // Edição avançada do conteúdo editorial (só admin master vê controles;
+  // leitura pública, escrita checada server-side em /backend/v1/labs/editorial).
+  const {
+    overrides: editorial,
+    loading: editorialLoading,
+    saving: editorialSaving,
+    error: editorialError,
+    reload: reloadEditorial,
+    getSection: getSection,
+    updateSection: updateSection,
+    save: saveEditorial,
+  } = useLabsEditorial()
+  const [editingSection, setEditingSection] = useState<string | null>(null)
+  const [editorialDialogOpen, setEditorialDialogOpen] = useState(false)
+
+  const editingHero = getSection('hero')
+  const editingLab = getSection('laboratorio')
+  const editingDestaques = getSection('destaques')
+  const editingArtigos = getSection('artigos')
+  const editingBrandkit = getSection('brandkit')
+  const editingSeo = getSection('seo')
+  const editingFooter = getSection('footer')
+
+  // Conteúdo efetivo: override do admin quando existir, senão o padrão.
+  const heroText =
+    editingHero?.description ??
+    'Uma publicação editorial contínua e centro de controle para recursos experimentais da plataforma. Ative os novos motores visuais, explore ensaios sobre estratégias de distribuição social e teste em primeira mão as ferramentas que moldam a próxima geração de conteúdo.'
+  const heroBadge = editingHero?.subtitle ?? 'Laboratório de Inovação & Edição Avançada'
+
+  const sectionVisible = (
+    key: 'laboratorio' | 'destaques' | 'artigos' | 'brandkit' | 'seo' | 'footer',
+  ) => {
+    const s = getSection(key)
+    return s ? s.visible !== false : true
+  }
+
+  const sectionTitle = (key: string, fallback: string) => getSection(key)?.title ?? fallback
+  const sectionSubtitle = (key: string, fallback: string) => getSection(key)?.subtitle ?? fallback
+
+  // Itens editoriais: override do admin (imagem/título/resumo/url) com
+  // preenchimento dos metadados do acervo padrão pelo id, quando casado.
+  const mergeItems = (
+    overrideItems: Record<string, string>[] | undefined,
+    defaults: ArticleEntry[],
+  ): ArticleEntry[] => {
+    if (!overrideItems || overrideItems.length === 0) return defaults
+    const byTitle = new Map<string, ArticleEntry>()
+    for (const d of defaults) byTitle.set(d.title, d)
+    const seen = new Set<string>()
+    const merged: ArticleEntry[] = []
+    overrideItems.forEach((item, idx) => {
+      const key = `edit-${idx}`
+      if (seen.has(key)) return
+      seen.add(key)
+      const base = (item.title && byTitle.get(item.title)) || defaults[idx] || defaults[0]
+      merged.push({
+        id: key,
+        date: base?.date ?? '',
+        title: item.title || base?.title || '',
+        summary: item.subtitle || base?.summary || '',
+        category: base?.category ?? 'Editorial',
+        author:
+          item.title && !item.subtitle
+            ? (base?.author ?? '')
+            : (base?.author ?? 'Redação MidiaViva Labs'),
+        readTime: base?.readTime ?? 'Leitura',
+        targetRoute: item.url || base?.targetRoute || '/app/labs',
+        featured: base?.featured,
+      })
+    })
+    return merged
+  }
+
+  const destaquesItems = mergeItems(
+    editingDestaques?.items,
+    EDITORIAL_ARTICLES.filter((a) => a.featured),
+  )
+  const artigosItems = mergeItems(editingArtigos?.items, EDITORIAL_ARTICLES)
 
   const [tab, setTab] = useState<LabsTab>('geral')
   const [categoryFilter, setCategoryFilter] = useState<string>('all')
@@ -327,21 +408,38 @@ export function LabsPage() {
 
         {/* Bloco Título do Masthead */}
         <div className="py-2 text-center sm:text-left space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-primary/15 via-primary/10 to-primary/15 border border-primary/30 text-xs font-bold text-primary">
-            <FlaskConical className="w-3.5 h-3.5 text-primary" />
-            <span>Laboratório de Inovação & Edição Avançada</span>
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-3 text-left">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-primary/15 via-primary/10 to-primary/15 border border-primary/30 text-xs font-bold text-primary">
+                <FlaskConical className="w-3.5 h-3.5 text-primary" />
+                <span>{heroBadge}</span>
+              </div>
+
+              <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground font-serif leading-tight">
+                MidiaViva <span className="italic text-primary">Labs</span>
+              </h1>
+
+              <p className="text-sm sm:text-base text-muted-foreground max-w-3xl leading-relaxed">
+                {heroText}
+              </p>
+            </div>
+
+            {isAdmin && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setEditingSection('hero')
+                  setEditorialDialogOpen(true)
+                }}
+                className="rounded-xl text-xs font-bold gap-1.5 shrink-0"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                Editar topo
+              </Button>
+            )}
           </div>
-
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground font-serif leading-tight">
-            MidiaViva <span className="italic text-primary">Labs</span>
-          </h1>
-
-          <p className="text-sm sm:text-base text-muted-foreground max-w-3xl leading-relaxed">
-            Uma publicação editorial contínua e centro de controle para recursos experimentais da
-            plataforma. Ative os novos motores visuais, explore ensaios sobre estratégias de
-            distribuição social e teste em primeira mão as ferramentas que moldam a próxima geração
-            de conteúdo.
-          </p>
         </div>
 
         {/* Sub-menu estilo editorial (só na Visão geral — são âncoras das seções abaixo) */}
@@ -415,6 +513,29 @@ export function LabsPage() {
         </div>
       </header>
 
+      {/* Barra de estado editorial (loading/erro do conteúdo sobrescrito) */}
+      {tab === 'geral' && editorialLoading && (
+        <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground text-sm">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Carregando conteúdo editorial...
+        </div>
+      )}
+      {tab === 'geral' && !editorialLoading && editorialError && (
+        <div className="flex flex-col items-center gap-3 py-8 text-center rounded-3xl border border-dashed border-destructive/40 bg-destructive/5">
+          <AlertCircle className="h-8 w-8 text-destructive" />
+          <p className="text-sm text-foreground">{editorialError}</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={reloadEditorial}
+            className="rounded-xl text-xs font-bold"
+          >
+            Tentar novamente
+          </Button>
+        </div>
+      )}
+
       {/* Abas de ferramentas: Blog | Web | Email | Post */}
       {tab === 'blog' && <LabsBlogTab />}
       {tab === 'web' && <LabsWebTab />}
@@ -425,7 +546,7 @@ export function LabsPage() {
       {/* =========================================================================
           2. VISÃO GERAL — NÚCLEO FUNCIONAL: O LABORATÓRIO DE EDIÇÃO AVANÇADA
           ========================================================================= */}
-      {tab === 'geral' && (
+      {tab === 'geral' && !editorialLoading && !editorialError && (
         <>
           <section id="laboratorio" className="scroll-mt-6 space-y-6">
             {/* Estatísticas Reais da Central de Edição Avançada */}

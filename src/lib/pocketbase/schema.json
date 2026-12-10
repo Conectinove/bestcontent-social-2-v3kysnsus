@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T16:27:37.671Z",
+  "generatedAt": "2026-12-10T17:47:30.417Z",
   "collections": [
     {
       "name": "users",
@@ -9002,6 +9002,55 @@
       ],
       "indexes": [
         "CREATE UNIQUE INDEX idx_community_blocked_domains_domain ON community_blocked_domains (domain)"
+      ]
+    },
+    {
+      "name": "labs_page_editorial",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "user",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "page_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "settings",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_labs_page_editorial_page ON labs_page_editorial (page_id)"
       ]
     }
   ]
