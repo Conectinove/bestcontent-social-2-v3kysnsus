@@ -1008,6 +1008,31 @@ export function Sidebar({
             {!collapsed && <span>Minhas faturas</span>}
           </Link>
 
+          {/* Dashboard admin — métricas do portal (só para administradores) */}
+          {isAdmin && (
+            <Link
+              to="/app/admin"
+              onClick={onMobileClose}
+              className={cn(
+                'flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
+                location.pathname === '/app/admin'
+                  ? 'bg-primary/15 text-primary font-bold shadow-xs border border-primary/20'
+                  : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+              )}
+              title={collapsed ? 'Dashboard admin' : undefined}
+            >
+              <div className="flex items-center gap-3">
+                <LayoutDashboard className="w-4 h-4 shrink-0" />
+                {!collapsed && <span>Dashboard admin</span>}
+              </div>
+              {!collapsed && (
+                <span className="text-[9px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded tracking-wider uppercase">
+                  ADMIN
+                </span>
+              )}
+            </Link>
+          )}
+
           {/* Pagamentos (admin) — só para administradores */}
           {isAdmin && (
             <Link

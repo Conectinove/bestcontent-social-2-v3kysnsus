@@ -176,6 +176,7 @@ export function MobileNav({ onOpenMobileMenu }: MobileNavProps) {
         { label: 'Minhas Faturas', path: '/app/faturas', icon: FileText },
         ...(isAdmin
           ? [
+              { label: 'Dashboard Admin', path: '/app/admin', icon: LayoutGrid },
               { label: 'Pagamentos (admin)', path: '/app/admin/pagamentos', icon: BadgeDollarSign },
               { label: 'Planos (admin)', path: '/app/admin/planos', icon: Tags },
             ]

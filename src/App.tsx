@@ -64,6 +64,7 @@ import PaymentHistoryPage from './pages/PaymentHistoryPage'
 import SubscriptionDetailsPage from './pages/SubscriptionDetailsPage'
 import InvoicesPage from './pages/InvoicesPage'
 import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage'
+import AdminDashboardPage from './pages/admin/AdminDashboardPage'
 import { AdminPlansPage } from './pages/admin/AdminPlansPage'
 import AdminRoute from './components/navigation/AdminRoute'
 import MasterModulePage from './components/master/MasterModulePage'
@@ -184,6 +185,15 @@ const App = () => (
                   <Route path="/app/indicar" element={<ReferralPage />} />
                   <Route path="/app/subscription" element={<Subscription />} />
                   <Route path="/app/assinatura" element={<Subscription />} />
+                  {/* Dashboard admin — métricas do portal (só admin) */}
+                  <Route
+                    path="/app/admin"
+                    element={
+                      <AdminRoute>
+                        <AdminDashboardPage />
+                      </AdminRoute>
+                    }
+                  />
                   <Route
                     path="/app/admin/users"
                     element={
