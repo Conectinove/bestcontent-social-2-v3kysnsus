@@ -8,13 +8,22 @@ import {
   Printer,
   FileText,
   Smartphone,
-  Crown,
   Share2,
   ArrowRight,
   Layers,
+  Bot,
+  PenLine,
+  CheckCircle2,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { CreateCampaignModal } from '@/components/campaigns/CreateCampaignModal'
+import { CreateAgentDock } from '@/components/create/CreateAgentDock'
+import {
+  ImagesCardIllustration,
+  VideoCardIllustration,
+  FlyerCardIllustration,
+} from '@/components/create/create-illustrations'
 
 // Custom WhatsApp SVG icon
 export function WhatsAppIcon({ className = 'w-4 h-4' }: { className?: string }) {
@@ -43,101 +52,80 @@ export function YouTubeIcon({ className = 'w-4 h-4' }: { className?: string }) {
   )
 }
 
-export function ImagesCardIllustration() {
+const CREATE_STEPS: Array<{ icon: React.ElementType; label: string; detail: string }> = [
+  { icon: Bot, label: 'Converse com o agente', detail: 'Ideia, ângulo e copy com IA' },
+  { icon: PenLine, label: 'Edite no editor de posts', detail: 'Formato, visual e legenda' },
+  { icon: Share2, label: 'Publique e acompanhe', detail: 'Agenda, biblioteca e métricas' },
+]
+
+const CREATE_CARDS: Array<{
+  id: string
+  href: string
+  title: string
+  cost: string
+  description: string
+  Illustration: React.ComponentType
+  beta?: boolean
+  icons: Array<{ key: string; node: React.ReactNode }>
+}> = [
+  {
+    id: 'imagens',
+    href: '/app/criar/imagens',
+    title: 'Posts de Imagens',
+    cost: '10 cr.',
+    description: 'Crie posts únicos, carrosséis e stories prontos para publicar nas redes sociais.',
+    Illustration: ImagesCardIllustration,
+    icons: [
+      { key: 'ig', node: <Instagram className="w-4 h-4" /> },
+      { key: 'fb', node: <Facebook className="w-4 h-4" /> },
+      { key: 'in', node: <Linkedin className="w-4 h-4" /> },
+      { key: 'wa', node: <WhatsAppIcon className="w-4 h-4" /> },
+    ],
+  },
+  {
+    id: 'videos',
+    href: '/app/criar/videos',
+    title: 'Posts de Vídeo',
+    cost: '15–1.765 cr.',
+    description: 'Gere Reels, Shorts e vídeos animados com IA, com cortes, legendas e trilha.',
+    Illustration: VideoCardIllustration,
+    beta: true,
+    icons: [
+      { key: 'ig', node: <Instagram className="w-4 h-4" /> },
+      { key: 'tt', node: <TikTokIcon className="w-4 h-4" /> },
+      { key: 'yt', node: <YouTubeIcon className="w-4 h-4" /> },
+      { key: 'fb', node: <Facebook className="w-4 h-4" /> },
+    ],
+  },
+  {
+    id: 'flyers',
+    href: '/app/criar/flyers',
+    title: 'Flyers / Panfletos',
+    cost: '10 cr.',
+    description:
+      'Monte panfletos de promoções, eventos, cardápios e imóveis prontos para imprimir.',
+    Illustration: FlyerCardIllustration,
+    icons: [
+      { key: 'pr', node: <Printer className="w-4 h-4" /> },
+      { key: 'ft', node: <FileText className="w-4 h-4" /> },
+      { key: 'ls', node: <div className="w-3.5 h-3.5 border border-current rounded-xs" /> },
+      { key: 'sm', node: <Smartphone className="w-4 h-4" /> },
+    ],
+  },
+]
+
+// Wordmark MidiaViva.ai (mesmo padrão do Sidebar)
+function MidiaVivaMark() {
   return (
-    <div className="w-full h-44 rounded-2xl bg-gradient-to-b from-[#f5f3ff] via-[#ede9fe] to-[#f3f0ff] dark:from-purple-950/40 dark:via-purple-900/30 dark:to-background p-4 flex items-center justify-center relative overflow-hidden select-none">
-      {/* Decorative stacked cards */}
-      <div className="relative w-48 h-32 flex items-center justify-center">
-        {/* Back card */}
-        <div className="absolute w-36 h-28 bg-[#ddd6fe]/60 dark:bg-purple-900/40 rounded-xl transform -rotate-12 translate-x-[-18px] translate-y-[-2px] border border-white/60 dark:border-purple-800/40 shadow-xs" />
-        {/* Middle card */}
-        <div className="absolute w-38 h-28 bg-[#ede9fe] dark:bg-purple-900/60 rounded-xl transform -rotate-6 translate-x-[-6px] border border-white/80 dark:border-purple-700/50 shadow-sm" />
-        {/* Front card (framed image) */}
-        <div className="absolute w-44 h-28 bg-white dark:bg-slate-900 rounded-xl shadow-md border border-purple-100 dark:border-purple-800/60 p-2 flex flex-col justify-between overflow-hidden">
-          <div className="w-full h-full bg-[#f8fafc] dark:bg-slate-800/70 rounded-lg relative overflow-hidden flex items-end justify-center">
-            {/* Sun / Moon circle */}
-            <div className="absolute top-2.5 right-3 w-3.5 h-3.5 rounded-full bg-[#cbd5e1] dark:bg-slate-600" />
-            {/* Mountain shapes */}
-            <svg
-              viewBox="0 0 160 80"
-              className="w-full h-16 text-[#94a3b8] dark:text-slate-500 fill-current opacity-85"
-              preserveAspectRatio="none"
-            >
-              <polygon points="0,80 30,35 65,80" fill="currentColor" />
-              <polygon points="40,80 85,20 135,80" fill="currentColor" opacity="0.8" />
-              <polygon points="105,80 140,40 160,80" fill="currentColor" opacity="0.6" />
-            </svg>
-          </div>
-        </div>
+    <div className="flex items-center gap-2">
+      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-xs">
+        <span className="font-black text-sm leading-none">M</span>
       </div>
-    </div>
-  )
-}
-
-export function VideoCardIllustration() {
-  return (
-    <div className="w-full h-44 rounded-2xl bg-gradient-to-b from-[#f5f3ff] via-[#ede9fe] to-[#f3f0ff] dark:from-purple-950/40 dark:via-purple-900/30 dark:to-background p-4 flex items-center justify-center relative overflow-hidden select-none">
-      {/* Video player card */}
-      <div className="w-56 h-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur rounded-2xl shadow-md border border-purple-100 dark:border-purple-800/60 p-3.5 flex flex-col justify-between relative">
-        {/* Equalizer bars top left */}
-        <div className="flex items-end gap-1 h-4">
-          <div className="w-1 h-2 bg-[#94a3b8] rounded-full" />
-          <div className="w-1 h-3.5 bg-[#94a3b8] rounded-full" />
-          <div className="w-1 h-1.5 bg-[#94a3b8] rounded-full" />
-          <div className="w-1 h-4 bg-[#94a3b8] rounded-full" />
-          <div className="w-1 h-2.5 bg-[#94a3b8] rounded-full" />
-        </div>
-
-        {/* Center play button */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="w-10 h-10 rounded-full bg-white shadow-md border border-purple-100/80 flex items-center justify-center text-slate-700">
-            <svg className="w-4 h-4 ml-0.5 fill-current" viewBox="0 0 24 24">
-              <path d="M8 5v14l11-7z" />
-            </svg>
-          </div>
-        </div>
-
-        {/* Bottom progress bar */}
-        <div className="w-full pt-2">
-          <div className="w-full h-1.5 bg-[#e2e8f0] dark:bg-slate-800 rounded-full relative flex items-center">
-            <div className="w-1/3 h-full bg-[#7c3aed] rounded-full" />
-            <div className="w-3 h-3 rounded-full bg-[#7c3aed] shadow-xs -ml-1 border-2 border-white dark:border-slate-900" />
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-export function FlyerCardIllustration() {
-  return (
-    <div className="w-full h-44 rounded-2xl bg-gradient-to-b from-[#f5f3ff] via-[#ede9fe] to-[#f3f0ff] dark:from-purple-950/40 dark:via-purple-900/30 dark:to-background p-4 flex items-center justify-center relative overflow-hidden select-none">
-      {/* Flyer document representation */}
-      <div className="w-36 h-36 bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-purple-100 dark:border-purple-800/60 p-2.5 flex flex-col justify-between relative">
-        {/* Header bar purple */}
-        <div className="w-full h-4 bg-gradient-to-r from-[#7c3aed] to-[#a855f7] rounded-md" />
-
-        {/* Mock text lines */}
-        <div className="space-y-1.5 px-1">
-          <div className="w-4/5 h-1.5 bg-[#94a3b8] rounded-full" />
-          <div className="w-full h-1 bg-[#cbd5e1] rounded-full" />
-          <div className="w-3/5 h-1 bg-[#cbd5e1] rounded-full" />
-        </div>
-
-        {/* Mock promo banner with discount tag */}
-        <div className="w-full h-14 bg-[#f8fafc] dark:bg-slate-800/70 rounded-lg border border-slate-100 dark:border-slate-800 p-1.5 relative overflow-hidden flex items-end justify-between">
-          <div className="w-12 h-8 bg-[#94a3b8]/40 dark:bg-slate-600/50 rounded-sm" />
-          <div className="absolute top-1 right-2 px-1.5 py-0.5 bg-[#7c3aed] text-white rounded text-[8px] font-bold">
-            50%
-          </div>
-          <div className="w-10 h-3 bg-[#475569] dark:bg-slate-500 rounded-xs" />
-        </div>
-
-        {/* Bottom indicator lines */}
-        <div className="flex gap-1 justify-center pt-0.5">
-          <div className="w-8 h-1 bg-[#94a3b8] rounded-full" />
-          <div className="w-2 h-1 bg-[#cbd5e1] rounded-full" />
-        </div>
+      <div className="flex items-center gap-1 font-bold text-xl tracking-tight">
+        <span className="text-foreground">MidiaViva</span>
+        <span className="text-[11px] font-extrabold text-primary uppercase bg-primary/10 px-1 py-0.5 rounded leading-none">
+          .ai
+        </span>
       </div>
     </div>
   )
@@ -146,174 +134,99 @@ export function FlyerCardIllustration() {
 export default function CreateHub() {
   const navigate = useNavigate()
   const [campaignModalOpen, setCampaignModalOpen] = useState(false)
+  const [agentDockOpen, setAgentDockOpen] = useState(false)
 
   return (
-    <div className="min-h-full flex flex-col justify-between max-w-6xl mx-auto px-4 py-4 md:py-8 animate-fade-in">
-      {/* Top Header */}
-      <div className="text-center space-y-2 mb-8">
+    <div className="min-h-full flex flex-col max-w-6xl mx-auto px-4 py-4 md:py-8 animate-fade-in">
+      {/* Top Header com marca MidiaViva.ai */}
+      <div className="flex flex-col items-center gap-3 mb-6 text-center">
+        <MidiaVivaMark />
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-foreground">
           O que você quer criar?
         </h1>
         <p className="text-sm sm:text-base text-muted-foreground font-normal">
-          Escolha o tipo de conteúdo que deseja gerar com IA.
+          Escolha o tipo de conteúdo que deseja gerar com a IA do MidiaViva.ai.
         </p>
       </div>
 
+      {/* Etapas do fluxo de criação */}
+      <ol
+        className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-8"
+        aria-label="Etapas do fluxo de criação no MidiaViva.ai"
+      >
+        {CREATE_STEPS.map((step, i) => (
+          <li
+            key={step.label}
+            className="flex items-center gap-3 rounded-2xl border border-border/70 bg-muted/30 px-3.5 py-2.5"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <step.icon className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-foreground leading-tight">
+                {i + 1}. {step.label}
+              </p>
+              <p className="text-[11px] text-muted-foreground leading-tight truncate">
+                {step.detail}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
       {/* 3 Main Selection Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-        {/* CARD 1: Posts de Imagens */}
-        <div className="flex flex-col">
-          <button
-            type="button"
-            onClick={() => navigate('/app/criar/imagens')}
-            className="text-left group relative bg-white dark:bg-card border border-border/80 hover:border-primary/60 rounded-3xl p-5 shadow-xs hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          >
-            {/* Visual illustration */}
-            <div className="group-hover:scale-[1.02] transition-transform duration-300">
-              <ImagesCardIllustration />
-            </div>
-
-            {/* Title & Cost Badge */}
-            <div className="flex items-center justify-between gap-2 mt-5">
-              <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                Posts de Imagens
-              </h3>
-              <span className="text-xs font-semibold text-muted-foreground">10 cr.</span>
-            </div>
-
-            {/* Description */}
-            <p className="text-xs sm:text-[13px] text-muted-foreground mt-2 leading-relaxed">
-              Crie posts únicos, carrosséis e stories prontos para publicar nas redes sociais.
-            </p>
-
-            {/* Social Network Icons */}
-            <div className="flex items-center gap-2.5 mt-4 text-muted-foreground/80">
-              <Instagram className="w-4 h-4 hover:text-foreground transition-colors" />
-              <Facebook className="w-4 h-4 hover:text-foreground transition-colors" />
-              <Linkedin className="w-4 h-4 hover:text-foreground transition-colors" />
-              <WhatsAppIcon className="w-4 h-4 hover:text-foreground transition-colors" />
-            </div>
-          </button>
-
-          {/* Sub-link */}
-          <Link
-            to="/app/content/new"
-            className="inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-primary font-medium mt-3 transition-colors py-1"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-primary/70" />
-            <span>ou comece do zero no editor</span>
-          </Link>
-        </div>
-
-        {/* CARD 2: Posts de Vídeo */}
-        <div className="flex flex-col">
-          <button
-            type="button"
-            onClick={() => navigate('/app/criar/videos')}
-            className="text-left group relative bg-white dark:bg-card border border-border/80 hover:border-primary/60 rounded-3xl p-5 shadow-xs hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          >
-            {/* BETA badge in corner */}
-            <div className="absolute top-7 right-7 z-10">
-              <Badge className="bg-[#7c3aed] hover:bg-[#6d28d9] text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs uppercase tracking-wider flex items-center gap-1">
-                <Sparkles className="w-2.5 h-2.5" /> BETA
-              </Badge>
-            </div>
-
-            {/* Visual illustration */}
-            <div className="group-hover:scale-[1.02] transition-transform duration-300">
-              <VideoCardIllustration />
-            </div>
-
-            {/* Title & Cost Badge */}
-            <div className="flex items-center justify-between gap-2 mt-5">
-              <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                Posts de Vídeo
-              </h3>
-              <span className="text-xs font-semibold text-muted-foreground">15–1.765 cr.</span>
-            </div>
-
-            {/* Description */}
-            <p className="text-xs sm:text-[13px] text-muted-foreground mt-2 leading-relaxed">
-              Gere Reels, Shorts e vídeos animados com IA, com cortes, legendas e trilha.
-            </p>
-
-            {/* Social Network Icons */}
-            <div className="flex items-center gap-2.5 mt-4 text-muted-foreground/80">
-              <Instagram className="w-4 h-4 hover:text-foreground transition-colors" />
-              <TikTokIcon className="w-4 h-4 hover:text-foreground transition-colors" />
-              <YouTubeIcon className="w-4 h-4 hover:text-foreground transition-colors" />
-              <Facebook className="w-4 h-4 hover:text-foreground transition-colors" />
-            </div>
-          </button>
-
-          {/* Sub-link */}
-          <Link
-            to="/app/content/new"
-            className="inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-primary font-medium mt-3 transition-colors py-1"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-primary/70" />
-            <span>ou comece do zero no editor</span>
-          </Link>
-        </div>
-
-        {/* CARD 3: Flyers / Panfletos */}
-        <div className="flex flex-col">
-          <button
-            type="button"
-            onClick={() => navigate('/app/criar/flyers')}
-            className="text-left group relative bg-white dark:bg-card border border-border/80 hover:border-primary/60 rounded-3xl p-5 shadow-xs hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          >
-            {/* Visual illustration */}
-            <div className="group-hover:scale-[1.02] transition-transform duration-300">
-              <FlyerCardIllustration />
-            </div>
-
-            {/* Title & Cost Badge */}
-            <div className="flex items-center justify-between gap-2 mt-5">
-              <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                Flyers / Panfletos
-              </h3>
-              <span className="text-xs font-semibold text-muted-foreground">10 cr.</span>
-            </div>
-
-            {/* Description */}
-            <p className="text-xs sm:text-[13px] text-muted-foreground mt-2 leading-relaxed">
-              Monte panfletos de promoções, eventos, cardápios e imóveis prontos para imprimir.
-            </p>
-
-            {/* Format Icons (printer, document, landscape/card, mobile) */}
-            <div className="flex items-center gap-2.5 mt-4 text-muted-foreground/80">
-              <Printer className="w-4 h-4 hover:text-foreground transition-colors" />
-              <FileText className="w-4 h-4 hover:text-foreground transition-colors" />
-              <div className="w-3.5 h-3.5 border border-current rounded-xs" />
-              <Smartphone className="w-4 h-4 hover:text-foreground transition-colors" />
-            </div>
-          </button>
-
-          {/* Sub-link */}
-          <Link
-            to="/app/content/new"
-            className="inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-primary font-medium mt-3 transition-colors py-1"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-primary/70" />
-            <span>ou comece do zero no editor</span>
-          </Link>
-        </div>
+        {CREATE_CARDS.map((card) => (
+          <div key={card.id} className="flex flex-col">
+            <button
+              type="button"
+              onClick={() => navigate(card.href)}
+              className="text-left group relative bg-white dark:bg-card border border-border/80 hover:border-primary/60 rounded-3xl p-5 shadow-xs hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              {card.beta && (
+                <div className="absolute top-7 right-7 z-10">
+                  <Badge className="bg-[#7c3aed] hover:bg-[#6d28d9] text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs uppercase tracking-wider flex items-center gap-1">
+                    <Sparkles className="w-2.5 h-2.5" /> BETA
+                  </Badge>
+                </div>
+              )}
+              <div className="group-hover:scale-[1.02] transition-transform duration-300">
+                <card.Illustration />
+              </div>
+              <div className="flex items-center justify-between gap-2 mt-5">
+                <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">
+                  {card.title}
+                </h3>
+                <span className="text-xs font-semibold text-muted-foreground">{card.cost}</span>
+              </div>
+              <p className="text-xs sm:text-[13px] text-muted-foreground mt-2 leading-relaxed">
+                {card.description}
+              </p>
+              <div className="flex items-center gap-2.5 mt-4 text-muted-foreground/80">
+                {card.icons.map((ic) => (
+                  <span key={ic.key} className="hover:text-foreground transition-colors">
+                    {ic.node}
+                  </span>
+                ))}
+              </div>
+            </button>
+            <Link
+              to="/app/content/new"
+              className="inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-primary font-medium mt-3 transition-colors py-1"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-primary/70" />
+              <span>ou comece do zero no editor MidiaViva.ai</span>
+            </Link>
+          </div>
+        ))}
       </div>
 
       {/* Banner Inferior: Criar campanha Multi-formato (ATIVO) */}
-      <div className="mt-8 mb-6">
-        <div
+      <div className="mt-8">
+        <button
+          type="button"
           onClick={() => setCampaignModalOpen(true)}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === ' ' || e.key === 'Enter') {
-              e.preventDefault()
-              setCampaignModalOpen(true)
-            }
-          }}
-          className="w-full bg-gradient-to-r from-purple-600 via-purple-700 to-indigo-700 text-white rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/20 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+          className="w-full text-left bg-gradient-to-r from-purple-600 via-purple-700 to-indigo-700 text-white rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/20 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2"
         >
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-white shrink-0 shadow-inner group-hover:scale-105 transition-transform">
@@ -334,28 +247,80 @@ export default function CreateHub() {
               </p>
             </div>
           </div>
-
           <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
             <span className="text-xs font-bold text-white group-hover:translate-x-1 transition-transform flex items-center gap-1.5 bg-white/10 px-4 py-2 rounded-xl backdrop-blur-xs border border-white/20">
               <span>Iniciar agora</span>
               <ArrowRight className="w-4 h-4" />
             </span>
           </div>
+        </button>
+      </div>
+
+      {/* Criação avançada com agente IA */}
+      <div className="mt-6 mb-6">
+        <div className="rounded-3xl border border-purple-500/30 bg-purple-50/60 dark:bg-purple-950/20 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <Bot className="w-6 h-6" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h4 className="text-base sm:text-lg font-black text-foreground tracking-tight">
+                  Criação avançada com agente IA
+                </h4>
+                <Badge className="bg-purple-600/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 text-[10px] font-bold px-2 py-0 uppercase tracking-wider">
+                  MidiaViva.ai
+                </Badge>
+              </div>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-2xl leading-relaxed">
+                Converse com o agente sobre ideias, legendas e roteiros — e leve a resposta direto
+                para o editor de posts como rascunho.
+              </p>
+              <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+                {[
+                  'Ideias de post',
+                  'Legendas prontas',
+                  'Roteiros de Reels',
+                  'Mini calendário editorial',
+                ].map((item) => (
+                  <li key={item} className="flex items-center gap-1">
+                    <CheckCircle2 className="h-3 w-3 text-purple-600" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <div className="shrink-0 self-start lg:self-center">
+            <Button
+              onClick={() => setAgentDockOpen((v) => !v)}
+              className="rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs h-10 px-4 gap-2 shadow-sm"
+              aria-expanded={agentDockOpen}
+              aria-controls="create-agent-dock"
+            >
+              <Sparkles className="w-4 h-4" />
+              {agentDockOpen ? 'Fechar agente' : 'Abrir agente de IA'}
+            </Button>
+          </div>
         </div>
       </div>
+
+      {/* Dock do agente IA */}
+      {agentDockOpen && (
+        <div id="create-agent-dock">
+          <CreateAgentDock onClose={() => setAgentDockOpen(false)} />
+        </div>
+      )}
 
       {/* Modal Criar Campanha */}
       <CreateCampaignModal open={campaignModalOpen} onOpenChange={setCampaignModalOpen} />
 
       {/* Bottom Footer inside Hub */}
-      <div className="border-t border-border/60 pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground">
+      <div className="border-t border-border/60 pt-4 mt-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground">
         <div className="flex items-center gap-2 font-medium">
-          <span className="font-bold text-foreground">bestcontent</span>
-          <span className="text-[10px] font-semibold text-primary uppercase bg-primary/10 px-1 py-0.5 rounded">
-            AI
-          </span>
+          <span className="font-bold text-foreground">MidiaViva.ai</span>
           <span>·</span>
-          <span>Social 2 Powered by BestContent AI</span>
+          <span>Powered by BestContent AI</span>
         </div>
         <div className="flex items-center gap-3">
           <Link to="/app/feed" className="hover:text-foreground transition-colors">

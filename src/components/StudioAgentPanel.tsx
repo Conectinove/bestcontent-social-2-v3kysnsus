@@ -27,6 +27,8 @@ interface StudioAgentPanelProps {
   injectedPrompt?: StudioInjectedPrompt | null
   /** Chamado após o texto injetado ser colocado no composer. */
   onInjectConsumed?: () => void
+  /** Chamado a cada resposta do agente (ex.: dock do CreateHub captura o texto). */
+  onAssistantMessage?: (content: string) => void
 }
 
 let messageSeq = 0
@@ -41,6 +43,7 @@ export function StudioAgentPanel({
   onClose,
   injectedPrompt,
   onInjectConsumed,
+  onAssistantMessage,
 }: StudioAgentPanelProps) {
   const [messages, setMessages] = useState<StudioMessage[]>([])
   const [input, setInput] = useState('')
@@ -75,14 +78,17 @@ export function StudioAgentPanel({
           conversationIdRef.current,
         )
         conversationIdRef.current = result.conversation_id || conversationIdRef.current
+        const assistantContent =
+          result.content || 'Não consegui gerar uma resposta. Tente reformular.'
         setMessages((prev) => [
           ...prev,
           {
             id: result.message_id || nextMessageId(),
             role: 'assistant',
-            content: result.content || 'Não consegui gerar uma resposta. Tente reformular.',
+            content: assistantContent,
           },
         ])
+        onAssistantMessage?.(assistantContent)
       } catch (err) {
         toast({
           title: 'Studio Agent',
@@ -93,7 +99,7 @@ export function StudioAgentPanel({
         setSending(false)
       }
     },
-    [sending],
+    [sending, onAssistantMessage],
   )
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
