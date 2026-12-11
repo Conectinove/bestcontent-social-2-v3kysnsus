@@ -46,6 +46,9 @@ import {
   Trash2,
   Power,
   Wand2,
+  User,
+  Clock,
+  ArrowUpDown,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useSocial } from '@/context/SocialContext'
@@ -300,6 +303,12 @@ export default function Feed() {
     'todos',
   )
   const [searchQuery, setSearchQuery] = useState('')
+  // Filtros avançados combináveis: autor/criador, período de publicação e ordenação
+  const [authorFilter, setAuthorFilter] = useState<string>('todos')
+  const [periodFilter, setPeriodFilter] = useState<'todos' | 'hoje' | 'semana' | 'mes'>('todos')
+  const [sortOption, setSortOption] = useState<'recentes' | 'populares' | 'comentados' | 'antigos'>(
+    'recentes',
+  )
   const [togglingPinId, setTogglingPinId] = useState<string | null>(null)
   const [likingTopicId, setLikingTopicId] = useState<string | null>(null)
 
@@ -1049,7 +1058,26 @@ export default function Feed() {
       list = list.filter((t) => !t.image_url || t.image_url.trim().length === 0)
     }
 
-    // 4. Busca textual sem acentos (título, conteúdo, autor ou tag) — normaliza
+    // 4. Filtro por Autor/Criador (expand.user carregado junto com o feed)
+    if (authorFilter !== 'todos') {
+      list = list.filter((t) => t.expand?.user?.id === authorFilter || t.user === authorFilter)
+    }
+
+    // 5. Filtro por Período (data de criação/publicação do post)
+    if (periodFilter !== 'todos') {
+      const now = Date.now()
+      const spans: Record<string, number> = {
+        hoje: 24 * 60 * 60 * 1000,
+        semana: 7 * 24 * 60 * 60 * 1000,
+        mes: 30 * 24 * 60 * 60 * 1000,
+      }
+      const span = spans[periodFilter] || 0
+      if (span > 0) {
+        list = list.filter((t) => now - new Date(t.created).getTime() <= span)
+      }
+    }
+
+    // 6. Busca textual sem acentos (título, conteúdo, autor ou tag) — normaliza
     // ambos os lados para "Produção" casar com "producao" (padrão Explorar/Meus cursos)
     const q = normalizeDiscoverText(searchQuery)
     if (q) {
@@ -1069,16 +1097,20 @@ export default function Feed() {
       })
     }
 
-    // 5. Ordenação:
-    // Se "Mais curtidos", ordena por curtidas + views.
-    // Em outros casos, FIXADOS aparecem no topo primeiro, e depois ordem cronológica mais recente.
-    if (feedFilter === 'populares') {
+    // 7. Ordenação:
+    // "Mais curtidos" (feedFilter) ou "populares" (seletor): engajamento.
+    // "comentados": mais respostas. Demais casos, FIXADOS no topo e cronologia.
+    if (feedFilter === 'populares' || sortOption === 'populares') {
       list.sort(
         (a, b) =>
           (b.likes_count || 0) +
           (b.views_count || 0) -
           ((a.likes_count || 0) + (a.views_count || 0)),
       )
+    } else if (sortOption === 'comentados') {
+      list.sort((a, b) => (b.replies_count || 0) - (a.replies_count || 0))
+    } else if (sortOption === 'antigos') {
+      list.sort((a, b) => new Date(a.created).getTime() - new Date(b.created).getTime())
     } else {
       list.sort((a, b) => {
         // Pinned posts prioritize on top (unless specifically filtered)
@@ -1089,7 +1121,16 @@ export default function Feed() {
     }
 
     return list
-  }, [topics, feedFilter, selectedCategory, mediaTypeFilter, searchQuery])
+  }, [
+    topics,
+    feedFilter,
+    selectedCategory,
+    mediaTypeFilter,
+    searchQuery,
+    authorFilter,
+    periodFilter,
+    sortOption,
+  ])
 
   // Counts for filters badges (sempre sobre o acervo carregado, padrão "Meus cursos")
   const filterCounts = useMemo(() => {
@@ -1111,18 +1152,37 @@ export default function Feed() {
     return map
   }, [topics])
 
+  // Autores distintos do acervo carregado (para o filtro de criador)
+  const authorOptions = useMemo(() => {
+    const map = new Map<string, string>()
+    topics.forEach((t) => {
+      if (t.expand?.user?.id && t.expand.user.name) {
+        map.set(t.expand.user.id, t.expand.user.name)
+      }
+    })
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }))
+  }, [topics])
+
+  // Há filtros avançados ativos? (para contador + botão limpar no painel)
+  const hasAdvancedFilters =
+    authorFilter !== 'todos' || periodFilter !== 'todos' || sortOption !== 'recentes'
+
   // Há filtros ativos? (para o estado vazio "nada encontrado" com botão limpar)
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
     feedFilter !== 'todos' ||
     selectedCategory !== 'todas' ||
-    mediaTypeFilter !== 'todos'
+    mediaTypeFilter !== 'todos' ||
+    hasAdvancedFilters
 
   const clearAllFilters = () => {
     setSearchQuery('')
     setFeedFilter('todos')
     setSelectedCategory('todas')
     setMediaTypeFilter('todos')
+    setAuthorFilter('todos')
+    setPeriodFilter('todos')
+    setSortOption('recentes')
   }
 
   // Métricas visuais do feed: engajamento consolidado, média e top itens da semana
@@ -1747,6 +1807,78 @@ export default function Feed() {
                     </button>
                   )
                 })}
+              </div>
+
+              {/* Filtros avançados: Autor, Período e Ordenação (combináveis) */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1 border-t border-border/60">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[11px] font-semibold text-muted-foreground inline-flex items-center gap-1">
+                    <User className="w-3.5 h-3.5" /> Criador:
+                  </span>
+                  <select
+                    aria-label="Filtrar por criador"
+                    value={authorFilter}
+                    onChange={(e) => setAuthorFilter(e.target.value)}
+                    className="h-8 rounded-lg text-[11px] font-semibold bg-background border border-border/70 px-2 text-foreground focus:outline-none focus:ring-1 focus:ring-primary max-w-[160px] truncate"
+                  >
+                    <option value="todos">Todos os criadores</option>
+                    {authorOptions.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <span className="text-[11px] font-semibold text-muted-foreground inline-flex items-center gap-1 ml-1">
+                    <Clock className="w-3.5 h-3.5" /> Período:
+                  </span>
+                  <select
+                    aria-label="Filtrar por período"
+                    value={periodFilter}
+                    onChange={(e) => setPeriodFilter(e.target.value as any)}
+                    className="h-8 rounded-lg text-[11px] font-semibold bg-background border border-border/70 px-2 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="todos">Sempre</option>
+                    <option value="hoje">Últimas 24h</option>
+                    <option value="semana">Última semana</option>
+                    <option value="mes">Últimos 30 dias</option>
+                  </select>
+
+                  <span className="text-[11px] font-semibold text-muted-foreground inline-flex items-center gap-1 ml-1">
+                    <ArrowUpDown className="w-3.5 h-3.5" /> Ordenar:
+                  </span>
+                  <select
+                    aria-label="Ordenar feed"
+                    value={sortOption}
+                    onChange={(e) => setSortOption(e.target.value as any)}
+                    className="h-8 rounded-lg text-[11px] font-semibold bg-background border border-border/70 px-2 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="recentes">Mais recentes</option>
+                    <option value="populares">Mais curtidos</option>
+                    <option value="comentados">Mais comentados</option>
+                    <option value="antigos">Mais antigos</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+                  <span className="text-[11px] font-semibold text-muted-foreground whitespace-nowrap">
+                    {displayedTopics.length}{' '}
+                    {displayedTopics.length === 1 ? 'resultado' : 'resultados'}
+                  </span>
+                  {hasAdvancedFilters && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthorFilter('todos')
+                        setPeriodFilter('todos')
+                        setSortOption('recentes')
+                      }}
+                      className="text-[11px] font-bold text-primary hover:text-primary/80 inline-flex items-center gap-1 py-1"
+                    >
+                      <X className="w-3 h-3" /> Limpar avançados
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
