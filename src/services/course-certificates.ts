@@ -66,6 +66,15 @@ export async function listMyCertificates(userId: string): Promise<CourseCertific
   return rows as unknown as CourseCertificate[]
 }
 
+/** Lista TODOS os certificados da plataforma (todos os alunos), p/ painel admin. */
+export async function listAllCertificates(): Promise<CourseCertificate[]> {
+  const rows = await pb.collection('course_certificates').getFullList({
+    sort: '-completed_at',
+    expand: 'course,user',
+  })
+  return rows as unknown as CourseCertificate[]
+}
+
 /** Busca 1 certificado do par (course, user) — null se não existe. */
 export async function getMyCertificate(
   courseId: string,

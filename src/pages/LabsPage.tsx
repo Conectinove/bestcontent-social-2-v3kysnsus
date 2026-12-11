@@ -49,6 +49,7 @@ import { LabsWebTab } from '@/components/labs/LabsWebTab'
 import { LabsEmailTab } from '@/components/labs/LabsEmailTab'
 import { LabsPostTab } from '@/components/labs/LabsPostTab'
 import { CatalogCursosPanel } from '@/components/ctlabs/CatalogCursosPanel'
+import { IssuedCertificatesPanel } from '@/components/ctlabs/IssuedCertificatesPanel'
 import { SharedTemplatesDrawer } from '@/components/portal-templates/SharedTemplatesDrawer'
 import { useAuth } from '@/context/AuthContext'
 import { LabsScheduleDialog } from '@/components/labs/LabsScheduleDialog'
@@ -620,7 +621,12 @@ export function LabsPage() {
       {tab === 'web' && <LabsWebTab />}
       {tab === 'email' && <LabsEmailTab />}
       {tab === 'post' && <LabsPostTab />}
-      {tab === 'cursos' && isAdmin && <CatalogCursosPanel />}
+      {tab === 'cursos' && isAdmin && (
+        <>
+          <CatalogCursosPanel />
+          <IssuedCertificatesPanel />
+        </>
+      )}
 
       {/* Calendário de publicações (agendamentos dos Labs, só admin) */}
       {tab === 'calendario' && isAdmin && <LabsCalendarTab />}
