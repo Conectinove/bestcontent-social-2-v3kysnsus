@@ -110,12 +110,12 @@ export function PinterestAdsFunnelBlock({ onConvertClickToLead }: PinterestAdsFu
   }
 
   return (
-    <Card className="rounded-2xl border border-red-500/30 bg-gradient-to-br from-red-500/10 via-card to-pink-500/5 shadow-xs overflow-hidden">
+    <Card className="rounded-2xl border border-red-500/30 bg-gradient-to-br from-red-500/10 via-card to-pink-500/5 shadow-sm overflow-hidden">
       <CardContent className="p-4 sm:p-5 space-y-4">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center font-black text-xl shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center font-black text-xl shadow-sm">
               P
             </div>
             <div>

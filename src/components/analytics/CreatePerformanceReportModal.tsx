@@ -824,7 +824,7 @@ export function CreatePerformanceReportModal({
                       onClick={() => handleApplyTemplate(tpl)}
                       className={`group inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer border transition-all ${
                         isSelected
-                          ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                          ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
                           : 'bg-background hover:bg-purple-500/10 text-foreground border-border/80 hover:border-purple-500/40'
                       }`}
                     >
@@ -934,7 +934,7 @@ export function CreatePerformanceReportModal({
                 }}
                 className={`text-xs h-9 font-bold ${
                   reportType === 'consolidadas'
-                    ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-xs'
+                    ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm'
                     : 'text-foreground border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
                 }`}
               >
@@ -953,7 +953,7 @@ export function CreatePerformanceReportModal({
                 }}
                 className={`text-xs h-9 font-bold ${
                   reportType === 'avancado_ia'
-                    ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-xs'
+                    ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-sm'
                     : 'text-foreground border-purple-500/40 text-purple-600'
                 }`}
               >
@@ -972,7 +972,7 @@ export function CreatePerformanceReportModal({
                 }}
                 className={`text-xs h-9 font-bold ${
                   reportType === 'comentarios'
-                    ? 'bg-purple-600 text-white shadow-xs'
+                    ? 'bg-purple-600 text-white shadow-sm'
                     : 'text-foreground'
                 }`}
               >
@@ -991,7 +991,7 @@ export function CreatePerformanceReportModal({
                 }}
                 className={`text-xs h-9 font-bold ${
                   reportType === 'engajamento'
-                    ? 'bg-purple-600 text-white shadow-xs'
+                    ? 'bg-purple-600 text-white shadow-sm'
                     : 'text-foreground'
                 }`}
               >
@@ -1009,7 +1009,7 @@ export function CreatePerformanceReportModal({
                   )
                 }}
                 className={`text-xs h-9 font-bold ${
-                  reportType === 'geral' ? 'bg-purple-600 text-white shadow-xs' : 'text-foreground'
+                  reportType === 'geral' ? 'bg-purple-600 text-white shadow-sm' : 'text-foreground'
                 }`}
               >
                 📊 Geral
@@ -1027,7 +1027,7 @@ export function CreatePerformanceReportModal({
                 }}
                 className={`text-xs h-9 font-bold ${
                   reportType === 'conteudo'
-                    ? 'bg-purple-600 text-white shadow-xs'
+                    ? 'bg-purple-600 text-white shadow-sm'
                     : 'text-foreground'
                 }`}
               >
@@ -1046,7 +1046,7 @@ export function CreatePerformanceReportModal({
                 }}
                 className={`text-xs h-9 font-bold ${
                   reportType === 'anuncios'
-                    ? 'bg-purple-600 text-white shadow-xs'
+                    ? 'bg-purple-600 text-white shadow-sm'
                     : 'text-foreground'
                 }`}
               >

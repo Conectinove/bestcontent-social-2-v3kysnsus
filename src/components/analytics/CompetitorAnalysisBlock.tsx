@@ -172,12 +172,12 @@ export function CompetitorAnalysisBlock({
 
   return (
     <Card
-      className={`rounded-2xl border-border bg-card p-5 sm:p-6 shadow-xs space-y-6 ${className}`}
+      className={`rounded-2xl border-border bg-card p-5 sm:p-6 shadow-sm space-y-6 ${className}`}
     >
       {/* Topo do Bloco de Concorrentes */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border/80">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold shadow-xs">
+          <div className="w-10 h-10 rounded-2xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold shadow-sm">
             <BarChart2 className="w-5 h-5" />
           </div>
           <div>
@@ -223,7 +223,7 @@ export function CompetitorAnalysisBlock({
               onClick={() => setSelectedNetwork(btn.key)}
               className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
                 active
-                  ? 'bg-purple-600 text-white shadow-xs'
+                  ? 'bg-purple-600 text-white shadow-sm'
                   : 'bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted'
               }`}
             >

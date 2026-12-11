@@ -109,12 +109,12 @@ export function TikTokAdsFunnelBlock({ onConvertClickToLead }: TikTokAdsFunnelBl
   }
 
   return (
-    <Card className="rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-500/10 via-card to-rose-500/10 shadow-xs overflow-hidden">
+    <Card className="rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-500/10 via-card to-rose-500/10 shadow-sm overflow-hidden">
       <CardContent className="p-4 sm:p-5 space-y-4">
         {/* Header do bloco */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/60">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-black text-white dark:bg-slate-900 border border-slate-700/60 flex items-center justify-center font-black text-sm shrink-0 shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-black text-white dark:bg-slate-900 border border-slate-700/60 flex items-center justify-center font-black text-sm shrink-0 shadow-sm">
               <TikTokIcon className="w-5 h-5 text-cyan-400 drop-shadow-[1px_1px_0px_rgba(244,63,94,0.8)]" />
             </div>
             <div>
@@ -162,7 +162,7 @@ export function TikTokAdsFunnelBlock({ onConvertClickToLead }: TikTokAdsFunnelBl
               size="sm"
               onClick={handleConvertClick}
               disabled={converting}
-              className="bg-black hover:bg-slate-900 dark:bg-white dark:text-black dark:hover:bg-slate-100 text-white font-bold text-xs rounded-xl h-8 px-3 gap-1.5 shadow-xs min-h-[36px] border border-cyan-500/40"
+              className="bg-black hover:bg-slate-900 dark:bg-white dark:text-black dark:hover:bg-slate-100 text-white font-bold text-xs rounded-xl h-8 px-3 gap-1.5 shadow-sm min-h-[36px] border border-cyan-500/40"
               title="Criar deal no estágio 'Lead captado' com origem TikTok Ads"
             >
               {converting ? (

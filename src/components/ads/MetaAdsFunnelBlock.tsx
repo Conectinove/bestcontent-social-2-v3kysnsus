@@ -111,12 +111,12 @@ export function MetaAdsFunnelBlock({ onConvertClickToLead }: MetaAdsFunnelBlockP
   }
 
   return (
-    <Card className="rounded-2xl border border-pink-500/30 bg-gradient-to-br from-pink-500/10 via-card to-purple-500/5 shadow-xs overflow-hidden">
+    <Card className="rounded-2xl border border-pink-500/30 bg-gradient-to-br from-pink-500/10 via-card to-purple-500/5 shadow-sm overflow-hidden">
       <CardContent className="p-4 sm:p-5 space-y-4">
         {/* Header do bloco */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/60">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-pink-600 via-rose-500 to-indigo-600 text-white flex items-center justify-center font-black text-sm shrink-0 shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-pink-600 via-rose-500 to-indigo-600 text-white flex items-center justify-center font-black text-sm shrink-0 shadow-sm">
               M
             </div>
             <div>
@@ -171,7 +171,7 @@ export function MetaAdsFunnelBlock({ onConvertClickToLead }: MetaAdsFunnelBlockP
               size="sm"
               onClick={handleConvertClick}
               disabled={converting}
-              className="bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 text-white font-bold text-xs rounded-xl h-8 px-3 gap-1.5 shadow-xs min-h-[36px]"
+              className="bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 text-white font-bold text-xs rounded-xl h-8 px-3 gap-1.5 shadow-sm min-h-[36px]"
               title="Criar deal no estágio 'Lead captado' com origem Meta Ads"
             >
               {converting ? (

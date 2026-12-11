@@ -60,7 +60,7 @@ export function AnalyticsHeader({
             variant="outline"
             size="sm"
             onClick={onOpenExport}
-            className="gap-2 text-xs rounded-xl shadow-xs"
+            className="gap-2 text-xs rounded-xl shadow-sm"
           >
             <Download className="w-3.5 h-3.5" />
             Exportar
@@ -69,7 +69,7 @@ export function AnalyticsHeader({
             variant="outline"
             size="sm"
             onClick={onOpenSchedule}
-            className="gap-2 text-xs rounded-xl shadow-xs"
+            className="gap-2 text-xs rounded-xl shadow-sm"
           >
             <Mail className="w-3.5 h-3.5" />
             Agendar e-mail
@@ -83,7 +83,7 @@ export function AnalyticsHeader({
           className={cn(
             'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all',
             selectedPlatform === 'Instagram'
-              ? 'bg-white dark:bg-slate-800 text-foreground shadow-xs font-semibold'
+              ? 'bg-white dark:bg-slate-800 text-foreground shadow-sm font-semibold'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -95,7 +95,7 @@ export function AnalyticsHeader({
           className={cn(
             'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all',
             selectedPlatform === 'Facebook'
-              ? 'bg-white dark:bg-slate-800 text-foreground shadow-xs font-semibold'
+              ? 'bg-white dark:bg-slate-800 text-foreground shadow-sm font-semibold'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -107,7 +107,7 @@ export function AnalyticsHeader({
           className={cn(
             'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all',
             selectedPlatform === 'all'
-              ? 'bg-white dark:bg-slate-800 text-foreground shadow-xs font-semibold'
+              ? 'bg-white dark:bg-slate-800 text-foreground shadow-sm font-semibold'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >

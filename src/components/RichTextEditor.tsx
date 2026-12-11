@@ -365,7 +365,7 @@ export const RichTextEditor = React.memo(function RichTextEditor({
               className={cn(
                 'px-2.5 py-1 text-[11px] font-bold rounded-lg flex items-center gap-1.5 transition-all',
                 activeTab === 'write'
-                  ? 'bg-purple-600 text-white shadow-2xs'
+                  ? 'bg-purple-600 text-white shadow-sm'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -378,7 +378,7 @@ export const RichTextEditor = React.memo(function RichTextEditor({
               className={cn(
                 'px-2.5 py-1 text-[11px] font-bold rounded-lg flex items-center gap-1.5 transition-all',
                 activeTab === 'preview'
-                  ? 'bg-purple-600 text-white shadow-2xs'
+                  ? 'bg-purple-600 text-white shadow-sm'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >

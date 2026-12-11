@@ -1024,7 +1024,7 @@ export function PerformanceReport({
           <Button
             size="sm"
             onClick={handleExportPDF}
-            className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs h-8 px-3 gap-1.5 shadow-xs"
+            className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs h-8 px-3 gap-1.5 shadow-sm"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Exportar PDF</span>
@@ -1468,7 +1468,7 @@ export function PerformanceReport({
                   <div>
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/80 mb-4">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold shadow-xs">
+                        <div className="w-9 h-9 rounded-xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold shadow-sm">
                           <Trophy className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                         </div>
                         <div>

@@ -291,7 +291,7 @@ export function TemplateSelector({
         <DialogHeader className="p-5 sm:p-6 pb-4 border-b border-border/80 bg-gradient-to-r from-purple-50/50 via-background to-background dark:from-purple-950/20">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-purple-600/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shadow-xs">
+              <div className="w-10 h-10 rounded-2xl bg-purple-600/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shadow-sm">
                 <Sparkles className="w-5 h-5 text-purple-600 dark:text-purple-400" />
               </div>
               <div>
@@ -335,7 +335,7 @@ export function TemplateSelector({
                   className={cn(
                     'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap',
                     active
-                      ? 'bg-purple-600 text-white shadow-xs'
+                      ? 'bg-purple-600 text-white shadow-sm'
                       : 'bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted',
                   )}
                 >
@@ -356,7 +356,7 @@ export function TemplateSelector({
                   className={cn(
                     'px-2.5 py-1 rounded-lg font-bold transition-all',
                     typeFilter === 'all'
-                      ? 'bg-card text-foreground shadow-xs'
+                      ? 'bg-card text-foreground shadow-sm'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -368,7 +368,7 @@ export function TemplateSelector({
                   className={cn(
                     'flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold transition-all',
                     typeFilter === 'feed'
-                      ? 'bg-card text-foreground shadow-xs'
+                      ? 'bg-card text-foreground shadow-sm'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -380,7 +380,7 @@ export function TemplateSelector({
                   className={cn(
                     'flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold transition-all',
                     typeFilter === 'story'
-                      ? 'bg-card text-foreground shadow-xs'
+                      ? 'bg-card text-foreground shadow-sm'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -510,7 +510,7 @@ export function TemplateSelector({
                           >
                             {netConfig.label}
                           </span>
-                          <Badge className="bg-purple-600 text-white text-[9px] py-0 px-1.5 gap-1 shadow-xs">
+                          <Badge className="bg-purple-600 text-white text-[9px] py-0 px-1.5 gap-1 shadow-sm">
                             <Sparkles className="w-2.5 h-2.5" /> Recomendado
                           </Badge>
                         </div>
@@ -526,7 +526,7 @@ export function TemplateSelector({
 
                         <div className="z-10 flex items-center justify-center">
                           <div
-                            className="w-full py-1 rounded-lg text-center font-bold text-[9px] uppercase text-white shadow-xs"
+                            className="w-full py-1 rounded-lg text-center font-bold text-[9px] uppercase text-white shadow-sm"
                             style={{ backgroundColor: styles.ctaColor || accentColor }}
                           >
                             USAR MODELO SUGERIDO
@@ -713,7 +713,7 @@ export function TemplateSelector({
                       {/* Botão de CTA miniaturizado */}
                       <div className="relative z-10 flex items-center justify-center pt-2">
                         <div
-                          className="w-full py-1.5 px-3 rounded-xl flex items-center justify-center gap-1 font-bold text-[10px] uppercase tracking-wide text-white shadow-sm transition-transform group-hover:scale-102"
+                          className="w-full py-1.5 px-3 rounded-xl flex items-center justify-center gap-1 font-bold text-[10px] uppercase tracking-wide text-white shadow-sm transition-transform group-hover:scale-105"
                           style={{ backgroundColor: ctaColor }}
                         >
                           <span>{layout.ctaText || 'APLICAR MODELO'}</span>

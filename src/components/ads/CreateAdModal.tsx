@@ -203,7 +203,7 @@ export function CreateAdModal({ open, onOpenChange, brands, onSuccess }: CreateA
                       onClick={() => setNetwork(net)}
                       className={`py-1.5 px-2 rounded-xl text-xs font-bold capitalize transition-all border ${
                         network === net
-                          ? 'border-purple-600 bg-purple-500/10 text-purple-700 dark:text-purple-300 shadow-2xs'
+                          ? 'border-purple-600 bg-purple-500/10 text-purple-700 dark:text-purple-300 shadow-sm'
                           : 'border-border/70 hover:border-border text-muted-foreground'
                       }`}
                     >
@@ -228,7 +228,7 @@ export function CreateAdModal({ open, onOpenChange, brands, onSuccess }: CreateA
                     onClick={() => setObjective(obj)}
                     className={`py-1.5 px-2 rounded-xl text-xs font-bold capitalize transition-all border ${
                       objective === obj
-                        ? 'border-purple-600 bg-purple-500/10 text-purple-700 dark:text-purple-300 shadow-2xs'
+                        ? 'border-purple-600 bg-purple-500/10 text-purple-700 dark:text-purple-300 shadow-sm'
                         : 'border-border/70 hover:border-border text-muted-foreground'
                     }`}
                   >
@@ -410,7 +410,7 @@ export function CreateAdModal({ open, onOpenChange, brands, onSuccess }: CreateA
               type="button"
               onClick={() => handleSave('ativa')}
               disabled={saving}
-              className="rounded-xl text-xs h-10 px-5 bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-xs gap-1.5"
+              className="rounded-xl text-xs h-10 px-5 bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-sm gap-1.5"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

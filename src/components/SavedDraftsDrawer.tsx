@@ -162,7 +162,7 @@ export function SavedDraftsDrawer({
         <DialogHeader className="pr-6">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20 shadow-xs">
+              <div className="w-10 h-10 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20 shadow-sm">
                 <FileText className="w-5 h-5" />
               </div>
               <div>
@@ -240,7 +240,7 @@ export function SavedDraftsDrawer({
                   className={`group relative p-3.5 rounded-2xl border transition-all cursor-pointer ${
                     isCurrent
                       ? 'border-purple-500 bg-purple-500/10 shadow-sm'
-                      : 'border-border/70 bg-card hover:border-purple-500/50 hover:bg-muted/40 hover:shadow-xs'
+                      : 'border-border/70 bg-card hover:border-purple-500/50 hover:bg-muted/40 hover:shadow-sm'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -299,7 +299,7 @@ export function SavedDraftsDrawer({
                       <Button
                         type="button"
                         size="sm"
-                        className="h-8 px-3 text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white rounded-xl gap-1 shadow-2xs group-hover:scale-102 transition-transform"
+                        className="h-8 px-3 text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white rounded-xl gap-1 shadow-sm group-hover:scale-105 transition-transform"
                       >
                         <span>Retomar</span>
                         <ArrowRight className="w-3 h-3" />

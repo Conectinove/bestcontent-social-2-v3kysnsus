@@ -116,12 +116,12 @@ export function LinkedInAdsFunnelBlock({ onConvertClickToLead }: LinkedInAdsFunn
   }
 
   return (
-    <Card className="rounded-2xl border border-[#0A66C2]/30 bg-gradient-to-br from-[#0A66C2]/10 via-card to-blue-500/5 shadow-xs overflow-hidden">
+    <Card className="rounded-2xl border border-[#0A66C2]/30 bg-gradient-to-br from-[#0A66C2]/10 via-card to-blue-500/5 shadow-sm overflow-hidden">
       <CardContent className="p-4 sm:p-5 space-y-4">
         {/* Header do bloco */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/60">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#0A66C2] text-white flex items-center justify-center font-black text-sm shrink-0 shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-[#0A66C2] text-white flex items-center justify-center font-black text-sm shrink-0 shadow-sm">
               <Linkedin className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -169,7 +169,7 @@ export function LinkedInAdsFunnelBlock({ onConvertClickToLead }: LinkedInAdsFunn
               size="sm"
               onClick={handleConvertClick}
               disabled={converting}
-              className="bg-[#0A66C2] hover:bg-[#084e96] text-white font-bold text-xs rounded-xl h-8 px-3 gap-1.5 shadow-xs min-h-[36px]"
+              className="bg-[#0A66C2] hover:bg-[#084e96] text-white font-bold text-xs rounded-xl h-8 px-3 gap-1.5 shadow-sm min-h-[36px]"
               title="Criar deal no estágio 'Lead captado' com origem LinkedIn Ads"
             >
               {converting ? (
@@ -254,7 +254,7 @@ export function LinkedInAdsFunnelBlock({ onConvertClickToLead }: LinkedInAdsFunn
                 </span>
                 <Badge
                   variant="outline"
-                  className={`text-[9px] font-bold px-1.5 py-0.2 rounded-md ${
+                  className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md ${
                     organicData.is_official
                       ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10'
                       : 'border-blue-500/30 text-[#0A66C2] dark:text-blue-400 bg-blue-500/5'

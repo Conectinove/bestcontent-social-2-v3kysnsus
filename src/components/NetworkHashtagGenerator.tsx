@@ -161,7 +161,7 @@ export function NetworkHashtagGenerator({
               onClick={() => handleSelectNetwork(net.id)}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 isSelected
-                  ? 'bg-purple-600 text-white shadow-xs'
+                  ? 'bg-purple-600 text-white shadow-sm'
                   : 'bg-card hover:bg-muted text-muted-foreground border border-border/70'
               }`}
             >
@@ -187,7 +187,7 @@ export function NetworkHashtagGenerator({
           size="sm"
           onClick={handleGenerate}
           disabled={loading}
-          className="h-7 px-3 text-xs bg-purple-600 hover:bg-purple-700 text-white rounded-lg gap-1.5 font-bold shadow-xs cursor-pointer flex-1"
+          className="h-7 px-3 text-xs bg-purple-600 hover:bg-purple-700 text-white rounded-lg gap-1.5 font-bold shadow-sm cursor-pointer flex-1"
         >
           {loading ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -222,7 +222,7 @@ export function NetworkHashtagGenerator({
               <button
                 type="button"
                 onClick={handleApply}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer transition-colors shadow-2xs"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer transition-colors shadow-sm"
                 title="Aplicar diretamente na legenda do post"
               >
                 <Check className="w-3 h-3" />

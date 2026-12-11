@@ -200,12 +200,12 @@ export function AudienceAnalysisBlock({
 
   return (
     <Card
-      className={`rounded-2xl border-border bg-card p-5 sm:p-6 shadow-xs space-y-6 ${className}`}
+      className={`rounded-2xl border-border bg-card p-5 sm:p-6 shadow-sm space-y-6 ${className}`}
     >
       {/* Topo do Bloco de Audiência */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border/80">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold shadow-xs">
+          <div className="w-10 h-10 rounded-2xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold shadow-sm">
             <Users2 className="w-5 h-5" />
           </div>
           <div>
@@ -287,7 +287,7 @@ export function AudienceAnalysisBlock({
                 onClick={() => togglePanel(item.key)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1 transition-all ${
                   active
-                    ? 'bg-purple-600 text-white shadow-2xs'
+                    ? 'bg-purple-600 text-white shadow-sm'
                     : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
               >
@@ -310,7 +310,7 @@ export function AudienceAnalysisBlock({
               onClick={() => setSelectedNetwork(btn.key)}
               className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
                 active
-                  ? 'bg-purple-600 text-white shadow-xs'
+                  ? 'bg-purple-600 text-white shadow-sm'
                   : 'bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted'
               }`}
             >
@@ -383,7 +383,7 @@ export function AudienceAnalysisBlock({
                           style={{ height: `${heightPercent}%` }}
                           className={`w-full max-w-[28px] rounded-t-lg transition-all ${
                             isLast
-                              ? 'bg-purple-600 shadow-xs'
+                              ? 'bg-purple-600 shadow-sm'
                               : 'bg-purple-400/40 hover:bg-purple-400/70'
                           }`}
                           title={`${w.week}: ${w.followers.toLocaleString('pt-BR')} seguidores (+${w.netGain})`}

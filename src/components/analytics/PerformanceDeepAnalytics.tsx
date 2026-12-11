@@ -491,7 +491,7 @@ export function PerformanceDeepAnalytics({
               onClick={() => setPeriod(item.id)}
               className={`px-3 py-1 text-xs font-bold rounded-xl transition-all ${
                 period === item.id
-                  ? 'bg-purple-600 text-white shadow-xs'
+                  ? 'bg-purple-600 text-white shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -502,7 +502,7 @@ export function PerformanceDeepAnalytics({
       </div>
 
       {/* 1. COMPARAÇÃO PERÍODO ATUAL VS PERÍODO ANTERIOR */}
-      <Card className="p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-xs">
+      <Card className="p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-sm">
         <div className="flex items-center justify-between pb-3 border-b border-border/60">
           <div>
             <h4 className="text-base font-black text-foreground flex items-center gap-2">
@@ -631,7 +631,7 @@ export function PerformanceDeepAnalytics({
       </Card>
 
       {/* 2. FUNIL DE CONTEÚDO */}
-      <Card className="p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-xs">
+      <Card className="p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/60">
           <div>
             <h4 className="text-base font-black text-foreground flex items-center gap-2">
@@ -682,10 +682,10 @@ export function PerformanceDeepAnalytics({
       </Card>
 
       {/* 3. DETECÇÃO DE ANOMALIAS & INSIGHTS ACIONÁVEIS DE IA */}
-      <Card className="p-5 sm:p-6 rounded-3xl border-2 border-purple-500/30 bg-gradient-to-br from-purple-950/15 via-background to-pink-950/15 space-y-4 shadow-xs">
+      <Card className="p-5 sm:p-6 rounded-3xl border-2 border-purple-500/30 bg-gradient-to-br from-purple-950/15 via-background to-pink-950/15 space-y-4 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/60">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-xs">
+            <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-sm">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
@@ -705,7 +705,7 @@ export function PerformanceDeepAnalytics({
           {actionableAiInsights.map((insight) => (
             <div
               key={insight.id}
-              className="p-4 rounded-2xl bg-card border border-border/80 space-y-2.5 flex flex-col justify-between hover:border-purple-500/40 transition-all shadow-xs"
+              className="p-4 rounded-2xl bg-card border border-border/80 space-y-2.5 flex flex-col justify-between hover:border-purple-500/40 transition-all shadow-sm"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -749,7 +749,7 @@ export function PerformanceDeepAnalytics({
       </Card>
 
       {/* 4. META MENSAL DE POSTS & ENGAJAMENTO (EDITÁVEL PELO USUÁRIO) */}
-      <Card className="p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-xs">
+      <Card className="p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/60">
           <div>
             <h4 className="text-base font-black text-foreground flex items-center gap-2">
@@ -929,7 +929,7 @@ export function PerformanceDeepAnalytics({
       </Card>
 
       {/* 5. NOVA SEÇÃO: COHORT DE CONTEÚDO (POSTS POR SEMANA DE PUBLICAÇÃO) */}
-      <Card className="p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-xs">
+      <Card className="p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/60">
           <div>
             <h4 className="text-base font-black text-foreground flex items-center gap-2">
@@ -986,7 +986,7 @@ export function PerformanceDeepAnalytics({
       </Card>
 
       {/* 6. NOVA SEÇÃO: COMPARATIVO SEU CONTEÚDO VS. BENCHMARK POR REDE */}
-      <Card className="p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-xs">
+      <Card className="p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/60">
           <div>
             <h4 className="text-base font-black text-foreground flex items-center gap-2">
@@ -1069,7 +1069,7 @@ export function PerformanceDeepAnalytics({
       </Card>
 
       {/* 7. NOVA SEÇÃO: TABELA DE OPORTUNIDADES DETECTADAS */}
-      <Card className="p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-xs">
+      <Card className="p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/60">
           <div>
             <h4 className="text-base font-black text-foreground flex items-center gap-2">

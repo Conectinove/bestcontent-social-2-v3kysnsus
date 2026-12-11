@@ -444,7 +444,7 @@ export function CrmFunnelVisualBlock() {
               {/* Barra do Funil */}
               <div className="w-full bg-muted/50 rounded-lg h-7 p-1 overflow-hidden relative border border-border/40">
                 <div
-                  className={`h-full rounded-md ${stage.color} transition-all duration-700 flex items-center justify-between px-2 text-white text-[11px] font-bold shadow-xs`}
+                  className={`h-full rounded-md ${stage.color} transition-all duration-700 flex items-center justify-between px-2 text-white text-[11px] font-bold shadow-sm`}
                   style={{ width: `${barWidth}%` }}
                 >
                   <span className="truncate">{stage.count}</span>

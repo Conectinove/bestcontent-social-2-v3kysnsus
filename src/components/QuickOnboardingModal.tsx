@@ -205,7 +205,7 @@ export function QuickOnboardingModal({
         <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-border/50">
           <div className="flex items-center gap-2.5">
             {/* Logo icon */}
-            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-xs">
+            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-sm">
               <span className="font-black text-xs leading-none">b</span>
             </div>
 
@@ -214,7 +214,7 @@ export function QuickOnboardingModal({
                 <span className="font-extrabold text-sm tracking-tight text-foreground">
                   bestcontent
                 </span>
-                <span className="text-[10px] font-extrabold text-primary uppercase bg-primary/10 px-1 py-0.2 rounded">
+                <span className="text-[10px] font-extrabold text-primary uppercase bg-primary/10 px-1 py-0.5 rounded">
                   AI
                 </span>
               </div>
@@ -244,7 +244,7 @@ export function QuickOnboardingModal({
             mode === 'instagram' ||
             mode === 'manual') && (
             <div className="text-center space-y-3">
-              <div className="mx-auto w-16 h-16 rounded-2xl bg-purple-100 dark:bg-purple-950/60 flex items-center justify-center shadow-xs border border-purple-200/50">
+              <div className="mx-auto w-16 h-16 rounded-2xl bg-purple-100 dark:bg-purple-950/60 flex items-center justify-center shadow-sm border border-purple-200/50">
                 <Sparkles className="w-8 h-8 text-purple-600 dark:text-purple-400 stroke-[2.2]" />
               </div>
 
@@ -266,7 +266,7 @@ export function QuickOnboardingModal({
               <button
                 type="button"
                 onClick={() => setMode('website')}
-                className="w-full text-left p-4 sm:p-5 rounded-2xl border border-border/80 bg-card hover:bg-muted/40 hover:border-primary/50 transition-all flex items-center gap-4 group shadow-xs hover:shadow-md"
+                className="w-full text-left p-4 sm:p-5 rounded-2xl border border-border/80 bg-card hover:bg-muted/40 hover:border-primary/50 transition-all flex items-center gap-4 group shadow-sm hover:shadow-md"
               >
                 <div className="w-12 h-12 rounded-2xl bg-muted/90 flex items-center justify-center text-muted-foreground group-hover:text-foreground group-hover:scale-105 transition-all shrink-0">
                   <Globe className="w-6 h-6 stroke-[1.8]" />
@@ -286,7 +286,7 @@ export function QuickOnboardingModal({
               <button
                 type="button"
                 onClick={() => setMode('instagram')}
-                className="w-full text-left p-4 sm:p-5 rounded-2xl border border-border/80 bg-card hover:bg-muted/40 hover:border-pink-500/50 transition-all flex items-center gap-4 group shadow-xs hover:shadow-md"
+                className="w-full text-left p-4 sm:p-5 rounded-2xl border border-border/80 bg-card hover:bg-muted/40 hover:border-pink-500/50 transition-all flex items-center gap-4 group shadow-sm hover:shadow-md"
               >
                 <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-all shrink-0">
                   <Instagram className="w-6 h-6 stroke-[2]" />
@@ -314,7 +314,7 @@ export function QuickOnboardingModal({
               <button
                 type="button"
                 onClick={() => setMode('manual')}
-                className="w-full text-left p-4 sm:p-5 rounded-2xl border border-border/80 bg-card hover:bg-muted/40 hover:border-border transition-all flex items-center gap-4 group shadow-xs"
+                className="w-full text-left p-4 sm:p-5 rounded-2xl border border-border/80 bg-card hover:bg-muted/40 hover:border-border transition-all flex items-center gap-4 group shadow-sm"
               >
                 <div className="w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center text-muted-foreground group-hover:text-foreground shrink-0">
                   <Edit3 className="w-6 h-6 stroke-[1.8]" />
@@ -544,7 +544,7 @@ export function QuickOnboardingModal({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div
-                      className="w-9 h-9 rounded-xl text-white font-black flex items-center justify-center text-sm shadow-xs"
+                      className="w-9 h-9 rounded-xl text-white font-black flex items-center justify-center text-sm shadow-sm"
                       style={{ backgroundColor: colorTheme }}
                     >
                       {brandName[0]?.toUpperCase() || 'M'}
@@ -559,16 +559,16 @@ export function QuickOnboardingModal({
 
                   <div className="flex items-center gap-1.5">
                     <span
-                      className="w-5 h-5 rounded-full border border-black/10 shadow-xs"
+                      className="w-5 h-5 rounded-full border border-black/10 shadow-sm"
                       style={{ backgroundColor: colorTheme }}
                       title="Cor primária"
                     />
                     <span
-                      className="w-5 h-5 rounded-full border border-black/10 shadow-xs bg-slate-900"
+                      className="w-5 h-5 rounded-full border border-black/10 shadow-sm bg-slate-900"
                       title="Cor secundária"
                     />
                     <span
-                      className="w-5 h-5 rounded-full border border-black/10 shadow-xs bg-white"
+                      className="w-5 h-5 rounded-full border border-black/10 shadow-sm bg-white"
                       title="Cor de contraste"
                     />
                   </div>

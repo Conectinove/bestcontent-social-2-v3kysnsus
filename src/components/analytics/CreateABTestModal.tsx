@@ -180,7 +180,7 @@ export function CreateABTestModal({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-6 rounded-2xl border border-purple-500/20 bg-card shadow-2xl">
         <DialogHeader className="pb-3 border-b border-border/80">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold shadow-sm">
               <FlaskConical className="w-5 h-5" />
             </div>
             <div>
@@ -204,7 +204,7 @@ export function CreateABTestModal({
               onClick={() => setCreationMode('select_posts')}
               className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 ${
                 creationMode === 'select_posts'
-                  ? 'bg-card text-foreground shadow-xs'
+                  ? 'bg-card text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -215,7 +215,7 @@ export function CreateABTestModal({
               onClick={() => setCreationMode('draft_copies')}
               className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 ${
                 creationMode === 'draft_copies'
-                  ? 'bg-card text-foreground shadow-xs'
+                  ? 'bg-card text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -402,7 +402,7 @@ export function CreateABTestModal({
             size="sm"
             onClick={handleSubmit}
             disabled={loading}
-            className="bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs gap-1.5 rounded-xl shadow-xs"
+            className="bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs gap-1.5 rounded-xl shadow-sm"
           >
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" />

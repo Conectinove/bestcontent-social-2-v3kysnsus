@@ -228,7 +228,7 @@ export function CustomizeReportModal({
                     onClick={() => onChangePeriod(p.key)}
                     className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-all border ${
                       selectedPeriod === p.key
-                        ? 'bg-purple-600 text-white border-purple-600 shadow-2xs'
+                        ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
                         : 'bg-card text-muted-foreground hover:text-foreground border-border'
                     }`}
                   >

@@ -20,7 +20,7 @@ export function MetricsCards({
   if (platform === 'all') {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-card border border-border/80 rounded-2xl p-5 space-y-2 shadow-xs">
+        <div className="bg-card border border-border/80 rounded-2xl p-5 space-y-2 shadow-sm">
           <div className="flex items-center justify-between text-xs text-muted-foreground font-semibold tracking-wider uppercase">
             <span className="flex items-center gap-1">
               SEGUIDORES TOTAIS
@@ -59,7 +59,7 @@ export function MetricsCards({
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div className="bg-card border border-border/80 rounded-2xl p-5 space-y-2 shadow-xs">
+      <div className="bg-card border border-border/80 rounded-2xl p-5 space-y-2 shadow-sm">
         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
           SEGUIDORES
         </span>
@@ -75,7 +75,7 @@ export function MetricsCards({
         </div>
       </div>
 
-      <div className="bg-card border border-border/80 rounded-2xl p-5 space-y-2 shadow-xs">
+      <div className="bg-card border border-border/80 rounded-2xl p-5 space-y-2 shadow-sm">
         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
           CRESCIMENTO 30D
         </span>
@@ -101,7 +101,7 @@ export function MetricsCards({
         </div>
       </div>
 
-      <div className="bg-card border border-border/80 rounded-2xl p-5 space-y-2 shadow-xs">
+      <div className="bg-card border border-border/80 rounded-2xl p-5 space-y-2 shadow-sm">
         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
           POSTS PUBLICADOS
         </span>

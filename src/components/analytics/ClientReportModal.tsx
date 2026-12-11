@@ -342,7 +342,7 @@ export function ClientReportModal({
           <Button
             onClick={handleExportClientPDF}
             disabled={isGenerating}
-            className="w-full sm:w-auto rounded-xl text-xs h-10 px-5 gap-2 bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-xs"
+            className="w-full sm:w-auto rounded-xl text-xs h-10 px-5 gap-2 bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-sm"
           >
             <Download className="w-4 h-4" />
             <span>Gerar PDF Entregável para Cliente</span>

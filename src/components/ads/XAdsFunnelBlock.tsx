@@ -110,12 +110,12 @@ export function XAdsFunnelBlock({ onConvertClickToLead }: XAdsFunnelBlockProps) 
   }
 
   return (
-    <Card className="rounded-2xl border border-zinc-700/40 bg-gradient-to-br from-zinc-800/10 via-card to-zinc-900/10 shadow-xs overflow-hidden">
+    <Card className="rounded-2xl border border-zinc-700/40 bg-gradient-to-br from-zinc-800/10 via-card to-zinc-900/10 shadow-sm overflow-hidden">
       <CardContent className="p-4 sm:p-5 space-y-4">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-black text-white dark:bg-white dark:text-black flex items-center justify-center font-black text-xl shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-black text-white dark:bg-white dark:text-black flex items-center justify-center font-black text-xl shadow-sm">
               𝕏
             </div>
             <div>

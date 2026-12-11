@@ -40,7 +40,7 @@ export function AiInsightsPanel({ input }: AiInsightsPanelProps) {
   }
 
   return (
-    <Card className="p-4 md:p-5 rounded-3xl border border-purple-500/25 bg-gradient-to-br from-purple-950/15 via-background to-blue-950/10 shadow-xs space-y-4">
+    <Card className="p-4 md:p-5 rounded-3xl border border-purple-500/25 bg-gradient-to-br from-purple-950/15 via-background to-blue-950/10 shadow-sm space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">

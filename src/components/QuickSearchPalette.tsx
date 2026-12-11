@@ -470,7 +470,7 @@ export function QuickSearchPalette({ open, onOpenChange }: QuickSearchPalettePro
 
         {/* Topo do Modelo DonnaVende: Input com Ícone de Lupa e Badge */}
         <div className="p-3 sm:p-4 border-b border-border/60 bg-muted/20">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-purple-500/40 bg-card shadow-xs focus-within:border-purple-600 focus-within:ring-2 focus-within:ring-purple-500/20 transition-all">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-purple-500/40 bg-card shadow-sm focus-within:border-purple-600 focus-within:ring-2 focus-within:ring-purple-500/20 transition-all">
             {/* Pill de contexto /mudarcursos */}
             <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-700 dark:text-purple-300 font-bold text-xs shrink-0 border border-purple-500/20">
               <Search className="w-3 h-3 text-purple-600" />
@@ -516,7 +516,7 @@ export function QuickSearchPalette({ open, onOpenChange }: QuickSearchPalettePro
             className="mt-2.5 p-2 sm:p-2.5 rounded-xl bg-gradient-to-r from-emerald-500/10 via-purple-500/10 to-transparent border border-emerald-500/20 flex items-center justify-between cursor-pointer hover:border-emerald-500/40 transition-colors group"
           >
             <div className="flex items-center gap-2.5">
-              <span className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+              <span className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
                 <Bot className="w-4 h-4" />
               </span>
               <div>
@@ -665,7 +665,7 @@ export function QuickSearchPalette({ open, onOpenChange }: QuickSearchPalettePro
                       {action.isPrimary ? (
                         <Button
                           size="sm"
-                          className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs h-7 px-2.5 rounded-lg shrink-0 gap-1 shadow-xs"
+                          className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs h-7 px-2.5 rounded-lg shrink-0 gap-1 shadow-sm"
                           onClick={(e) => {
                             e.stopPropagation()
                             handleSelectAction(action)
