@@ -242,7 +242,7 @@ export default function ClientApprovalPage() {
       {/* Top Brand Bar */}
       <header className="border-b border-border bg-card/80 backdrop-blur-md sticky top-0 z-20 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-xs">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-sm">
             {linkData.brandName ? linkData.brandName[0]?.toUpperCase() : 'M'}
           </div>
           <div>
@@ -348,17 +348,17 @@ export default function ClientApprovalPage() {
                   </div>
                   <div className="absolute top-3 right-3">
                     {post.status === 'approved' && (
-                      <Badge className="bg-emerald-500 text-white font-bold text-xs gap-1 border-none shadow-xs">
+                      <Badge className="bg-emerald-500 text-white font-bold text-xs gap-1 border-none shadow-sm">
                         <Check className="w-3 h-3" /> Aprovado
                       </Badge>
                     )}
                     {post.status === 'pending' && (
-                      <Badge className="bg-amber-500 text-white font-bold text-xs gap-1 border-none shadow-xs">
+                      <Badge className="bg-amber-500 text-white font-bold text-xs gap-1 border-none shadow-sm">
                         <Clock className="w-3 h-3" /> Pendente
                       </Badge>
                     )}
                     {post.status === 'rejected' && (
-                      <Badge className="bg-rose-500 text-white font-bold text-xs gap-1 border-none shadow-xs">
+                      <Badge className="bg-rose-500 text-white font-bold text-xs gap-1 border-none shadow-sm">
                         <XCircle className="w-3 h-3" /> Ajuste
                       </Badge>
                     )}

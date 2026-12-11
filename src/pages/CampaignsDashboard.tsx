@@ -153,7 +153,7 @@ export function CampaignsDashboard() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/80 pb-6">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-black tracking-widest uppercase bg-gradient-to-r from-purple-600 via-purple-700 to-pink-600 text-white px-2.5 py-1 rounded-md shadow-xs">
+            <span className="text-xs font-black tracking-widest uppercase bg-gradient-to-r from-purple-600 via-purple-700 to-pink-600 text-white px-2.5 py-1 rounded-md shadow-sm">
               CAMP
             </span>
             <Badge
@@ -198,7 +198,7 @@ export function CampaignsDashboard() {
 
       {/* Grid de 6 KPIs Consolidados */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <Card className="rounded-2xl border-border/80 p-4 bg-card shadow-xs">
+        <Card className="rounded-2xl border-border/80 p-4 bg-card shadow-sm">
           <span className="text-[11px] text-muted-foreground font-medium block">
             Campanhas Totais
           </span>
@@ -208,7 +208,7 @@ export function CampaignsDashboard() {
           </span>
         </Card>
 
-        <Card className="rounded-2xl border-border/80 p-4 bg-card shadow-xs">
+        <Card className="rounded-2xl border-border/80 p-4 bg-card shadow-sm">
           <span className="text-[11px] text-muted-foreground font-medium block">
             Formatos Gerados
           </span>
@@ -220,7 +220,7 @@ export function CampaignsDashboard() {
           </span>
         </Card>
 
-        <Card className="rounded-2xl border-border/80 p-4 bg-card shadow-xs">
+        <Card className="rounded-2xl border-border/80 p-4 bg-card shadow-sm">
           <span className="text-[11px] text-muted-foreground font-medium block">
             Investimento em Créditos
           </span>
@@ -230,7 +230,7 @@ export function CampaignsDashboard() {
           </span>
         </Card>
 
-        <Card className="rounded-2xl border-border/80 p-4 bg-card shadow-xs">
+        <Card className="rounded-2xl border-border/80 p-4 bg-card shadow-sm">
           <span className="text-[11px] text-muted-foreground font-medium block">
             Prontidão / Revisão
           </span>
@@ -242,7 +242,7 @@ export function CampaignsDashboard() {
           </span>
         </Card>
 
-        <Card className="rounded-2xl border-border/80 p-4 bg-card shadow-xs">
+        <Card className="rounded-2xl border-border/80 p-4 bg-card shadow-sm">
           <span className="text-[11px] text-muted-foreground font-medium block">
             Alcance Estimado
           </span>
@@ -254,7 +254,7 @@ export function CampaignsDashboard() {
           </span>
         </Card>
 
-        <Card className="rounded-2xl border-border/80 p-4 bg-card shadow-xs">
+        <Card className="rounded-2xl border-border/80 p-4 bg-card shadow-sm">
           <span className="text-[11px] text-muted-foreground font-medium block">
             Engajamento Projetado
           </span>
@@ -478,7 +478,7 @@ export function CampaignsDashboard() {
               return (
                 <Card
                   key={camp.id}
-                  className="rounded-2xl border-border/80 hover:border-purple-500/50 transition-all bg-card/80 p-5 space-y-4 relative flex flex-col justify-between group shadow-xs hover:shadow-md"
+                  className="rounded-2xl border-border/80 hover:border-purple-500/50 transition-all bg-card/80 p-5 space-y-4 relative flex flex-col justify-between group shadow-sm hover:shadow-md"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">

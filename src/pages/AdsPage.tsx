@@ -256,7 +256,7 @@ export function AdsPage() {
 
           <Button
             onClick={() => setIsCreateOpen(true)}
-            className="rounded-2xl text-xs h-10 px-4 bg-purple-600 hover:bg-purple-700 text-white font-bold gap-2 shadow-xs"
+            className="rounded-2xl text-xs h-10 px-4 bg-purple-600 hover:bg-purple-700 text-white font-bold gap-2 shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Nova Campanha de Anúncio</span>
@@ -534,7 +534,7 @@ export function AdsPage() {
 
       {/* Grid de KPIs Consolidados Globais */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <Card className="p-4 rounded-2xl border-border bg-card space-y-1 shadow-xs">
+        <Card className="p-4 rounded-2xl border-border bg-card space-y-1 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[10px] text-muted-foreground font-bold uppercase">
               Campanhas Ativas
@@ -548,7 +548,7 @@ export function AdsPage() {
           </span>
         </Card>
 
-        <Card className="p-4 rounded-2xl border-border bg-card space-y-1 shadow-xs">
+        <Card className="p-4 rounded-2xl border-border bg-card space-y-1 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[10px] text-muted-foreground font-bold uppercase">
               Gasto Acumulado / Orçamento
@@ -572,7 +572,7 @@ export function AdsPage() {
           </span>
         </Card>
 
-        <Card className="p-4 rounded-2xl border-border bg-card space-y-1 shadow-xs">
+        <Card className="p-4 rounded-2xl border-border bg-card space-y-1 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[10px] text-muted-foreground font-bold uppercase">
               Alcance Total Estimado
@@ -585,7 +585,7 @@ export function AdsPage() {
           <span className="text-[10px] text-muted-foreground block">Pessoas impactadas</span>
         </Card>
 
-        <Card className="p-4 rounded-2xl border-border bg-card space-y-1 shadow-xs">
+        <Card className="p-4 rounded-2xl border-border bg-card space-y-1 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[10px] text-muted-foreground font-bold uppercase">
               Cliques Acumulados
@@ -821,7 +821,7 @@ export function AdsPage() {
                         {/* Barra */}
                         <div
                           style={{ height: `${heightPercent}%` }}
-                          className="w-full max-w-[42px] rounded-t-xl bg-gradient-to-t from-purple-700 to-purple-500 group-hover:from-purple-600 group-hover:to-pink-500 transition-all shadow-xs relative"
+                          className="w-full max-w-[42px] rounded-t-xl bg-gradient-to-t from-purple-700 to-purple-500 group-hover:from-purple-600 group-hover:to-pink-500 transition-all shadow-sm relative"
                         >
                           <div className="absolute top-1 left-0 right-0 text-[9px] font-black text-white text-center">
                             {m.clicks}
@@ -898,7 +898,7 @@ export function AdsPage() {
                 <Card
                   key={camp.id}
                   onClick={() => setSelectedCampaignId(camp.id)}
-                  className={`p-5 rounded-3xl border transition-all cursor-pointer space-y-4 shadow-xs flex flex-col justify-between ${
+                  className={`p-5 rounded-3xl border transition-all cursor-pointer space-y-4 shadow-sm flex flex-col justify-between ${
                     isSelected
                       ? 'border-purple-600 ring-2 ring-purple-600/30 bg-purple-50/10 dark:bg-purple-950/15'
                       : 'border-border bg-card hover:border-purple-400/50'

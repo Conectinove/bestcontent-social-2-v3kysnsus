@@ -53,7 +53,7 @@ export default function ClientPortal() {
             {/* Badge roxo claro com coroa "👑 MAX" */}
             <Badge
               variant="secondary"
-              className="bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 font-bold tracking-wide text-xs px-2.5 py-0.5 rounded-full border border-purple-200/60 dark:border-purple-800/60 flex items-center gap-1 shadow-xs"
+              className="bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 font-bold tracking-wide text-xs px-2.5 py-0.5 rounded-full border border-purple-200/60 dark:border-purple-800/60 flex items-center gap-1 shadow-sm"
             >
               <Crown className="w-3.5 h-3.5 fill-purple-600 text-purple-600 dark:fill-purple-400 dark:text-purple-400" />
               <span>MAX</span>
@@ -109,7 +109,7 @@ export default function ClientPortal() {
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-1.5 h-9 px-4 rounded-full border text-sm font-medium whitespace-nowrap transition-colors ${
                 active
-                  ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                  ? 'bg-primary text-primary-foreground border-primary shadow-sm'
                   : 'bg-card text-muted-foreground border-border hover:text-foreground hover:bg-muted'
               }`}
             >
@@ -151,7 +151,7 @@ export default function ClientPortal() {
         <div className="flex items-center gap-3 flex-wrap">
           <div className="flex items-center gap-1.5 font-bold tracking-tight text-foreground">
             {/* Ícone estilizado Bestcontent */}
-            <div className="w-5 h-5 rounded-md bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center text-white text-[10px] font-black shadow-xs">
+            <div className="w-5 h-5 rounded-md bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center text-white text-[10px] font-black shadow-sm">
               b
             </div>
             <span className="font-extrabold text-sm">bestcontent</span>

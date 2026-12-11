@@ -217,7 +217,7 @@ export function ClientApprovalLinksArea({ onOpenOnboarding }: { onOpenOnboarding
         {/* COLUNA ESQUERDA */}
         <div className="lg:col-span-2 space-y-6">
           {filteredLinks.length === 0 ? (
-            <Card className="rounded-3xl border border-border/80 bg-card shadow-xs">
+            <Card className="rounded-3xl border border-border/80 bg-card shadow-sm">
               <CardContent className="py-16 text-center space-y-3">
                 <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground">
                   <Star className="w-6 h-6 opacity-40" />
@@ -245,7 +245,7 @@ export function ClientApprovalLinksArea({ onOpenOnboarding }: { onOpenOnboarding
               {filteredLinks.map((link) => (
                 <Card
                   key={link.id}
-                  className="rounded-3xl border border-border/80 bg-card p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between group"
+                  className="rounded-3xl border border-border/80 bg-card p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
@@ -305,7 +305,7 @@ export function ClientApprovalLinksArea({ onOpenOnboarding }: { onOpenOnboarding
               {filteredLinks.map((link) => (
                 <Card
                   key={link.id}
-                  className="rounded-2xl border border-border/80 bg-card p-4 shadow-xs hover:shadow-md transition-shadow group"
+                  className="rounded-2xl border border-border/80 bg-card p-4 shadow-sm hover:shadow-md transition-shadow group"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-start sm:items-center gap-3">
@@ -376,7 +376,7 @@ export function ClientApprovalLinksArea({ onOpenOnboarding }: { onOpenOnboarding
               <button
                 type="button"
                 onClick={() => setNewLinkOpen(true)}
-                className="w-full h-[170px] rounded-3xl bg-card border border-border/80 p-5 shadow-xs hover:shadow-md hover:border-primary/40 transition-all group flex flex-col items-center justify-center text-center"
+                className="w-full h-[170px] rounded-3xl bg-card border border-border/80 p-5 shadow-sm hover:shadow-md hover:border-primary/40 transition-all group flex flex-col items-center justify-center text-center"
               >
                 <div className="w-12 h-12 rounded-full bg-muted/70 group-hover:bg-primary/10 text-muted-foreground group-hover:text-primary flex items-center justify-center transition-colors mb-3">
                   <Plus className="w-6 h-6 stroke-[2]" />
@@ -391,7 +391,7 @@ export function ClientApprovalLinksArea({ onOpenOnboarding }: { onOpenOnboarding
               <button
                 type="button"
                 onClick={onOpenOnboarding}
-                className="w-full h-[170px] rounded-3xl bg-purple-500/5 border border-purple-300/40 dark:border-purple-800/40 p-5 shadow-xs hover:shadow-md hover:border-purple-500/60 transition-all group flex flex-col items-center justify-center text-center"
+                className="w-full h-[170px] rounded-3xl bg-purple-500/5 border border-purple-300/40 dark:border-purple-800/40 p-5 shadow-sm hover:shadow-md hover:border-purple-500/60 transition-all group flex flex-col items-center justify-center text-center"
               >
                 <div className="w-12 h-12 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400 flex items-center justify-center transition-colors mb-3 group-hover:scale-105">
                   <Sparkles className="w-6 h-6 stroke-[2]" />
@@ -409,7 +409,7 @@ export function ClientApprovalLinksArea({ onOpenOnboarding }: { onOpenOnboarding
         {/* COLUNA DIREITA */}
         <div className="space-y-5">
           {/* Stats do mês */}
-          <Card className="rounded-3xl border border-border/80 bg-card p-5 sm:p-6 shadow-xs">
+          <Card className="rounded-3xl border border-border/80 bg-card p-5 sm:p-6 shadow-sm">
             <h3 className="text-xs font-bold tracking-wider text-muted-foreground uppercase mb-4 sm:mb-5">
               STATS DO MÊS
             </h3>
@@ -435,7 +435,7 @@ export function ClientApprovalLinksArea({ onOpenOnboarding }: { onOpenOnboarding
           </Card>
 
           {/* Clientes */}
-          <Card className="rounded-3xl border border-border/80 bg-card p-6 shadow-xs">
+          <Card className="rounded-3xl border border-border/80 bg-card p-6 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-bold text-foreground">Clientes</h3>
               <Badge variant="outline" className="text-[10px] font-semibold">

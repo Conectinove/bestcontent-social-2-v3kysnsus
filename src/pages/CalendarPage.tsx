@@ -398,7 +398,7 @@ export default function CalendarPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/80 pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-purple-600/10 text-primary flex items-center justify-center shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-purple-600/10 text-primary flex items-center justify-center shadow-sm">
               <CalendarIcon className="w-5 h-5 text-primary" />
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
@@ -416,7 +416,7 @@ export default function CalendarPage() {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
-          <div className="flex items-center bg-muted/80 rounded-2xl border border-border/80 p-1 shadow-xs flex-1 sm:flex-initial justify-between sm:justify-start">
+          <div className="flex items-center bg-muted/80 rounded-2xl border border-border/80 p-1 shadow-sm flex-1 sm:flex-initial justify-between sm:justify-start">
             <Button
               variant="ghost"
               size="icon"
@@ -442,7 +442,7 @@ export default function CalendarPage() {
           <Button
             variant="outline"
             onClick={() => setSmartPlanOpen(true)}
-            className="border-purple-500/40 text-purple-600 dark:text-purple-400 hover:bg-purple-500/10 text-xs font-bold rounded-2xl h-10 px-3 sm:px-4 gap-1.5 sm:gap-2 shadow-xs flex-1 sm:flex-initial justify-center"
+            className="border-purple-500/40 text-purple-600 dark:text-purple-400 hover:bg-purple-500/10 text-xs font-bold rounded-2xl h-10 px-3 sm:px-4 gap-1.5 sm:gap-2 shadow-sm flex-1 sm:flex-initial justify-center"
           >
             <Sparkles className="w-4 h-4 text-pink-500 shrink-0" />
             <span className="truncate">Fila Semanal IA</span>
@@ -453,7 +453,7 @@ export default function CalendarPage() {
               variant="secondary"
               onClick={handleAutoFillWeek}
               disabled={isDistributing}
-              className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs font-bold rounded-2xl h-10 px-3 sm:px-4 gap-1.5 sm:gap-2 shadow-xs flex-1 sm:flex-initial justify-center"
+              className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs font-bold rounded-2xl h-10 px-3 sm:px-4 gap-1.5 sm:gap-2 shadow-sm flex-1 sm:flex-initial justify-center"
               title="Distribui os posts rascunhos/aprovados pelos melhores horários dos próximos 7 dias"
             >
               <Zap className="w-4 h-4 text-amber-300 shrink-0" />
@@ -466,7 +466,7 @@ export default function CalendarPage() {
           <Button
             onClick={handleSyncGoogleCalendar}
             disabled={syncingCalendar}
-            className="border-sky-500/40 text-sky-600 dark:text-sky-400 hover:bg-sky-500/10 bg-transparent text-xs font-bold rounded-2xl h-10 px-3 sm:px-4 gap-1.5 sm:gap-2 shadow-xs flex-1 sm:flex-initial justify-center"
+            className="border-sky-500/40 text-sky-600 dark:text-sky-400 hover:bg-sky-500/10 bg-transparent text-xs font-bold rounded-2xl h-10 px-3 sm:px-4 gap-1.5 sm:gap-2 shadow-sm flex-1 sm:flex-initial justify-center"
           >
             <CalendarSync className={`w-4 h-4 shrink-0 ${syncingCalendar ? 'animate-spin' : ''}`} />
             <span className="truncate">
@@ -476,7 +476,7 @@ export default function CalendarPage() {
 
           <Button
             onClick={() => setScheduleModalOpen(true)}
-            className="bg-primary hover:bg-primary/90 text-white text-xs font-semibold rounded-2xl h-10 px-3 sm:px-4 gap-1.5 shadow-xs flex-1 sm:flex-initial justify-center"
+            className="bg-primary hover:bg-primary/90 text-white text-xs font-semibold rounded-2xl h-10 px-3 sm:px-4 gap-1.5 shadow-sm flex-1 sm:flex-initial justify-center"
           >
             <Plus className="w-4 h-4 shrink-0" />
             <span className="truncate">Novo Agendamento</span>
@@ -493,7 +493,7 @@ export default function CalendarPage() {
 
       {/* KPIs de Agendamento com Destaque para Posts Atrasados */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-4 rounded-2xl border-border/80 bg-card shadow-xs flex items-center justify-between">
+        <Card className="p-4 rounded-2xl border-border/80 bg-card shadow-sm flex items-center justify-between">
           <div className="space-y-0.5">
             <span className="text-[11px] text-muted-foreground font-semibold">Total Agendados</span>
             <p className="text-2xl font-black text-foreground">{filtered.length}</p>
@@ -505,7 +505,7 @@ export default function CalendarPage() {
         </Card>
 
         <Card
-          className={`p-4 rounded-2xl shadow-xs flex items-center justify-between transition-all ${
+          className={`p-4 rounded-2xl shadow-sm flex items-center justify-between transition-all ${
             overduePosts.length > 0
               ? 'border-2 border-rose-500/40 bg-rose-500/10'
               : 'border-border/80 bg-card'
@@ -534,7 +534,7 @@ export default function CalendarPage() {
           </div>
         </Card>
 
-        <Card className="p-4 rounded-2xl border-border/80 bg-card shadow-xs flex items-center justify-between">
+        <Card className="p-4 rounded-2xl border-border/80 bg-card shadow-sm flex items-center justify-between">
           <div className="space-y-0.5">
             <span className="text-[11px] text-muted-foreground font-semibold">Próximos 7 Dias</span>
             <p className="text-2xl font-black text-purple-600 dark:text-purple-400">
@@ -547,7 +547,7 @@ export default function CalendarPage() {
           </div>
         </Card>
 
-        <Card className="p-4 rounded-2xl border-border/80 bg-card shadow-xs flex items-center justify-between">
+        <Card className="p-4 rounded-2xl border-border/80 bg-card shadow-sm flex items-center justify-between">
           <div className="space-y-0.5">
             <span className="text-[11px] text-muted-foreground font-semibold">Publicados / OK</span>
             <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
@@ -624,7 +624,7 @@ export default function CalendarPage() {
             onClick={() => setViewMode('calendar')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 min-h-[38px] ${
               viewMode === 'calendar'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-purple-600 text-white shadow-sm'
                 : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
             }`}
           >
@@ -637,7 +637,7 @@ export default function CalendarPage() {
             onClick={() => setViewMode('next7days')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 min-h-[38px] ${
               viewMode === 'next7days'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-purple-600 text-white shadow-sm'
                 : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
             }`}
           >
@@ -655,7 +655,7 @@ export default function CalendarPage() {
             onClick={() => setViewMode('queue')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 min-h-[38px] ${
               viewMode === 'queue'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-purple-600 text-white shadow-sm'
                 : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
             }`}
           >
@@ -991,13 +991,13 @@ export default function CalendarPage() {
               return (
                 <div
                   key={s.id}
-                  className="p-4 rounded-2xl bg-card border border-border/80 space-y-3 text-xs shadow-xs"
+                  className="p-4 rounded-2xl bg-card border border-border/80 space-y-3 text-xs shadow-sm"
                 >
                   {/* Cabeçalho do Card: Marca, Rede, Formato e Status */}
                   <div className="flex items-center justify-between gap-2 flex-wrap pb-2 border-b border-border/60">
                     <div className="flex items-center gap-2">
                       <span
-                        className="w-3 h-3 rounded-full shrink-0 shadow-2xs"
+                        className="w-3 h-3 rounded-full shrink-0 shadow-sm"
                         style={{ backgroundColor: brand?.color_theme || '#9333EA' }}
                       />
                       <span className="font-bold text-foreground text-sm">
@@ -1112,7 +1112,7 @@ export default function CalendarPage() {
                         <Button
                           size="sm"
                           onClick={() => handleUpdateTime(s.id)}
-                          className="h-8 text-xs bg-primary hover:bg-primary/90 text-white rounded-xl font-bold shadow-xs"
+                          className="h-8 text-xs bg-primary hover:bg-primary/90 text-white rounded-xl font-bold shadow-sm"
                         >
                           Confirmar Reagendamento
                         </Button>
@@ -1128,7 +1128,7 @@ export default function CalendarPage() {
                           asChild
                           variant="default"
                           size="sm"
-                          className="h-8 px-2.5 text-xs bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold gap-1 shadow-2xs"
+                          className="h-8 px-2.5 text-xs bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold gap-1 shadow-sm"
                         >
                           <Link to={`/app/editor/${post.id}`}>
                             <Edit3 className="w-3.5 h-3.5" />
