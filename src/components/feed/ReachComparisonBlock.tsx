@@ -84,7 +84,7 @@ export function ReachComparisonBlock({ className = '' }: ReachComparisonBlockPro
   const maxChannelReach = Math.max(...channels.map((c) => c.reach30d * factor), 1)
 
   return (
-    <Card className={`border-border bg-card shadow-xs overflow-hidden ${className}`}>
+    <Card className={`border-border bg-card shadow-sm overflow-hidden ${className}`}>
       <div className="p-3.5 sm:p-4 border-b border-border/70 bg-muted/20">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5">
@@ -116,7 +116,7 @@ export function ReachComparisonBlock({ className = '' }: ReachComparisonBlockPro
                 onClick={() => setFilterPeriod('7d')}
                 className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-all ${
                   filterPeriod === '7d'
-                    ? 'bg-card text-foreground shadow-xs'
+                    ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -127,7 +127,7 @@ export function ReachComparisonBlock({ className = '' }: ReachComparisonBlockPro
                 onClick={() => setFilterPeriod('30d')}
                 className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-all ${
                   filterPeriod === '30d'
-                    ? 'bg-card text-foreground shadow-xs'
+                    ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >

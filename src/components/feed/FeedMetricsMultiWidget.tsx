@@ -82,7 +82,7 @@ export function FeedMetricsMultiWidget({ className = '' }: FeedMetricsMultiWidge
             onClick={() => setActiveTab('instagram')}
             className={`h-7 px-2.5 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'instagram'
-                ? 'bg-card text-foreground shadow-xs border border-border'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -97,7 +97,7 @@ export function FeedMetricsMultiWidget({ className = '' }: FeedMetricsMultiWidge
             onClick={() => setActiveTab('tiktok')}
             className={`h-7 px-2.5 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'tiktok'
-                ? 'bg-card text-foreground shadow-xs border border-border'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -112,7 +112,7 @@ export function FeedMetricsMultiWidget({ className = '' }: FeedMetricsMultiWidge
             onClick={() => setActiveTab('threads')}
             className={`h-7 px-2.5 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'threads'
-                ? 'bg-card text-foreground shadow-xs border border-border'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -127,7 +127,7 @@ export function FeedMetricsMultiWidget({ className = '' }: FeedMetricsMultiWidge
             onClick={() => setActiveTab('pinterest')}
             className={`h-7 px-2.5 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'pinterest'
-                ? 'bg-card text-foreground shadow-xs border border-border'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -142,7 +142,7 @@ export function FeedMetricsMultiWidget({ className = '' }: FeedMetricsMultiWidge
             onClick={() => setActiveTab('facebook')}
             className={`h-7 px-2.5 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'facebook'
-                ? 'bg-card text-foreground shadow-xs border border-border'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -157,7 +157,7 @@ export function FeedMetricsMultiWidget({ className = '' }: FeedMetricsMultiWidge
             onClick={() => setActiveTab('x_twitter')}
             className={`h-7 px-2.5 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'x_twitter'
-                ? 'bg-card text-foreground shadow-xs border border-border'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -172,7 +172,7 @@ export function FeedMetricsMultiWidget({ className = '' }: FeedMetricsMultiWidge
             onClick={() => setActiveTab('youtube')}
             className={`h-7 px-2.5 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'youtube'
-                ? 'bg-card text-foreground shadow-xs border border-border'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -187,7 +187,7 @@ export function FeedMetricsMultiWidget({ className = '' }: FeedMetricsMultiWidge
             onClick={() => setActiveTab('whatsapp')}
             className={`h-7 px-2.5 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'whatsapp'
-                ? 'bg-card text-foreground shadow-xs border border-border'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -202,7 +202,7 @@ export function FeedMetricsMultiWidget({ className = '' }: FeedMetricsMultiWidge
             onClick={() => setActiveTab('email')}
             className={`h-7 px-2.5 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'email'
-                ? 'bg-card text-foreground shadow-xs border border-border'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -217,7 +217,7 @@ export function FeedMetricsMultiWidget({ className = '' }: FeedMetricsMultiWidge
             onClick={() => setActiveTab('analytics')}
             className={`h-7 px-2 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'analytics'
-                ? 'bg-card text-foreground shadow-xs border border-border'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -232,7 +232,7 @@ export function FeedMetricsMultiWidget({ className = '' }: FeedMetricsMultiWidge
             onClick={() => setActiveTab('linkedin')}
             className={`h-7 px-2 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'linkedin'
-                ? 'bg-card text-foreground shadow-xs border border-border'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -247,7 +247,7 @@ export function FeedMetricsMultiWidget({ className = '' }: FeedMetricsMultiWidge
             onClick={() => setActiveTab('substack')}
             className={`h-7 px-2 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'substack'
-                ? 'bg-card text-foreground shadow-xs border border-border'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -262,7 +262,7 @@ export function FeedMetricsMultiWidget({ className = '' }: FeedMetricsMultiWidge
             onClick={() => setActiveTab('gbp')}
             className={`h-7 px-2 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'gbp'
-                ? 'bg-card text-foreground shadow-xs border border-border'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -278,7 +278,7 @@ export function FeedMetricsMultiWidget({ className = '' }: FeedMetricsMultiWidge
             onClick={() => setActiveTab('bluesky')}
             className={`h-7 px-2.5 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'bluesky'
-                ? 'bg-card text-foreground shadow-xs border border-border'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -293,7 +293,7 @@ export function FeedMetricsMultiWidget({ className = '' }: FeedMetricsMultiWidge
             onClick={() => setActiveTab('snapchat')}
             className={`h-7 px-2.5 shrink-0 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === 'snapchat'
-                ? 'bg-card text-foreground shadow-xs border border-border'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >

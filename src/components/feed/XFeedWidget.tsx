@@ -103,11 +103,11 @@ export function XFeedWidget({ onRefresh }: XFeedWidgetProps) {
   const { metrics, is_official, badge_label, handle, display_name, top_tweets, best_times } = data
 
   return (
-    <Card className="border-border bg-card shadow-xs">
+    <Card className="border-border bg-card shadow-sm">
       <CardHeader className="pb-4 border-b border-border/60">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-black dark:bg-zinc-800 text-white flex items-center justify-center font-bold shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-black dark:bg-zinc-800 text-white flex items-center justify-center font-bold shadow-sm">
               <Twitter className="w-5 h-5 fill-current" />
             </div>
             <div>

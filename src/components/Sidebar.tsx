@@ -115,7 +115,7 @@ export function Sidebar({
             className="flex items-center gap-2 overflow-hidden group"
           >
             {/* Wordmark MidiaViva.ai */}
-            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-xs shrink-0">
+            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
               <span className="font-black text-xs leading-none">M</span>
             </div>
             <div className="flex flex-col">
@@ -149,7 +149,7 @@ export function Sidebar({
               className={cn(
                 'w-full flex items-center justify-between p-2 rounded-xl transition-all border text-xs font-semibold group',
                 brandDropdownOpen
-                  ? 'bg-muted border-primary/30 ring-2 ring-primary/10 shadow-xs'
+                  ? 'bg-muted border-primary/30 ring-2 ring-primary/10 shadow-sm'
                   : 'bg-muted/60 hover:bg-muted border-border/60 text-foreground',
               )}
             >
@@ -270,7 +270,7 @@ export function Sidebar({
                         </div>
 
                         {isSelected && (
-                          <div className="w-5 h-5 rounded-full bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                          <div className="w-5 h-5 rounded-full bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-sm">
                             <Check className="w-3 h-3 stroke-[3]" />
                           </div>
                         )}
@@ -321,7 +321,7 @@ export function Sidebar({
               location.pathname === '/app/explorar' ||
                 location.pathname === '/app/discover' ||
                 location.pathname === '/app/inspiracao'
-                ? 'bg-primary/15 text-primary font-bold shadow-xs border border-primary/20'
+                ? 'bg-primary/15 text-primary font-bold shadow-sm border border-primary/20'
                 : 'text-foreground hover:bg-muted/80 hover:text-foreground',
             )}
             title={collapsed ? 'Explorar (Comece por aqui)' : undefined}
@@ -344,7 +344,7 @@ export function Sidebar({
             className={cn(
               'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/feed' || location.pathname === '/app/feed-comunidade'
-                ? 'bg-primary/15 text-primary font-bold shadow-xs border border-primary/20'
+                ? 'bg-primary/15 text-primary font-bold shadow-sm border border-primary/20'
                 : 'text-foreground hover:bg-muted/80 hover:text-foreground',
             )}
             title={collapsed ? 'Feed da Comunidade' : undefined}
@@ -362,7 +362,7 @@ export function Sidebar({
             className={cn(
               'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/visao-geral'
-                ? 'bg-muted text-foreground font-bold shadow-xs'
+                ? 'bg-muted text-foreground font-bold shadow-sm'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Visão Geral' : undefined}
@@ -420,7 +420,7 @@ export function Sidebar({
             className={cn(
               'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/library' && !location.search.includes('tab=drafts')
-                ? 'bg-muted text-foreground font-bold shadow-xs'
+                ? 'bg-muted text-foreground font-bold shadow-sm'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Biblioteca' : undefined}
@@ -436,7 +436,7 @@ export function Sidebar({
             className={cn(
               'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/library' && location.search.includes('tab=drafts')
-                ? 'bg-muted text-foreground font-bold shadow-xs'
+                ? 'bg-muted text-foreground font-bold shadow-sm'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Rascunhos Salvos' : undefined}
@@ -459,7 +459,7 @@ export function Sidebar({
             className={cn(
               'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/calendar'
-                ? 'bg-muted text-foreground font-bold shadow-xs'
+                ? 'bg-muted text-foreground font-bold shadow-sm'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Calendário' : undefined}
@@ -475,7 +475,7 @@ export function Sidebar({
             className={cn(
               'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/templates'
-                ? 'bg-muted text-foreground font-bold shadow-xs'
+                ? 'bg-muted text-foreground font-bold shadow-sm'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Templates' : undefined}
@@ -491,7 +491,7 @@ export function Sidebar({
             className={cn(
               'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/brand-kit'
-                ? 'bg-muted text-foreground font-bold shadow-xs'
+                ? 'bg-muted text-foreground font-bold shadow-sm'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Brand Kit (Sistema Visual)' : undefined}
@@ -514,7 +514,7 @@ export function Sidebar({
             className={cn(
               'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/labs'
-                ? 'bg-muted text-foreground font-bold shadow-xs'
+                ? 'bg-muted text-foreground font-bold shadow-sm'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'MidiaViva Labs (Edição Avançada)' : undefined}
@@ -537,7 +537,7 @@ export function Sidebar({
             className={cn(
               'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/social-hub' || location.pathname === '/app/hub-social'
-                ? 'bg-muted text-foreground font-bold shadow-xs'
+                ? 'bg-muted text-foreground font-bold shadow-sm'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Hub de Redes Sociais' : undefined}
@@ -560,7 +560,7 @@ export function Sidebar({
             className={cn(
               'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/crm' || location.pathname === '/crm'
-                ? 'bg-primary/15 text-primary font-bold shadow-xs border border-primary/20'
+                ? 'bg-primary/15 text-primary font-bold shadow-sm border border-primary/20'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'CRM de Clientes' : undefined}
@@ -590,7 +590,7 @@ export function Sidebar({
             className={cn(
               'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/funnel' || location.pathname === '/app/funil'
-                ? 'bg-primary/15 text-primary font-bold shadow-xs border border-primary/20'
+                ? 'bg-primary/15 text-primary font-bold shadow-sm border border-primary/20'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Funil de Vendas' : undefined}
@@ -620,7 +620,7 @@ export function Sidebar({
             className={cn(
               'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/campaigns'
-                ? 'bg-primary/15 text-primary font-bold shadow-xs border border-primary/20'
+                ? 'bg-primary/15 text-primary font-bold shadow-sm border border-primary/20'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Performance de Campanhas' : undefined}
@@ -651,7 +651,7 @@ export function Sidebar({
               'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/performance' ||
                 location.pathname === '/app/dashboard-performance'
-                ? 'bg-primary/15 text-primary font-bold shadow-xs border border-primary/20'
+                ? 'bg-primary/15 text-primary font-bold shadow-sm border border-primary/20'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Performance' : undefined}
@@ -682,7 +682,7 @@ export function Sidebar({
             className={cn(
               'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/meu-perfil'
-                ? 'bg-muted text-foreground font-bold shadow-xs'
+                ? 'bg-muted text-foreground font-bold shadow-sm'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Meu perfil' : undefined}
@@ -708,7 +708,7 @@ export function Sidebar({
             className={cn(
               'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/meus-cursos'
-                ? 'bg-muted text-foreground font-bold shadow-xs'
+                ? 'bg-muted text-foreground font-bold shadow-sm'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Meus cursos' : undefined}
@@ -729,7 +729,7 @@ export function Sidebar({
             className={cn(
               'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/students' || location.pathname === '/app/alunos'
-                ? 'bg-primary/15 text-primary font-bold shadow-xs border border-primary/20'
+                ? 'bg-primary/15 text-primary font-bold shadow-sm border border-primary/20'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Alunos Matriculados' : undefined}
@@ -759,7 +759,7 @@ export function Sidebar({
             className={cn(
               'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/analytics'
-                ? 'bg-muted text-foreground font-bold shadow-xs'
+                ? 'bg-muted text-foreground font-bold shadow-sm'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Analytics' : undefined}
@@ -783,7 +783,7 @@ export function Sidebar({
               'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/inspiracao' ||
                 (location.pathname === '/app/explorar' && location.hash === '#inspiracao')
-                ? 'bg-muted text-foreground font-bold shadow-xs'
+                ? 'bg-muted text-foreground font-bold shadow-sm'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Inspiração' : undefined}
@@ -967,7 +967,7 @@ export function Sidebar({
             className={cn(
               'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname.startsWith('/app/community')
-                ? 'bg-muted text-foreground font-bold shadow-xs'
+                ? 'bg-muted text-foreground font-bold shadow-sm'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Fórum da Comunidade' : undefined}
@@ -983,7 +983,7 @@ export function Sidebar({
             className={cn(
               'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/pagamentos'
-                ? 'bg-muted text-foreground font-bold shadow-xs'
+                ? 'bg-muted text-foreground font-bold shadow-sm'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Meus pagamentos' : undefined}
@@ -999,7 +999,7 @@ export function Sidebar({
             className={cn(
               'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
               location.pathname === '/app/faturas'
-                ? 'bg-muted text-foreground font-bold shadow-xs'
+                ? 'bg-muted text-foreground font-bold shadow-sm'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
             )}
             title={collapsed ? 'Minhas faturas' : undefined}
@@ -1016,7 +1016,7 @@ export function Sidebar({
               className={cn(
                 'flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
                 location.pathname === '/app/admin'
-                  ? 'bg-primary/15 text-primary font-bold shadow-xs border border-primary/20'
+                  ? 'bg-primary/15 text-primary font-bold shadow-sm border border-primary/20'
                   : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
               )}
               title={collapsed ? 'Dashboard admin' : undefined}
@@ -1041,7 +1041,7 @@ export function Sidebar({
               className={cn(
                 'flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
                 location.pathname === '/app/admin/pagamentos'
-                  ? 'bg-primary/15 text-primary font-bold shadow-xs border border-primary/20'
+                  ? 'bg-primary/15 text-primary font-bold shadow-sm border border-primary/20'
                   : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
               )}
               title={collapsed ? 'Pagamentos (admin)' : undefined}
@@ -1066,7 +1066,7 @@ export function Sidebar({
               className={cn(
                 'flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
                 location.pathname === '/app/admin/planos'
-                  ? 'bg-primary/15 text-primary font-bold shadow-xs border border-primary/20'
+                  ? 'bg-primary/15 text-primary font-bold shadow-sm border border-primary/20'
                   : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
               )}
               title={collapsed ? 'Planos (admin)' : undefined}

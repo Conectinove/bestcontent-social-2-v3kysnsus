@@ -281,7 +281,7 @@ export const RichTextEditor = React.memo(function RichTextEditor({
       {/* Caixa do editor com barra de ferramentas High Impact */}
       <div
         className={cn(
-          'rounded-2xl border bg-card transition-all overflow-hidden focus-within:ring-2 focus-within:ring-purple-500/20 focus-within:border-purple-500 shadow-2xs',
+          'rounded-2xl border bg-card transition-all overflow-hidden focus-within:ring-2 focus-within:ring-purple-500/20 focus-within:border-purple-500 shadow-sm',
           error ? 'border-rose-500' : 'border-border/80',
         )}
       >
@@ -397,7 +397,7 @@ export const RichTextEditor = React.memo(function RichTextEditor({
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
             style={{ minHeight }}
-            className="w-full p-3.5 text-xs font-normal leading-relaxed bg-transparent resize-y border-0 focus:outline-hidden focus:ring-0 text-foreground placeholder:text-muted-foreground"
+            className="w-full p-3.5 text-xs font-normal leading-relaxed bg-transparent resize-y border-0 focus:outline-none focus:ring-0 text-foreground placeholder:text-muted-foreground"
           />
         ) : (
           <div

@@ -124,7 +124,7 @@ export default function Layout() {
                     'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors',
                     item.highlight && !active && 'bg-primary/10 text-primary hover:bg-primary/20',
                     active
-                      ? 'bg-primary text-primary-foreground shadow-xs'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                   )}
                 >

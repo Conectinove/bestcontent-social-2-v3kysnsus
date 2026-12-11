@@ -160,7 +160,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
           onClick={() => onSelectSection('inicio')}
           className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors ${
             activeSection === 'inicio'
-              ? 'bg-muted text-foreground font-semibold shadow-2xs'
+              ? 'bg-muted text-foreground font-semibold shadow-sm'
               : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
           }`}
         >
@@ -173,7 +173,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
           onClick={() => onSelectSection('projetos')}
           className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors ${
             activeSection === 'projetos'
-              ? 'bg-muted text-foreground font-semibold shadow-2xs'
+              ? 'bg-muted text-foreground font-semibold shadow-sm'
               : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
           }`}
         >
@@ -186,7 +186,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
           onClick={() => onSelectSection('habilidades')}
           className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors ${
             activeSection === 'habilidades'
-              ? 'bg-muted text-foreground font-semibold shadow-2xs'
+              ? 'bg-muted text-foreground font-semibold shadow-sm'
               : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
           }`}
         >
@@ -199,7 +199,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
           onClick={() => onSelectSection('estilos')}
           className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors ${
             activeSection === 'estilos'
-              ? 'bg-muted text-foreground font-semibold shadow-2xs'
+              ? 'bg-muted text-foreground font-semibold shadow-sm'
               : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
           }`}
         >
@@ -212,7 +212,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
           onClick={() => onSelectSection('ajuda')}
           className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors ${
             activeSection === 'ajuda'
-              ? 'bg-muted text-foreground font-semibold shadow-2xs'
+              ? 'bg-muted text-foreground font-semibold shadow-sm'
               : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
           }`}
         >

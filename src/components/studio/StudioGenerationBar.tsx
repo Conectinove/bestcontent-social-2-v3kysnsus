@@ -139,43 +139,43 @@ export const StudioGenerationBar: React.FC<StudioGenerationBarProps> = ({
     switch (brand) {
       case 'kling':
         return (
-          <span className="w-5 h-5 rounded-full bg-gradient-to-tr from-emerald-400 to-teal-500 text-white flex items-center justify-center text-[10px] font-bold shadow-2xs">
+          <span className="w-5 h-5 rounded-full bg-gradient-to-tr from-emerald-400 to-teal-500 text-white flex items-center justify-center text-[10px] font-bold shadow-sm">
             K
           </span>
         )
       case 'semente':
         return (
-          <span className="w-5 h-5 rounded-md bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold shadow-2xs">
+          <span className="w-5 h-5 rounded-md bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold shadow-sm">
             M
           </span>
         )
       case 'minimax':
         return (
-          <span className="w-5 h-5 rounded-md bg-rose-500 text-white flex items-center justify-center text-[10px] font-bold shadow-2xs">
+          <span className="w-5 h-5 rounded-md bg-rose-500 text-white flex items-center justify-center text-[10px] font-bold shadow-sm">
             H
           </span>
         )
       case 'gemini':
         return (
-          <span className="w-5 h-5 rounded-md bg-sky-500 text-white flex items-center justify-center text-[10px] font-bold shadow-2xs">
+          <span className="w-5 h-5 rounded-md bg-sky-500 text-white flex items-center justify-center text-[10px] font-bold shadow-sm">
             G
           </span>
         )
       case 'grok':
         return (
-          <span className="w-5 h-5 rounded-full bg-neutral-900 text-white flex items-center justify-center text-[10px] font-bold shadow-2xs">
+          <span className="w-5 h-5 rounded-full bg-neutral-900 text-white flex items-center justify-center text-[10px] font-bold shadow-sm">
             X
           </span>
         )
       case 'flux':
         return (
-          <span className="w-5 h-5 rounded-md bg-purple-600 text-white flex items-center justify-center text-[10px] font-bold shadow-2xs">
+          <span className="w-5 h-5 rounded-md bg-purple-600 text-white flex items-center justify-center text-[10px] font-bold shadow-sm">
             ▲
           </span>
         )
       default:
         return (
-          <span className="w-5 h-5 rounded-md bg-neutral-800 text-white flex items-center justify-center text-[10px] font-bold shadow-2xs">
+          <span className="w-5 h-5 rounded-md bg-neutral-800 text-white flex items-center justify-center text-[10px] font-bold shadow-sm">
             ⚡
           </span>
         )
@@ -303,7 +303,7 @@ export const StudioGenerationBar: React.FC<StudioGenerationBarProps> = ({
             type="button"
             onClick={() => setIsAssetDrawerOpen(!isAssetDrawerOpen)}
             title="Adicionar referências e assets visuais"
-            className="w-8 h-8 rounded-full border border-border/80 bg-background hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors shadow-2xs"
+            className="w-8 h-8 rounded-full border border-border/80 bg-background hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors shadow-sm"
           >
             <Plus className="w-4 h-4" />
           </button>
@@ -313,7 +313,7 @@ export const StudioGenerationBar: React.FC<StudioGenerationBarProps> = ({
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
-                className="rounded-full h-8 px-3 bg-background border-border/80 hover:bg-muted text-xs font-semibold flex items-center gap-1.5 shadow-2xs"
+                className="rounded-full h-8 px-3 bg-background border-border/80 hover:bg-muted text-xs font-semibold flex items-center gap-1.5 shadow-sm"
               >
                 {renderBrandIcon(selectedModel.brandIcon)}
                 <span className="max-w-[130px] truncate">{selectedModel.name}</span>
@@ -323,7 +323,7 @@ export const StudioGenerationBar: React.FC<StudioGenerationBarProps> = ({
 
             <DropdownMenuContent
               align="start"
-              className="w-84 max-h-[380px] overflow-y-auto p-2 rounded-2xl shadow-2xl border border-border/80 bg-popover"
+              className="w-[21rem] max-h-[380px] overflow-y-auto p-2 rounded-2xl shadow-2xl border border-border/80 bg-popover"
             >
               <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground border-b border-border/50 mb-1">
                 Modelos de {activeTab.toUpperCase()} & Custo Relativo
@@ -469,7 +469,7 @@ export const StudioGenerationBar: React.FC<StudioGenerationBarProps> = ({
           <Button
             onClick={onGenerate}
             disabled={isGenerating}
-            className="rounded-full px-5 h-9 font-bold text-xs sm:text-sm bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-neutral-900 shadow-md min-w-[84px] transition-transform active:scale-98"
+            className="rounded-full px-5 h-9 font-bold text-xs sm:text-sm bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-neutral-900 shadow-md min-w-[84px] transition-transform active:scale-95"
           >
             {isGenerating ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : 'Gerar'}
           </Button>

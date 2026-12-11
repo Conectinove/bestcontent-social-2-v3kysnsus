@@ -50,7 +50,7 @@ export function GoogleAnalyticsFeedWidget({
 
   if (loading) {
     return (
-      <Card className={`rounded-2xl border border-border/70 bg-card shadow-xs ${className}`}>
+      <Card className={`rounded-2xl border border-border/70 bg-card shadow-sm ${className}`}>
         <CardContent className="p-4 sm:p-5 space-y-3.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -85,13 +85,13 @@ export function GoogleAnalyticsFeedWidget({
 
   return (
     <Card
-      className={`rounded-2xl border border-border/75 bg-gradient-to-br from-card via-card to-amber-500/5 shadow-xs hover:shadow-sm transition-all overflow-hidden ${className}`}
+      className={`rounded-2xl border border-border/75 bg-gradient-to-br from-card via-card to-amber-500/5 shadow-sm hover:shadow-sm transition-all overflow-hidden ${className}`}
     >
       <CardContent className="p-4 sm:p-5 space-y-3.5">
         {/* Top Header */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-orange-500 to-yellow-500 p-[2px] shrink-0 shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-orange-500 to-yellow-500 p-[2px] shrink-0 shadow-sm">
               <div className="w-full h-full rounded-[10px] bg-card flex items-center justify-center">
                 <Globe className="w-5 h-5 text-amber-500" />
               </div>

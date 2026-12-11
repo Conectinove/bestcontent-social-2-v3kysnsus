@@ -155,7 +155,7 @@ export const StudioHeroCarousel: React.FC<StudioHeroCarouselProps> = ({
             {currentSlide.title}
           </h2>
 
-          <p className="text-xs sm:text-sm text-neutral-200 line-clamp-2 max-w-lg mx-auto drop-shadow-xs">
+          <p className="text-xs sm:text-sm text-neutral-200 line-clamp-2 max-w-lg mx-auto drop-shadow-sm">
             {currentSlide.subtitle}
           </p>
 

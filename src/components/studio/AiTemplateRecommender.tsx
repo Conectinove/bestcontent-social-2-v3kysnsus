@@ -144,7 +144,7 @@ export const AiTemplateRecommender: React.FC<AiTemplateRecommenderProps> = ({
                   className={`h-7 px-2.5 rounded-lg text-xs font-bold transition-all ${
                     isApplied
                       ? 'bg-emerald-600 hover:bg-emerald-600 text-white'
-                      : 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-2xs'
+                      : 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm'
                   }`}
                 >
                   {isApplied ? (

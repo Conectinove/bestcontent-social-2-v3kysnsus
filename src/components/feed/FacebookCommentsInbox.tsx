@@ -388,7 +388,7 @@ export function FacebookCommentsInbox() {
               onClick={() => setFilter('nao_respondidos')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 min-h-[36px] ${
                 filter === 'nao_respondidos'
-                  ? 'bg-blue-600 text-white shadow-xs'
+                  ? 'bg-blue-600 text-white shadow-sm'
                   : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
               }`}
             >
@@ -405,7 +405,7 @@ export function FacebookCommentsInbox() {
               onClick={() => setFilter('respondidos')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 min-h-[36px] ${
                 filter === 'respondidos'
-                  ? 'bg-blue-600 text-white shadow-xs'
+                  ? 'bg-blue-600 text-white shadow-sm'
                   : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
               }`}
             >
@@ -420,7 +420,7 @@ export function FacebookCommentsInbox() {
               onClick={() => setFilter('all')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 min-h-[36px] ${
                 filter === 'all'
-                  ? 'bg-blue-600 text-white shadow-xs'
+                  ? 'bg-blue-600 text-white shadow-sm'
                   : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
               }`}
             >
@@ -466,7 +466,7 @@ export function FacebookCommentsInbox() {
               return (
                 <div
                   key={comment.id}
-                  className="p-4 sm:p-5 rounded-2xl bg-card border border-border/80 hover:border-blue-500/40 transition-all space-y-3 shadow-xs"
+                  className="p-4 sm:p-5 rounded-2xl bg-card border border-border/80 hover:border-blue-500/40 transition-all space-y-3 shadow-sm"
                 >
                   {/* Topo do Comentário */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -699,7 +699,7 @@ export function FacebookCommentsInbox() {
                               size="sm"
                               onClick={() => handleSendReply(comment)}
                               disabled={submittingId === comment.id}
-                              className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs h-9 px-4 gap-1.5 shadow-xs min-h-[38px]"
+                              className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs h-9 px-4 gap-1.5 shadow-sm min-h-[38px]"
                             >
                               {submittingId === comment.id ? (
                                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />

@@ -54,7 +54,7 @@ export function LinkedInFeedWidget({ compact = false, className = '' }: LinkedIn
 
   if (loading) {
     return (
-      <Card className={`rounded-2xl border border-border/70 bg-card shadow-xs ${className}`}>
+      <Card className={`rounded-2xl border border-border/70 bg-card shadow-sm ${className}`}>
         <CardContent className="p-4 sm:p-5 space-y-3.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -85,13 +85,13 @@ export function LinkedInFeedWidget({ compact = false, className = '' }: LinkedIn
 
   return (
     <Card
-      className={`rounded-2xl border border-border/75 bg-gradient-to-br from-card via-card to-blue-600/5 shadow-xs hover:shadow-sm transition-all overflow-hidden ${className}`}
+      className={`rounded-2xl border border-border/75 bg-gradient-to-br from-card via-card to-blue-600/5 shadow-sm hover:shadow-sm transition-all overflow-hidden ${className}`}
     >
       <CardContent className="p-4 sm:p-5 space-y-3.5">
         {/* Top Header */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-blue-600 p-[2px] shrink-0 shadow-xs flex items-center justify-center overflow-hidden">
+            <div className="w-9 h-9 rounded-full bg-blue-600 p-[2px] shrink-0 shadow-sm flex items-center justify-center overflow-hidden">
               <img
                 src={
                   data.profile.avatar_url || 'https://img.usecurling.com/i?q=linkedin&color=blue'

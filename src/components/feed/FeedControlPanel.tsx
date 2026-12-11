@@ -201,7 +201,7 @@ export function FeedControlPanel({
                   onClick={() => setPeriodFilter(per)}
                   className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
                     periodFilter === per
-                      ? 'bg-purple-600 text-white shadow-xs'
+                      ? 'bg-purple-600 text-white shadow-sm'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >

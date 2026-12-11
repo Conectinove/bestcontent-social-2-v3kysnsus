@@ -295,13 +295,13 @@ export const SecondBrainAdvancedImageEditor: React.FC<SecondBrainAdvancedImageEd
                 value={overlayTitle}
                 onChange={(e) => setOverlayTitle(e.target.value)}
                 placeholder="Título (ex.: Destaque da semana)"
-                className="w-full h-9 rounded-lg bg-slate-800/60 border border-slate-700 px-3 text-xs text-white placeholder:text-slate-500 focus:outline-hidden focus:border-slate-500"
+                className="w-full h-9 rounded-lg bg-slate-800/60 border border-slate-700 px-3 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-slate-500"
               />
               <input
                 value={overlaySubtitle}
                 onChange={(e) => setOverlaySubtitle(e.target.value)}
                 placeholder="Subtítulo (opcional)"
-                className="w-full h-8 rounded-lg bg-slate-800/60 border border-slate-700 px-3 text-[11px] text-slate-300 placeholder:text-slate-500 focus:outline-hidden focus:border-slate-500"
+                className="w-full h-8 rounded-lg bg-slate-800/60 border border-slate-700 px-3 text-[11px] text-slate-300 placeholder:text-slate-500 focus:outline-none focus:border-slate-500"
               />
             </div>
 

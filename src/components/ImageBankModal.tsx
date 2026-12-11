@@ -361,7 +361,7 @@ export function ImageBankModal({
                 onClick={() => handleTabChange('all')}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
                   sourceTab === 'all'
-                    ? 'bg-card text-foreground shadow-xs'
+                    ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -375,7 +375,7 @@ export function ImageBankModal({
                 onClick={() => handleTabChange('curated')}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
                   sourceTab === 'curated'
-                    ? 'bg-card text-foreground shadow-xs'
+                    ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -389,7 +389,7 @@ export function ImageBankModal({
                 onClick={() => handleTabChange('mine')}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
                   sourceTab === 'mine'
-                    ? 'bg-card text-foreground shadow-xs'
+                    ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -403,7 +403,7 @@ export function ImageBankModal({
                 onClick={() => handleTabChange('favorites')}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
                   sourceTab === 'favorites'
-                    ? 'bg-card text-amber-500 shadow-xs'
+                    ? 'bg-card text-amber-500 shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -501,7 +501,7 @@ export function ImageBankModal({
                   return (
                     <div
                       key={asset.id}
-                      className={`group relative rounded-2xl overflow-hidden border-2 bg-card shadow-xs hover:shadow-md transition-all duration-200 flex flex-col ${
+                      className={`group relative rounded-2xl overflow-hidden border-2 bg-card shadow-sm hover:shadow-md transition-all duration-200 flex flex-col ${
                         isSelected
                           ? 'border-purple-600 ring-2 ring-purple-600/30'
                           : 'border-border/80 hover:border-purple-500/50'
@@ -518,7 +518,7 @@ export function ImageBankModal({
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                         {isSelected && (
-                          <div className="absolute inset-0 bg-purple-600/25 flex items-center justify-center backdrop-blur-2xs">
+                          <div className="absolute inset-0 bg-purple-600/25 flex items-center justify-center backdrop-blur-sm">
                             <div className="w-8 h-8 rounded-full bg-purple-600 text-white flex items-center justify-center shadow-md animate-in zoom-in-75">
                               <Check className="w-4 h-4 stroke-[3]" />
                             </div>
@@ -526,11 +526,11 @@ export function ImageBankModal({
                         )}
                         <div className="absolute top-2 left-2 flex items-center gap-1 flex-wrap">
                           {asset.is_curated ? (
-                            <Badge className="bg-purple-900/80 backdrop-blur-md text-[10px] text-white border-0 shadow-xs flex items-center gap-1 py-0 px-1.5">
+                            <Badge className="bg-purple-900/80 backdrop-blur-md text-[10px] text-white border-0 shadow-sm flex items-center gap-1 py-0 px-1.5">
                               <Sparkles className="w-2.5 h-2.5 text-purple-300" /> Curada
                             </Badge>
                           ) : (
-                            <Badge className="bg-emerald-900/80 backdrop-blur-md text-[10px] text-white border-0 shadow-xs py-0 px-1.5">
+                            <Badge className="bg-emerald-900/80 backdrop-blur-md text-[10px] text-white border-0 shadow-sm py-0 px-1.5">
                               Meu Upload
                             </Badge>
                           )}
@@ -543,7 +543,7 @@ export function ImageBankModal({
                           title={isFav ? 'Remover dos favoritos' : 'Favoritar imagem'}
                           className={`absolute top-2 right-2 p-1.5 rounded-full backdrop-blur-md transition-colors ${
                             isFav
-                              ? 'bg-amber-500/90 text-white shadow-xs'
+                              ? 'bg-amber-500/90 text-white shadow-sm'
                               : 'bg-black/40 text-white/80 hover:text-amber-400 hover:bg-black/60 opacity-0 group-hover:opacity-100'
                           }`}
                         >
@@ -647,7 +647,7 @@ export function ImageBankModal({
             <Button
               size="sm"
               onClick={() => handleUseImage(selectedImage)}
-              className="bg-purple-600 hover:bg-purple-700 text-white text-xs gap-1.5 rounded-xl shadow-xs"
+              className="bg-purple-600 hover:bg-purple-700 text-white text-xs gap-1.5 rounded-xl shadow-sm"
             >
               <PenTool className="w-3.5 h-3.5" /> Usar Imagem
             </Button>

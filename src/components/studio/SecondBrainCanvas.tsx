@@ -786,7 +786,7 @@ export const SecondBrainCanvas: React.FC<SecondBrainCanvasProps> = ({ onClose })
                 value={askQuery}
                 onChange={(e) => setAskQuery(e.target.value)}
                 placeholder="Pergunte qualquer coisa — notas, e-mails, reuniões, ideias, próximos passos…"
-                className="flex-1 min-w-[9rem] bg-transparent text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-hidden"
+                className="flex-1 min-w-[9rem] bg-transparent text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-none"
               />
               <Button
                 type="submit"

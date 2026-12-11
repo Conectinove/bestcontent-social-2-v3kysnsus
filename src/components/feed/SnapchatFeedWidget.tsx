@@ -44,7 +44,7 @@ export function SnapchatFeedWidget({ className = '' }: SnapchatFeedWidgetProps) 
 
   if (loading) {
     return (
-      <Card className={`rounded-2xl border border-border/70 bg-card shadow-xs ${className}`}>
+      <Card className={`rounded-2xl border border-border/70 bg-card shadow-sm ${className}`}>
         <CardContent className="p-4 sm:p-5 space-y-3.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -73,13 +73,13 @@ export function SnapchatFeedWidget({ className = '' }: SnapchatFeedWidgetProps) 
 
   return (
     <Card
-      className={`rounded-2xl border border-border/75 bg-gradient-to-br from-card via-card to-yellow-500/5 shadow-xs hover:shadow-sm transition-all overflow-hidden ${className}`}
+      className={`rounded-2xl border border-border/75 bg-gradient-to-br from-card via-card to-yellow-500/5 shadow-sm hover:shadow-sm transition-all overflow-hidden ${className}`}
     >
       <CardContent className="p-4 sm:p-5 space-y-3.5">
         {/* Top Header */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-[#FFFC00] border border-black/10 shrink-0 shadow-xs flex items-center justify-center text-black font-black text-xs">
+            <div className="w-9 h-9 rounded-full bg-[#FFFC00] border border-black/10 shrink-0 shadow-sm flex items-center justify-center text-black font-black text-xs">
               <Camera className="w-4 h-4 text-black" />
             </div>
             <div className="min-w-0">

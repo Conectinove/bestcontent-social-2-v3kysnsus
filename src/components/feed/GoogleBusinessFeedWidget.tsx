@@ -51,7 +51,7 @@ export function GoogleBusinessFeedWidget({
 
   if (loading) {
     return (
-      <Card className={`rounded-2xl border border-border/70 bg-card shadow-xs ${className}`}>
+      <Card className={`rounded-2xl border border-border/70 bg-card shadow-sm ${className}`}>
         <CardContent className="p-4 sm:p-5 space-y-3.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -80,13 +80,13 @@ export function GoogleBusinessFeedWidget({
 
   return (
     <Card
-      className={`rounded-2xl border border-border/75 bg-gradient-to-br from-card via-card to-blue-500/5 shadow-xs hover:shadow-sm transition-all overflow-hidden ${className}`}
+      className={`rounded-2xl border border-border/75 bg-gradient-to-br from-card via-card to-blue-500/5 shadow-sm hover:shadow-sm transition-all overflow-hidden ${className}`}
     >
       <CardContent className="p-4 sm:p-5 space-y-3.5">
         {/* Top Header */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-blue-500/10 p-[2px] shrink-0 shadow-xs flex items-center justify-center border border-blue-500/20">
+            <div className="w-9 h-9 rounded-full bg-blue-500/10 p-[2px] shrink-0 shadow-sm flex items-center justify-center border border-blue-500/20">
               <MapPin className="w-4 h-4 text-blue-600" />
             </div>
             <div className="min-w-0">

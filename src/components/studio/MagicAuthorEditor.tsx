@@ -767,7 +767,7 @@ export const MagicAuthorEditor: React.FC<MagicAuthorEditorProps> = ({
                         )
                         setCurrentDoc({ ...currentDoc, modules: updated })
                       }}
-                      className="text-2xl sm:text-3xl font-black font-heading tracking-tight bg-transparent border-none p-0 text-white focus-visible:ring-0 focus:outline-hidden"
+                      className="text-2xl sm:text-3xl font-black font-heading tracking-tight bg-transparent border-none p-0 text-white focus-visible:ring-0 focus:outline-none"
                     />
 
                     <Textarea
@@ -780,7 +780,7 @@ export const MagicAuthorEditor: React.FC<MagicAuthorEditorProps> = ({
                       }}
                       rows={2}
                       placeholder="Breve resumo e objetivos pedagógicos ou editoriais..."
-                      className="bg-transparent border-none p-0 text-xs sm:text-sm text-purple-200/80 focus-visible:ring-0 focus:outline-hidden resize-none"
+                      className="bg-transparent border-none p-0 text-xs sm:text-sm text-purple-200/80 focus-visible:ring-0 focus:outline-none resize-none"
                     />
                   </div>
                 </div>

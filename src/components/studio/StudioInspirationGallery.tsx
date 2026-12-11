@@ -157,7 +157,7 @@ export const StudioInspirationGallery: React.FC<StudioInspirationGalleryProps> =
             onClick={() => setActiveFilter(f.id)}
             className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors whitespace-nowrap ${
               activeFilter === f.id
-                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow-2xs'
+                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/70'
             }`}
           >

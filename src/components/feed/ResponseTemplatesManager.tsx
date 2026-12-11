@@ -186,7 +186,7 @@ export function ResponseTemplatesManager() {
   })
 
   return (
-    <Card className="border-border shadow-xs">
+    <Card className="border-border shadow-sm">
       <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4">
         <div>
           <CardTitle className="text-xl font-bold flex items-center gap-2">
@@ -360,7 +360,7 @@ export function ResponseTemplatesManager() {
               return (
                 <div
                   key={t.id}
-                  className="group relative flex flex-col justify-between p-4 rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-xs transition-all"
+                  className="group relative flex flex-col justify-between p-4 rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-sm transition-all"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-2">
@@ -479,7 +479,7 @@ export function ResponseTemplatesManager() {
                 <select
                   value={formCategory}
                   onChange={(e) => setFormCategory(e.target.value as ResponseTemplateCategory)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   {Object.entries(RESPONSE_CATEGORY_LABELS).map(([k, info]) => (
                     <option key={k} value={k}>

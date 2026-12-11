@@ -53,7 +53,7 @@ export function InstagramFeedWidget({ compact = false, className = '' }: Instagr
 
   if (loading) {
     return (
-      <Card className={`rounded-2xl border border-border/70 bg-card shadow-xs ${className}`}>
+      <Card className={`rounded-2xl border border-border/70 bg-card shadow-sm ${className}`}>
         <CardContent className="p-4 sm:p-5 space-y-3.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -82,13 +82,13 @@ export function InstagramFeedWidget({ compact = false, className = '' }: Instagr
 
   return (
     <Card
-      className={`rounded-2xl border border-border/75 bg-gradient-to-br from-card via-card to-rose-500/5 shadow-xs hover:shadow-sm transition-all overflow-hidden ${className}`}
+      className={`rounded-2xl border border-border/75 bg-gradient-to-br from-card via-card to-rose-500/5 shadow-sm hover:shadow-sm transition-all overflow-hidden ${className}`}
     >
       <CardContent className="p-4 sm:p-5 space-y-3.5">
         {/* Top Header */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 p-[2px] shrink-0 shadow-xs">
+            <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 p-[2px] shrink-0 shadow-sm">
               <div className="w-full h-full rounded-full bg-card flex items-center justify-center overflow-hidden">
                 <img
                   src={

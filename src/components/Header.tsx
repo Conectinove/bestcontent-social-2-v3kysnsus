@@ -224,7 +224,7 @@ export function Header({ onOpenMobileMenu, onOpenEditProfile }: HeaderProps) {
         <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-hover:text-purple-600 transition-colors" />
         <div className="pl-9 pr-12 h-9 text-sm bg-muted/50 group-hover:bg-muted/80 border border-border group-hover:border-purple-500/50 rounded-xl flex items-center justify-between text-muted-foreground transition-all">
           <span className="truncate text-xs sm:text-sm">Pesquisar marcas, ideias ou posts...</span>
-          <kbd className="hidden lg:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono font-bold bg-background text-muted-foreground rounded border border-border/80 shadow-xs">
+          <kbd className="hidden lg:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono font-bold bg-background text-muted-foreground rounded border border-border/80 shadow-sm">
             <Command className="w-2.5 h-2.5" />K
           </kbd>
         </div>
@@ -422,7 +422,7 @@ export function Header({ onOpenMobileMenu, onOpenEditProfile }: HeaderProps) {
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="p-0 h-10 w-10 min-h-[44px] min-w-[44px] rounded-full ring-2 ring-primary/20 flex items-center justify-center shrink-0 hover:ring-primary/50 transition-all focus:outline-hidden focus:ring-2 focus:ring-primary"
+              className="p-0 h-10 w-10 min-h-[44px] min-w-[44px] rounded-full ring-2 ring-primary/20 flex items-center justify-center shrink-0 hover:ring-primary/50 transition-all focus:outline-none focus:ring-2 focus:ring-primary"
               aria-label="Perfil do usuário"
             >
               <Avatar className="h-8 w-8">

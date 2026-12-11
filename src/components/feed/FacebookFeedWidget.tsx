@@ -81,7 +81,7 @@ export function FacebookFeedWidget() {
   const metrics = data?.metrics
 
   return (
-    <Card className="rounded-2xl border-border/80 bg-card overflow-hidden shadow-xs">
+    <Card className="rounded-2xl border-border/80 bg-card overflow-hidden shadow-sm">
       <CardHeader className="border-b border-border/40 pb-4 bg-muted/20">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">

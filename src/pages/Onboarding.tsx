@@ -594,7 +594,7 @@ export default function Onboarding() {
           <div className="flex items-center gap-2.5 shrink-0">
             <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
               <div
-                className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px] font-black shadow-xs shrink-0"
+                className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px] font-black shadow-sm shrink-0"
                 style={{ backgroundColor: brandColorTheme }}
               >
                 {brandLogoPreview ? (
@@ -654,7 +654,7 @@ export default function Onboarding() {
               {/* Coluna da esquerda com os 4 blocos expansíveis */}
               <div className="lg:col-span-8 space-y-3.5">
                 {/* 1. Essência */}
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 overflow-hidden transition-all shadow-xs">
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 overflow-hidden transition-all shadow-sm">
                   <div
                     onClick={() =>
                       setExpandedSection(expandedSection === 'essencia' ? null : 'essencia')
@@ -662,7 +662,7 @@ export default function Onboarding() {
                     className="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-900 transition-colors"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-200 shadow-xs">
+                      <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-200 shadow-sm">
                         <Target className="w-5 h-5 text-slate-700 dark:text-slate-200" />
                       </div>
                       <div className="min-w-0">
@@ -716,15 +716,15 @@ export default function Onboarding() {
                 </div>
 
                 {/* 2. Público */}
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 overflow-hidden transition-all shadow-xs">
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 overflow-hidden transition-all shadow-sm">
                   <div
                     onClick={() =>
-                      setExpandedSection(expandedSection === 'publico' ? null : 'publico')
+                      setExpandedSection(expandedSection === 'jornada' ? null : 'jornada')
                     }
                     className="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-900 transition-colors"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-200 shadow-xs">
+                      <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-200 shadow-sm">
                         <Users className="w-5 h-5 text-slate-700 dark:text-slate-200" />
                       </div>
                       <div className="min-w-0">
@@ -778,13 +778,13 @@ export default function Onboarding() {
                 </div>
 
                 {/* 3. Tom de voz */}
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 overflow-hidden transition-all shadow-xs">
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 overflow-hidden transition-all shadow-sm">
                   <div
                     onClick={() => setExpandedSection(expandedSection === 'tom' ? null : 'tom')}
                     className="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-900 transition-colors"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-200 shadow-xs">
+                      <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-200 shadow-sm">
                         <MessageSquare className="w-5 h-5 text-slate-700 dark:text-slate-200" />
                       </div>
                       <div className="min-w-0">
@@ -834,7 +834,7 @@ export default function Onboarding() {
                                 }}
                                 className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all border flex items-center gap-1.5 ${
                                   isSelected
-                                    ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                                    ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
                                     : 'bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-foreground hover:border-purple-400'
                                 }`}
                               >
@@ -859,7 +859,7 @@ export default function Onboarding() {
                 </div>
 
                 {/* 4. Presença online */}
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 overflow-hidden transition-all shadow-xs">
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 overflow-hidden transition-all shadow-sm">
                   <div
                     onClick={() =>
                       setExpandedSection(expandedSection === 'presenca' ? null : 'presenca')
@@ -867,7 +867,7 @@ export default function Onboarding() {
                     className="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-900 transition-colors"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-200 shadow-xs">
+                      <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-200 shadow-sm">
                         <Share2 className="w-5 h-5 text-slate-700 dark:text-slate-200" />
                       </div>
                       <div className="min-w-0">
@@ -997,12 +997,12 @@ export default function Onboarding() {
                 <div
                   className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                     integrationsState.instagram?.connected
-                      ? 'bg-purple-50/60 dark:bg-purple-950/20 border-purple-200 dark:border-purple-800/60 shadow-xs'
+                      ? 'bg-purple-50/60 dark:bg-purple-950/20 border-purple-200 dark:border-purple-800/60 shadow-sm'
                       : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
                   }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#fdf497] via-[#fd5949] to-[#d6249f] flex items-center justify-center text-white shrink-0 shadow-xs">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#fdf497] via-[#fd5949] to-[#d6249f] flex items-center justify-center text-white shrink-0 shadow-sm">
                       {/* Ícone Instagram */}
                       <svg className="w-6 h-6 fill-current" viewBox="0 0 24 24">
                         <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
@@ -1079,12 +1079,12 @@ export default function Onboarding() {
                 <div
                   className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                     integrationsState.facebook?.connected
-                      ? 'bg-purple-50/60 dark:bg-purple-950/20 border-purple-200 dark:border-purple-800/60 shadow-xs'
+                      ? 'bg-purple-50/60 dark:bg-purple-950/20 border-purple-200 dark:border-purple-800/60 shadow-sm'
                       : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
                   }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-[#1877F2] flex items-center justify-center text-white shrink-0 shadow-xs">
+                    <div className="w-12 h-12 rounded-2xl bg-[#1877F2] flex items-center justify-center text-white shrink-0 shadow-sm">
                       {/* Ícone Facebook */}
                       <svg className="w-6 h-6 fill-current" viewBox="0 0 24 24">
                         <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
@@ -1155,12 +1155,12 @@ export default function Onboarding() {
                 <div
                   className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                     integrationsState.linkedin?.connected
-                      ? 'bg-purple-50/60 dark:bg-purple-950/20 border-purple-200 dark:border-purple-800/60 shadow-xs'
+                      ? 'bg-purple-50/60 dark:bg-purple-950/20 border-purple-200 dark:border-purple-800/60 shadow-sm'
                       : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
                   }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-[#0A66C2] flex items-center justify-center text-white shrink-0 shadow-xs">
+                    <div className="w-12 h-12 rounded-2xl bg-[#0A66C2] flex items-center justify-center text-white shrink-0 shadow-sm">
                       {/* Ícone LinkedIn */}
                       <svg className="w-6 h-6 fill-current" viewBox="0 0 24 24">
                         <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
@@ -1204,7 +1204,7 @@ export default function Onboarding() {
                         size="sm"
                         onClick={handleConnectLinkedIn}
                         disabled={actionLoadingNetwork === 'linkedin'}
-                        className="h-9 px-4 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-foreground hover:bg-slate-50 gap-2 shadow-xs"
+                        className="h-9 px-4 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-foreground hover:bg-slate-50 gap-2 shadow-sm"
                       >
                         {actionLoadingNetwork === 'linkedin' ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1220,7 +1220,7 @@ export default function Onboarding() {
                 {/* 4. TikTok — DESABILITADO (EM BREVE) */}
                 <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4 opacity-85">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-black dark:bg-slate-800 flex items-center justify-center text-white shrink-0 shadow-xs">
+                    <div className="w-12 h-12 rounded-2xl bg-black dark:bg-slate-800 flex items-center justify-center text-white shrink-0 shadow-sm">
                       {/* Ícone TikTok */}
                       <svg className="w-6 h-6 fill-current" viewBox="0 0 24 24">
                         <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.04-.1z" />
@@ -1248,7 +1248,7 @@ export default function Onboarding() {
                 {/* 5. YouTube — DESABILITADO (EM BREVE) */}
                 <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4 opacity-85">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-[#FF0000] flex items-center justify-center text-white shrink-0 shadow-xs">
+                    <div className="w-12 h-12 rounded-2xl bg-[#FF0000] flex items-center justify-center text-white shrink-0 shadow-sm">
                       {/* Ícone YouTube */}
                       <svg className="w-6 h-6 fill-current" viewBox="0 0 24 24">
                         <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
@@ -1278,7 +1278,7 @@ export default function Onboarding() {
                 {/* 6. Google Meu Negócio — CONEXÃO COMPLETA */}
                 <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-[#4285F4] flex items-center justify-center text-white shrink-0 shadow-xs">
+                    <div className="w-12 h-12 rounded-2xl bg-[#4285F4] flex items-center justify-center text-white shrink-0 shadow-sm">
                       {/* Ícone Google Meu Negócio / Loja */}
                       <svg className="w-6 h-6 fill-current" viewBox="0 0 24 24">
                         <path d="M21.9 8.8l-1.9-5.7c-.2-.6-.8-1.1-1.5-1.1H5.5c-.7 0-1.3.5-1.5 1.1L2.1 8.8c-.3.8 0 1.7.6 2.3.1.1.2.2.4.3V20c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-8.6c.2-.1.3-.2.4-.3.6-.6.9-1.5.6-2.3zM18.5 4l1.3 4h-3.3l-1.1-4h3.1zM11 4h2l1.1 4H9.9L11 4zm-4 0h3.1l-1.1 4H5.7L7 4zM4 20v-8c.3.1.6.1 1 .1 1 0 1.9-.4 2.6-1.1.7.7 1.6 1.1 2.6 1.1s1.9-.4 2.6-1.1c.7.7 1.6 1.1 2.6 1.1 1 0 1.9-.4 2.6-1.1.4.3.7.3 1 .1v8H4z" />
@@ -1325,7 +1325,7 @@ export default function Onboarding() {
                         size="sm"
                         onClick={handleConnectGbp}
                         disabled={actionLoadingNetwork === 'google_business'}
-                        className="h-9 px-4 rounded-xl text-xs font-bold bg-[#4285F4] hover:bg-[#3367D6] text-white gap-2 shadow-xs"
+                        className="h-9 px-4 rounded-xl text-xs font-bold bg-[#4285F4] hover:bg-[#3367D6] text-white gap-2 shadow-sm"
                       >
                         {actionLoadingNetwork === 'google_business' ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1501,12 +1501,12 @@ export default function Onboarding() {
 
                 <div className="flex items-center gap-2">
                   <div
-                    className="w-6 h-6 rounded-full shadow-xs border border-white"
+                    className="w-6 h-6 rounded-full shadow-sm border border-white"
                     style={{ backgroundColor: brandColorTheme }}
                     title="Cor primária"
                   />
                   <div
-                    className="w-6 h-6 rounded-full shadow-xs border border-white"
+                    className="w-6 h-6 rounded-full shadow-sm border border-white"
                     style={{ backgroundColor: brandSecondaryColor }}
                     title="Cor secundária"
                   />

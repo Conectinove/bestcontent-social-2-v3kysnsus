@@ -208,7 +208,7 @@ export function EditProfileModal({ open, onOpenChange }: EditProfileModalProps) 
                 variant="outline"
                 size="sm"
                 onClick={() => fileInputRef.current?.click()}
-                className="h-8 rounded-full border-border text-xs font-semibold px-3.5 gap-1.5 shadow-xs"
+                className="h-8 rounded-full border-border text-xs font-semibold px-3.5 gap-1.5 shadow-sm"
               >
                 <Camera className="w-3.5 h-3.5" />
                 Alterar foto
@@ -414,8 +414,8 @@ export function EditProfileModal({ open, onOpenChange }: EditProfileModalProps) 
                     style={{ backgroundColor: swatch.colorHex }}
                     title={swatch.name}
                     className={cn(
-                      'w-9 h-9 rounded-full flex items-center justify-center transition-all duration-150 transform hover:scale-110 shadow-xs cursor-pointer',
-                      isSelected && 'ring-3 ring-offset-2 ring-purple-500 scale-105',
+                      'w-9 h-9 rounded-full flex items-center justify-center transition-all duration-150 transform hover:scale-110 shadow-sm cursor-pointer',
+                      isSelected && 'ring-2 ring-offset-2 ring-purple-500 scale-105',
                     )}
                   >
                     {isSelected && <Check className="w-4 h-4 text-white stroke-[3]" />}
@@ -437,9 +437,9 @@ export function EditProfileModal({ open, onOpenChange }: EditProfileModalProps) 
                 onClick={() => colorInputRef.current?.click()}
                 title="Cor personalizada"
                 className={cn(
-                  'w-9 h-9 rounded-full flex items-center justify-center transition-all duration-150 transform hover:scale-110 shadow-xs cursor-pointer',
+                  'w-9 h-9 rounded-full flex items-center justify-center transition-all duration-150 transform hover:scale-110 shadow-sm cursor-pointer',
                   'bg-gradient-to-tr from-pink-500 via-amber-400 via-emerald-400 via-cyan-400 to-purple-600',
-                  localAppColor === 'custom' && 'ring-3 ring-offset-2 ring-purple-500 scale-105',
+                  localAppColor === 'custom' && 'ring-2 ring-offset-2 ring-purple-500 scale-105',
                 )}
               >
                 {localAppColor === 'custom' ? (

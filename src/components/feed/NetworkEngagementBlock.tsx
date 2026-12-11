@@ -158,7 +158,7 @@ export function NetworkEngagementBlock({
   const totalInteractions = channels.reduce((acc, c) => acc + c.interactionsEstimated, 0)
 
   return (
-    <Card className={`border-border bg-card shadow-xs overflow-hidden ${className}`}>
+    <Card className={`border-border bg-card shadow-sm overflow-hidden ${className}`}>
       {/* Header com estilo High Impact */}
       <div className="p-3.5 sm:p-4 border-b border-border/70 bg-gradient-to-r from-purple-500/10 via-pink-500/5 to-transparent">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -192,7 +192,7 @@ export function NetworkEngagementBlock({
                 onClick={() => setSortBy('rate')}
                 className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-all ${
                   sortBy === 'rate'
-                    ? 'bg-card text-foreground shadow-xs'
+                    ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title="Ordenar pela maior taxa percentual"
@@ -204,7 +204,7 @@ export function NetworkEngagementBlock({
                 onClick={() => setSortBy('interactions')}
                 className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-all ${
                   sortBy === 'interactions'
-                    ? 'bg-card text-foreground shadow-xs'
+                    ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title="Ordenar pelo volume de interações estimadas"
@@ -327,7 +327,7 @@ export function NetworkEngagementBlock({
                         #{idx + 1}
                       </span>
                       <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
+                        className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
                         style={{ backgroundColor: ch.color || '#9333ea' }}
                       />
                       <span className="font-bold text-foreground truncate">{ch.name}</span>
