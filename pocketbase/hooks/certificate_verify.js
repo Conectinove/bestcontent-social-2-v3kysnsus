@@ -1,15 +1,25 @@
 // =========================================================================
 // Hook PÚBLICO de verificação de certificados (course_certificates, 0156).
 // As API rules da coleção exigem auth, e a página pública de verificação
-// (/verificar-certificado/:codigo) abre DESLOGADA — então expomos uma rota
-// de leitura pública que devolve APENAS os campos seguros do certificado
-// (nome do aluno, título do curso, data e código): nunca e-mail, telefone
-// ou ids internos do aluno.
+// (/verificar-certificado) abre DESLOGADA — então expomos rotas de leitura
+// pública que devolvem APENAS os campos seguros do certificado (nome do
+// aluno, título do curso, data e código): nunca e-mail, telefone ou ids
+// internos do aluno.
 //
 // GET /backend/v1/certificates/verify/{code} ->
 //   200 { success: true, certificate: { user_name, course_title, code, issued_at } }
 //   404 { error: "..." } — mesmo status/mensagem para código inexistente
 //   (não revela se o formato é válido nem lista dados).
+//
+// GET /backend/v1/certificates/verify-by-name?name=Fulano ->
+//   200 { success: true, results: [ { user_name, course_title, code, issued_at } ] }
+//   Match PARCIAL e case-insensitive no user_name, limitado a 25 resultados.
+//   Query vazia/curta -> lista vazia (sem erro, sem vazar dados).
+//
+// O LIKE (~) do SQLite só ignora caixa para ASCII, então nomes com acento
+// ("José", "Daiane") não casavam. A coleção é pequena: pré-selecionamos com
+// LIKE e filtramos EM JAVASCRIPT com toLocaleLowerCase('pt-BR') —
+// case-insensitive de verdade para o alfabeto usado nos nomes dos alunos.
 //
 // REGRA DURA DO JSVM: callbacks de rota rodam num pool separado e NÃO veem
 // declarações de nível de topo. Toda lógica vive INLINE no callback. Não
@@ -60,4 +70,53 @@ routerAdd('GET', '/backend/v1/certificates/verify/{code}', (e) => {
       issued_at: issuedAt,
     },
   })
+})
+
+// -----------------------------------------------------------------------
+// Busca por NOME do aluno (pública, 0.0.498): ?name= parte do nome.
+// -----------------------------------------------------------------------
+routerAdd('GET', '/backend/v1/certificates/verify-by-name', (e) => {
+  const name = (e.request.url.query().get('name') || '').trim()
+
+  // Busca vazia ou curta demais: devolve lista vazia (sem erro, sem vazar dados).
+  if (name.length < 2) {
+    return e.json(200, { success: true, results: [] })
+  }
+
+  // Pré-seleção ampla via LIKE (~) para não carregar a coleção inteira; a
+  // triagem fina (caixa + acentos via toLocaleLowerCase) é feita em JS.
+  const needle = name.toLocaleLowerCase('pt-BR')
+
+  let records = []
+  try {
+    records = $app.findRecordsByFilter(
+      'course_certificates',
+      "user_name != '' && user_name ~ {:name}",
+      '-created',
+      200,
+      0,
+      { name: name },
+    )
+  } catch (_) {
+    return e.json(200, { success: true, results: [] })
+  }
+
+  const results = []
+  for (let i = 0; i < records.length && results.length < 25; i++) {
+    const cert = records[i]
+    const stored = cert.getString('user_name')
+    if (stored.toLocaleLowerCase('pt-BR').indexOf(needle) === -1) continue
+    const completedAt = cert.getDateTime('completed_at')
+    const issuedAt =
+      completedAt && !completedAt.isZero() ? completedAt.string() : cert.created().string()
+    // Só campos públicos — nunca e-mail, telefone ou ids internos.
+    results.push({
+      user_name: stored,
+      course_title: cert.getString('course_title'),
+      code: cert.getString('code'),
+      issued_at: issuedAt,
+    })
+  }
+
+  return e.json(200, { success: true, results: results })
 })

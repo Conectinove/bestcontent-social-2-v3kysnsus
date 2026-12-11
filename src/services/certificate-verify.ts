@@ -1,4 +1,4 @@
-// Certificado PÚBLICO — página de verificação sem login (rota /verificar-certificado/:codigo).
+// Certificado PÚBLICO — página de verificação sem login (rota /verificar-certificado).
 import pb from '@/lib/client'
 
 export interface PublicCertificate {
@@ -18,6 +18,21 @@ export async function verifyCertificateByCode(code: string): Promise<PublicCerti
     return res?.certificate || null
   } catch {
     return null
+  }
+}
+
+/** Busca pública (sem auth) de certificados por parte do nome do aluno. */
+export async function verifyCertificatesByName(name: string): Promise<PublicCertificate[]> {
+  const query = name.trim()
+  if (query.length < 2) return []
+  try {
+    const res = await pb.send<{ success: boolean; results: PublicCertificate[] }>(
+      `/backend/v1/certificates/verify-by-name?name=${encodeURIComponent(query)}`,
+      { method: 'GET' },
+    )
+    return Array.isArray(res?.results) ? res.results : []
+  } catch {
+    return []
   }
 }
 

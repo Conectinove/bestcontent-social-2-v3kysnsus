@@ -1,15 +1,28 @@
-// Página PÚBLICA de verificação de certificados — /verificar-certificado e
-// /verificar-certificado/:codigo. Sem login: busca via hook público
-// (/backend/v1/certificates/verify/{code}) e mostra o MESMO visual do
-// certificado imprimível do app (CertificateView/CertificateDialog).
+// Página PÚBLICA de verificação de certificados — /verificar-certificado,
+// /verificar-certificado/:codigo e /verificar-certificado?name=... Sem login:
+// busca via hooks públicos (/backend/v1/certificates/verify/{code} e
+// /verify-by-name?name=) e mostra o MESMO visual do certificado imprimível
+// do app (CertificateView/CertificateDialog).
 import { useCallback, useEffect, useId, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, BadgeCheck, Loader2, Printer, Search, ShieldCheck } from 'lucide-react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import {
+  AlertTriangle,
+  BadgeCheck,
+  ChevronRight,
+  Loader2,
+  Printer,
+  Search,
+  ShieldCheck,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatCertificateDate } from '@/components/courses/CertificateView'
-import { certificateVerifyUrl, verifyCertificateByCode } from '@/services/certificate-verify'
+import {
+  certificateVerifyUrl,
+  verifyCertificateByCode,
+  verifyCertificatesByName,
+} from '@/services/certificate-verify'
 import type { PublicCertificate } from '@/services/certificate-verify'
 
 const CODE_PLACEHOLDER = 'LEGC-XXXX-XXXX'
@@ -46,10 +59,25 @@ function BrandHeader() {
   )
 }
 
-/** Formulário de busca manual (rota base, sem código na URL). */
-function VerifySearchForm({ onVerify, busy }: { onVerify: (code: string) => void; busy: boolean }) {
-  const [value, setValue] = useState('')
-  const searchId = useId()
+interface SearchValues {
+  code: string
+  name: string
+}
+
+/** Formulário de busca manual (rota base): por código OU por nome do aluno. */
+function VerifySearchForm({
+  onSearch,
+  busy,
+  initialName,
+}: {
+  onSearch: (values: SearchValues) => void
+  busy: boolean
+  initialName: string
+}) {
+  const [code, setCode] = useState('')
+  const [name, setName] = useState(initialName)
+  const codeId = useId()
+  const nameId = useId()
   const navigate = useNavigate()
 
   return (
@@ -59,39 +87,72 @@ function VerifySearchForm({ onVerify, busy }: { onVerify: (code: string) => void
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault()
-        const code = value.trim().toUpperCase()
-        if (code) navigate(`/verificar-certificado/${encodeURIComponent(code)}`)
+        const normalizedCode = code.trim().toUpperCase()
+        const normalizedName = name.trim()
+        // Código preenchido tem precedência (comportamento original intacto).
+        if (normalizedCode) {
+          navigate(`/verificar-certificado/${encodeURIComponent(normalizedCode)}`)
+        } else if (normalizedName.length >= 2) {
+          navigate(`/verificar-certificado?name=${encodeURIComponent(normalizedName)}`)
+        }
       }}
     >
-      <Label htmlFor={searchId} className="text-sm font-semibold text-foreground">
-        Código do certificado
-      </Label>
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="space-y-1.5">
+        <Label htmlFor={codeId} className="text-sm font-semibold text-foreground">
+          Código do certificado
+        </Label>
         <Input
-          id={searchId}
+          id={codeId}
           name="code"
-          value={value}
-          onChange={(e) => setValue(e.target.value.toUpperCase())}
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
           placeholder={CODE_PLACEHOLDER}
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="characters"
           spellCheck={false}
           enterKeyHint="search"
-          className="font-mono uppercase sm:flex-1"
+          className="font-mono uppercase"
         />
-        <Button type="submit" aria-disabled={busy} className="font-bold">
-          {busy ? (
-            <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
-          ) : (
-            <Search className="mr-1.5 h-4 w-4" aria-hidden />
-          )}
-          {busy ? 'Verificando…' : 'Verificar'}
-        </Button>
+        <p className="text-xs text-muted-foreground">
+          O código está no rodapé do certificado, no formato {CODE_PLACEHOLDER}.
+        </p>
       </div>
-      <p className="text-xs text-muted-foreground">
-        O código está no rodapé do certificado, no formato {CODE_PLACEHOLDER}.
-      </p>
+
+      <div className="flex items-center gap-3" aria-hidden>
+        <span className="h-px flex-1 bg-border" />
+        <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          ou
+        </span>
+        <span className="h-px flex-1 bg-border" />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor={nameId} className="text-sm font-semibold text-foreground">
+          Nome do aluno
+        </Label>
+        <Input
+          id={nameId}
+          name="student-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Ex.: Maria Silva"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="search"
+          className="sm:flex-1"
+        />
+      </div>
+
+      <Button type="submit" aria-disabled={busy} className="w-full font-bold sm:w-auto">
+        {busy ? (
+          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
+        ) : (
+          <Search className="mr-1.5 h-4 w-4" aria-hidden />
+        )}
+        {busy ? 'Verificando…' : 'Verificar'}
+      </Button>
     </form>
   )
 }
@@ -151,8 +212,67 @@ function ValidResult({ cert, onPrint }: { cert: PublicCertificate; onPrint: () =
   )
 }
 
+/** Lista de resultados da busca por nome — cards com apenas campos públicos. */
+function NameResults({ results, name }: { results: PublicCertificate[]; name: string }) {
+  return (
+    <div className="space-y-4" role="status">
+      <div className="flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+        <BadgeCheck className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" aria-hidden />
+        <div>
+          <p className="text-base font-bold text-emerald-700 dark:text-emerald-400">
+            {results.length === 1
+              ? '1 certificado válido encontrado'
+              : `${results.length} certificados válidos encontrados`}
+          </p>
+          <p className="text-sm text-emerald-700/90 dark:text-emerald-400/90">
+            Emitidos pelo MidiaViva para “{name}”. Toque em um resultado para ver o certificado
+            completo.
+          </p>
+        </div>
+      </div>
+
+      <ul className="space-y-3">
+        {results.map((cert) => (
+          <li key={cert.code}>
+            <Link
+              to={`/verificar-certificado/${encodeURIComponent(cert.code)}`}
+              className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-sm transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10">
+                <BadgeCheck className="h-5 w-5 text-emerald-600" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-bold text-foreground">
+                    {cert.user_name || 'Aluno(a)'}
+                  </span>
+                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+                    Certificado válido
+                  </span>
+                </span>
+                <span className="mt-0.5 block truncate text-sm text-muted-foreground">
+                  {cert.course_title || 'Curso'} · emitido em{' '}
+                  {formatCertificateDate(cert.issued_at)}
+                </span>
+                <span className="mt-0.5 block font-mono text-xs text-muted-foreground">
+                  {cert.code || '—'}
+                </span>
+              </span>
+              <ChevronRight
+                className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                aria-hidden
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 /** Cartão de resultado "não encontrado" — mensagem clara, sem expor dados. */
-function NotFoundResult() {
+function NotFoundResult({ mode }: { mode: 'code' | 'name' }) {
+  const isName = mode === 'name'
   return (
     <div
       className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4"
@@ -160,10 +280,13 @@ function NotFoundResult() {
     >
       <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-destructive" aria-hidden />
       <div>
-        <p className="text-base font-bold text-destructive">Certificado não encontrado</p>
+        <p className="text-base font-bold text-destructive">
+          {isName ? 'Nenhum certificado encontrado para este nome' : 'Certificado não encontrado'}
+        </p>
         <p className="text-sm text-destructive/90">
-          O código informado está incorreto ou o certificado não existe. Confira os caracteres e
-          tente novamente — se o problema persistir, procure quem emitiu o certificado.
+          {isName
+            ? 'Não encontramos certificados emitidos para o nome informado. Confira a grafia (ou tente apenas o primeiro nome) e tente novamente — se o problema persistir, procure quem emitiu o certificado.'
+            : 'O código informado está incorreto ou o certificado não existe. Confira os caracteres e tente novamente — se o problema persistir, procure quem emitiu o certificado.'}
         </p>
       </div>
     </div>
@@ -173,18 +296,37 @@ function NotFoundResult() {
 export default function CertificateVerifyPage() {
   const { codigo = '' } = useParams<{ codigo: string }>()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const nameQuery = searchParams.get('name') || ''
+
   const [cert, setCert] = useState<PublicCertificate | null>(null)
-  const [notFound, setNotFound] = useState(false)
+  const [results, setResults] = useState<PublicCertificate[] | null>(null)
+  const [notFound, setNotFound] = useState<'code' | 'name' | null>(null)
   const [busy, setBusy] = useState(false)
 
   const runVerify = useCallback(async (code: string) => {
     setBusy(true)
-    setNotFound(false)
+    setNotFound(null)
     setCert(null)
+    setResults(null)
     try {
       const res = await verifyCertificateByCode(code)
       if (res) setCert(res)
-      else setNotFound(true)
+      else setNotFound('code')
+    } finally {
+      setBusy(false)
+    }
+  }, [])
+
+  const runNameSearch = useCallback(async (name: string) => {
+    setBusy(true)
+    setNotFound(null)
+    setCert(null)
+    setResults(null)
+    try {
+      const list = await verifyCertificatesByName(name)
+      if (list.length > 0) setResults(list)
+      else setNotFound('name')
     } finally {
       setBusy(false)
     }
@@ -193,6 +335,40 @@ export default function CertificateVerifyPage() {
   useEffect(() => {
     if (codigo) runVerify(codigo)
   }, [codigo, runVerify])
+
+  useEffect(() => {
+    if (!codigo && nameQuery) runNameSearch(nameQuery)
+  }, [codigo, nameQuery, runNameSearch])
+
+  // Busca a partir do formulário: código tem precedência; nome vai para ?name=.
+  const handleSearch = useCallback(
+    ({ code, name }: SearchValues) => {
+      if (code) {
+        setResults(null)
+        setNotFound(null)
+        setCert(null)
+        navigate(`/verificar-certificado/${encodeURIComponent(code)}`)
+        return
+      }
+      const normalizedName = name.trim()
+      if (normalizedName.length < 2) return
+      setResults(null)
+      setNotFound(null)
+      setCert(null)
+      // Mesma busca repetida: navigate não dispara o effect — roda direto.
+      if (normalizedName === nameQuery && !codigo) {
+        runNameSearch(normalizedName)
+      } else {
+        navigate(`/verificar-certificado?name=${encodeURIComponent(normalizedName)}`)
+      }
+    },
+    [codigo, nameQuery, navigate, runNameSearch],
+  )
+
+  const clearNameQuery = useCallback(() => {
+    if (codigo) navigate('/verificar-certificado', { replace: true })
+    else setSearchParams({}, { replace: true })
+  }, [codigo, navigate, setSearchParams])
 
   const handlePrint = () => {
     if (!cert) return
@@ -248,12 +424,12 @@ export default function CertificateVerifyPage() {
           </h1>
           <p className="mx-auto max-w-md text-sm text-muted-foreground">
             Confira a autenticidade de um certificado emitido pelo MidiaViva. Digite o código de
-            verificação que aparece no documento.
+            verificação do documento ou o nome do aluno.
           </p>
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-8">
-          <VerifySearchForm onVerify={runVerify} busy={busy} />
+          <VerifySearchForm onSearch={handleSearch} busy={busy} initialName={nameQuery} />
 
           {busy && (
             <p
@@ -267,7 +443,7 @@ export default function CertificateVerifyPage() {
 
           {!busy && notFound && (
             <div className="mt-6">
-              <NotFoundResult />
+              <NotFoundResult mode={notFound} />
             </div>
           )}
 
@@ -276,14 +452,28 @@ export default function CertificateVerifyPage() {
               <ValidResult cert={cert} onPrint={handlePrint} />
             </div>
           )}
+
+          {!busy && results && (
+            <div className="mt-6">
+              <NameResults results={results} name={nameQuery} />
+            </div>
+          )}
         </div>
 
-        {!codigo && !busy && (
+        {!codigo && !nameQuery && !busy && (
           <p className="mt-6 text-center text-xs text-muted-foreground">
             Dica: se você tem o link completo do certificado, ele já traz o código — abra
             <span className="font-mono"> /verificar-certificado/SEU-CODIGO </span>
             direto no navegador.
           </p>
+        )}
+
+        {(codigo || nameQuery) && !busy && (
+          <div className="mt-6 text-center">
+            <Button type="button" variant="link" size="sm" onClick={clearNameQuery}>
+              Nova busca
+            </Button>
+          </div>
         )}
       </main>
 
