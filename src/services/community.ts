@@ -280,6 +280,8 @@ export async function createCommunityTopic(data: {
   is_pinned?: boolean
   image_url?: string
   scheduled_at?: string
+  /** Rede escolhida no formulário de publicação (migration 0282). */
+  network?: string
 }): Promise<CommunityTopic> {
   const currentUserId = pb.authStore.record?.id
   if (!currentUserId) throw new Error('Usuário não autenticado')
@@ -300,6 +302,9 @@ export async function createCommunityTopic(data: {
   }
   if (data.scheduled_at) {
     payload.scheduled_at = data.scheduled_at
+  }
+  if (data.network) {
+    payload.network = data.network
   }
 
   return await pb.collection('community_topics').create<CommunityTopic>(payload)

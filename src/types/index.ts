@@ -142,6 +142,12 @@ export interface UserProfile {
   notify_new_content?: boolean
   notify_email_digest?: boolean
   notify_digest_last_sent?: string
+  /** Hora do dia (0–23) do resumo por e-mail; ausente = 11h (migration 0282). */
+  notify_digest_hour?: number
+  /** Redes de que quer receber e-mail; vazio/ausente = todas (migration 0282). */
+  notify_email_networks?: string[]
+  /** Modo do resumo: 'daily' (padrão) ou 'weekly' (migration 0282). */
+  notify_digest_mode?: 'daily' | 'weekly'
   referral_code?: string
   onboarding_completed?: boolean
   reminder_daily_post?: boolean

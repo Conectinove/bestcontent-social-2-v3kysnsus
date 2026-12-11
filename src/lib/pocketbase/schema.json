@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T19:42:06.789Z",
+  "generatedAt": "2026-12-11T20:07:22.413Z",
   "collections": [
     {
       "name": "users",
@@ -262,6 +262,24 @@
         {
           "name": "notify_digest_last_sent",
           "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "notify_digest_hour",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "notify_email_networks",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "notify_digest_mode",
+          "type": "text",
           "required": false,
           "system": false
         }
@@ -1352,6 +1370,12 @@
         {
           "name": "news_notified",
           "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "network",
+          "type": "text",
           "required": false,
           "system": false
         }

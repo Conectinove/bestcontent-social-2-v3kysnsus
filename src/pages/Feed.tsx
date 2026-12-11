@@ -139,6 +139,18 @@ function MidiaVivaMark() {
   )
 }
 
+// Redes disponíveis no formulário de publicação de tópico (mesmas do filtro de
+// notificações — migration 0282).
+const COMPOSER_NETWORKS: Array<{ value: string; label: string }> = [
+  { value: 'instagram', label: 'Instagram' },
+  { value: 'tiktok', label: 'TikTok' },
+  { value: 'facebook', label: 'Facebook' },
+  { value: 'linkedin', label: 'LinkedIn' },
+  { value: 'youtube', label: 'YouTube' },
+  { value: 'whatsapp', label: 'WhatsApp' },
+  { value: 'x', label: 'X (Twitter)' },
+]
+
 // Community creators carousel data
 interface CommunityCreator {
   id: string
@@ -336,6 +348,9 @@ export default function Feed() {
   const [composerContent, setComposerContent] = useState('')
   const [composerCategory, setComposerCategory] = useState('')
   const [composerImage, setComposerImage] = useState('')
+  // Rede do post (migration 0282): vai para notifications.network da notificação
+  // de novo conteúdo; vazio = inferência heurística pelo título/tags.
+  const [composerNetwork, setComposerNetwork] = useState('')
   const [composerAdvOpen, setComposerAdvOpen] = useState(false)
   const [isPublishing, setIsPublishing] = useState(false)
 
@@ -378,6 +393,7 @@ export default function Feed() {
   const [importText, setImportText] = useState('')
   const [importFileName, setImportFileName] = useState<string | null>(null)
   const [importCategory, setImportCategory] = useState('')
+  const [importNetwork, setImportNetwork] = useState('')
   const [isImporting, setIsImporting] = useState(false)
 
   // Confirmação de exclusão (AlertDialog admin)
@@ -592,6 +608,7 @@ export default function Feed() {
         category: catId,
         tags: ['Feed', 'Comunidade'],
         image_url: composerImage.trim() || undefined,
+        network: composerNetwork || undefined,
       })
 
       toast({
@@ -603,6 +620,7 @@ export default function Feed() {
       setComposerTitle('')
       setComposerContent('')
       setComposerImage('')
+      setComposerNetwork('')
       setComposerOpen(false)
 
       // Prepend optimistic
@@ -738,6 +756,7 @@ export default function Feed() {
         content: body,
         category: catId,
         tags: ['Feed', 'Importado'],
+        network: importNetwork || undefined,
       })
 
       toast({
@@ -766,6 +785,7 @@ export default function Feed() {
       setImportText('')
       setImportFileName(null)
       setImportCategory('')
+      setImportNetwork('')
     } catch (err: any) {
       toast({
         title: 'Erro ao importar',
@@ -1580,6 +1600,24 @@ export default function Feed() {
 
                     <div>
                       <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                        Rede do conteúdo (para os alertas)
+                      </label>
+                      <select
+                        value={composerNetwork}
+                        onChange={(e) => setComposerNetwork(e.target.value)}
+                        className="w-full h-9 rounded-xl text-xs bg-background border border-border px-3 font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                      >
+                        <option value="">Detectar automaticamente</option>
+                        {COMPOSER_NETWORKS.map((n) => (
+                          <option key={n.value} value={n.value}>
+                            {n.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
                         URL de Imagem (opcional)
                       </label>
                       <div className="flex items-center gap-2">
@@ -1624,6 +1662,7 @@ export default function Feed() {
                         setComposerTitle('')
                         setComposerContent('')
                         setComposerImage('')
+                        setComposerNetwork('')
                         setComposerAdvOpen(false)
                       }}
                       className="text-xs h-8 text-muted-foreground hover:text-foreground"
@@ -3225,21 +3264,40 @@ export default function Feed() {
               />
             </div>
 
-            <div>
-              <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
-                Categoria
-              </label>
-              <select
-                value={importCategory || categories[0]?.id || ''}
-                onChange={(e) => setImportCategory(e.target.value)}
-                className="w-full h-9 rounded-xl text-xs bg-background border border-border px-3 font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                  Categoria
+                </label>
+                <select
+                  value={importCategory || categories[0]?.id || ''}
+                  onChange={(e) => setImportCategory(e.target.value)}
+                  className="w-full h-9 rounded-xl text-xs bg-background border border-border px-3 font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                  Rede do conteúdo (para os alertas)
+                </label>
+                <select
+                  value={importNetwork}
+                  onChange={(e) => setImportNetwork(e.target.value)}
+                  className="w-full h-9 rounded-xl text-xs bg-background border border-border px-3 font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="">Detectar automaticamente</option>
+                  {COMPOSER_NETWORKS.map((n) => (
+                    <option key={n.value} value={n.value}>
+                      {n.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-1">

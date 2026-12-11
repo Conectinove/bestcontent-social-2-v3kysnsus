@@ -90,6 +90,18 @@ import {
 } from '@/services/organization-settings'
 import { ConnectorButton } from '@/components/skip/ConnectorButton'
 
+// Redes do filtro de e-mail (migration 0282) — mesmas do seletor de rede do Feed
+// e do filtro de notificações.
+const EMAIL_NETWORK_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'instagram', label: 'Instagram' },
+  { value: 'tiktok', label: 'TikTok' },
+  { value: 'facebook', label: 'Facebook' },
+  { value: 'linkedin', label: 'LinkedIn' },
+  { value: 'youtube', label: 'YouTube' },
+  { value: 'whatsapp', label: 'WhatsApp' },
+  { value: 'x', label: 'X (Twitter)' },
+]
+
 type TabKey =
   | 'master'
   | 'organization'
@@ -176,6 +188,15 @@ export default function Settings() {
   // um único digest por dia. Ausente = desligado (comportamento atual).
   const [notifyEmailDigest, setNotifyEmailDigest] = useState(user?.notify_email_digest ?? false)
   const [savingEmailDigest, setSavingEmailDigest] = useState(false)
+  // Migration 0282: horário, redes filtradas e modo do resumo (diário/semanal).
+  const [digestHour, setDigestHour] = useState<string>(String(user?.notify_digest_hour ?? 11))
+  const [savingDigestHour, setSavingDigestHour] = useState(false)
+  const [emailNetworks, setEmailNetworks] = useState<string[]>(user?.notify_email_networks ?? [])
+  const [savingEmailNetworks, setSavingEmailNetworks] = useState(false)
+  const [digestMode, setDigestMode] = useState<'daily' | 'weekly'>(
+    user?.notify_digest_mode ?? 'daily',
+  )
+  const [savingDigestMode, setSavingDigestMode] = useState(false)
 
   // Integrations state
   const [integrations, setIntegrations] = useState<
@@ -612,6 +633,96 @@ export default function Settings() {
     }
   }
 
+  // Migration 0282: horário do resumo (0–23h). Salva junto com o modo atual
+  // (diário/semanal) para o cron saber quando enviar.
+  const handleSaveDigestHour = async (hour: number) => {
+    if (!user) return
+    const previous = digestHour
+    setDigestHour(String(hour))
+    setSavingDigestHour(true)
+    try {
+      const res = await updateProfile({
+        notify_digest_hour: hour,
+        notify_digest_mode: digestMode,
+      })
+      if (res?.error) throw new Error(res.error)
+      toast({
+        title: 'Horário salvo',
+        description:
+          digestMode === 'weekly'
+            ? `Resumo semanal passará a ser enviado às ${hour}h.`
+            : `Resumo diário passará a ser enviado às ${hour}h.`,
+      })
+    } catch (err: any) {
+      setDigestHour(previous)
+      toast({
+        title: 'Erro ao salvar horário',
+        description: err?.message || 'Tente novamente em instantes.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSavingDigestHour(false)
+    }
+  }
+
+  // Migration 0282: redes de que quer receber e-mail (vazio = todas).
+  const handleSaveEmailNetworks = async (networks: string[]) => {
+    if (!user) return
+    const previous = emailNetworks
+    setEmailNetworks(networks)
+    setSavingEmailNetworks(true)
+    try {
+      const res = await updateProfile({ notify_email_networks: networks })
+      if (res?.error) throw new Error(res.error)
+      toast({
+        title: 'Preferência salva',
+        description: networks.length
+          ? `E-mails de novos conteúdos restritos a: ${networks.length} rede(s).`
+          : 'E-mails de novos conteúdos de todas as redes.',
+      })
+    } catch (err: any) {
+      setEmailNetworks(previous)
+      toast({
+        title: 'Erro ao salvar redes',
+        description: err?.message || 'Tente novamente em instantes.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSavingEmailNetworks(false)
+    }
+  }
+
+  // Migration 0282: alterna entre resumo diário e semanal (exclusivos).
+  const handleSaveDigestMode = async (mode: 'daily' | 'weekly') => {
+    if (!user) return
+    const previous = digestMode
+    setDigestMode(mode)
+    setSavingDigestMode(true)
+    try {
+      const res = await updateProfile({
+        notify_digest_mode: mode,
+        notify_digest_hour: Number(digestHour) || 11,
+      })
+      if (res?.error) throw new Error(res.error)
+      toast({
+        title: 'Preferência salva',
+        description:
+          mode === 'weekly'
+            ? 'Resumo semanal ativado (segunda-feira, no horário escolhido).'
+            : 'Resumo diário ativado, no horário escolhido.',
+      })
+    } catch (err: any) {
+      setDigestMode(previous)
+      toast({
+        title: 'Erro ao salvar modo do resumo',
+        description: err?.message || 'Tente novamente em instantes.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSavingDigestMode(false)
+    }
+  }
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
@@ -961,17 +1072,116 @@ export default function Settings() {
                       </div>
                       <div className="flex items-center justify-between py-2">
                         <div>
-                          <p className="text-sm font-medium">Resumo diário por e-mail</p>
+                          <p className="text-sm font-medium">Resumo por e-mail</p>
                           <p className="text-xs text-muted-foreground">
-                            Em vez de um e-mail por conteúdo, um resumo do dia (por volta das 11h)
+                            Em vez de um e-mail por conteúdo, um resumo no horário escolhido
                           </p>
                         </div>
                         <Switch
                           checked={notifyEmailDigest}
                           onCheckedChange={handleToggleEmailDigest}
                           disabled={savingEmailDigest || !notifyNewContent}
-                          aria-label="Resumo diário por e-mail"
+                          aria-label="Resumo por e-mail"
                         />
+                      </div>
+
+                      {notifyEmailDigest && (
+                        <>
+                          {/* Modo do resumo: diário OU semanal (exclusivos) */}
+                          <div className="pl-1 py-1 space-y-2">
+                            <p className="text-[11px] font-semibold text-muted-foreground">
+                              Frequência do resumo
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {(['daily', 'weekly'] as const).map((m) => (
+                                <button
+                                  key={m}
+                                  type="button"
+                                  onClick={() => handleSaveDigestMode(m)}
+                                  disabled={savingDigestMode || !notifyNewContent}
+                                  className={cn(
+                                    'px-3 h-8 rounded-xl text-xs font-semibold border transition-colors',
+                                    digestMode === m
+                                      ? 'border-primary bg-primary/10 text-primary'
+                                      : 'border-border text-muted-foreground hover:border-primary/40',
+                                  )}
+                                >
+                                  {m === 'daily' ? 'Diário' : 'Semanal'}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Horário do resumo (0–23h) */}
+                          <div className="pl-1 py-1 space-y-2">
+                            <label
+                              htmlFor="digest-hour-select"
+                              className="text-[11px] font-semibold text-muted-foreground block"
+                            >
+                              {digestMode === 'weekly'
+                                ? 'Horário (segunda-feira)'
+                                : 'Horário do resumo'}
+                            </label>
+                            <select
+                              id="digest-hour-select"
+                              value={digestHour}
+                              onChange={(e) => handleSaveDigestHour(Number(e.target.value))}
+                              disabled={savingDigestHour || !notifyNewContent}
+                              className="w-full max-w-xs h-9 rounded-xl text-xs bg-background border border-border px-3 font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                            >
+                              {Array.from({ length: 24 }, (_, h) => (
+                                <option key={h} value={h}>
+                                  {String(h).padStart(2, '0')}:00
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </>
+                      )}
+
+                      {/* Redes de que quer receber e-mail (vazio = todas) */}
+                      <div className="pl-1 py-2 space-y-2 border-t border-border/60">
+                        <p className="text-[11px] font-semibold text-muted-foreground">
+                          Redes de que quer receber e-mail
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {EMAIL_NETWORK_OPTIONS.map((n) => {
+                            const checked =
+                              emailNetworks.length === 0 || emailNetworks.includes(n.value)
+                            const explicit = emailNetworks.includes(n.value)
+                            return (
+                              <button
+                                key={n.value}
+                                type="button"
+                                role="checkbox"
+                                aria-checked={checked}
+                                disabled={savingEmailNetworks}
+                                onClick={() => {
+                                  if (explicit) {
+                                    handleSaveEmailNetworks(
+                                      emailNetworks.filter((v) => v !== n.value),
+                                    )
+                                  } else {
+                                    handleSaveEmailNetworks([...emailNetworks, n.value])
+                                  }
+                                }}
+                                className={cn(
+                                  'px-3 h-8 rounded-xl text-xs font-semibold border transition-colors',
+                                  checked
+                                    ? 'border-primary bg-primary/10 text-primary'
+                                    : 'border-border text-muted-foreground hover:border-primary/40',
+                                )}
+                              >
+                                {n.label}
+                              </button>
+                            )
+                          })}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          {emailNetworks.length === 0
+                            ? 'Todas as redes selecionadas (padrão).'
+                            : 'Clique em uma rede para removê-la.'}
+                        </p>
                       </div>
                     </div>
 

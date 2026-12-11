@@ -1,36 +1,42 @@
 // =========================================================================
 // Notificação de nova notícia da comunidade aos ALUNOS (sino + e-mail).
 //
-// Dois caminhos, ambos idempotentes por notícia (news_notified):
+// Três caminhos, todos idempotentes por notícia (news_notified):
 //   1. onRecordCreate de community_topics: publicação IMEDIATA (sem
 //      scheduled_at no futuro) notifica no ato;
 //   2. cron a cada 10 min: pega notícias cujo scheduled_at JÁ PASSOU e que
 //      ainda não foram notificadas (news_notified != true) e notifica —
-//      é o momento em que a notícia "entra no ar".
+//      é o momento em que a notícia "entra no ar";
+//   3. cron news_digest a cada hora no minuto 5: envia os resumos (diário
+//      e semanal) para quem chegou a hora/dia escolhido.
 //
 // Alvo: usuários verificados com role = 'member' (alunos). Admin/gestor
 // não recebe (quem publica é a equipe).
 //
-// E-MAIL (item 1 do pedido): junto da notificação in-app, cada membro recebe
-// um e-mail "Nova notícia no feed" — EXCETO:
-//   - notify_new_content = false  → nem aviso no app, nem e-mail;
-//   - notify_email_digest = true  → não recebe o e-mail instantâneo; em vez
-//     disso entra no resumo diário (cron news_daily_digest, mais abaixo).
-// O aviso no app é criado para TODO mundo com notify_new_content != false.
+// E-MAIL: junto da notificação in-app, cada membro recebe um e-mail
+// "Nova notícia no feed" — EXCETO:
+//   - notify_new_content = false → nem aviso no app, nem e-mail;
+//   - notify_email_networks (json, array) → e-mail SOMENTE das redes
+//     listadas (vazio/ausente = todas). Vale para instantâneo E digest;
+//     o aviso NO APP não é filtrado por rede;
+//   - notify_digest_mode = 'daily' (padrão) ou 'weekly' → não recebe o
+//     e-mail instantâneo; entra no resumo (cron news_digest, mais abaixo).
 //
-// REDE (item 3 do pedido): a notificação guarda notifications.network
-// (migration 0281) — a rede citada no título/tags do tópico, inferida aqui
-// com a MESMA lista de plataformas do feed (src/lib/feed-filter-favorites.ts).
+// REDE (migration 0282): community_topics.network — rede escolhida no
+// formulário de publicação. Quando vazia, cai para a inferência heurística
+// do título/tags (mesma lista do filtro de plataformas do Feed).
 //
-// DIGEST DIÁRIO (item 2 do pedido): cron 11h UTC agrega as notificações
-// new_news das últimas 24h por usuário (quem tem notify_email_digest = true
-// E notify_new_content != false) e envia UM e-mail com o resumo. O marcador
-// users.notify_digest_last_sent evita reenvio em reexecução.
+// RESUMO DIÁRIO/SEMANAL: cron news_digest roda de hora em hora (minuto 5) e
+// envia para cada usuário cuja hora escolhida (notify_digest_hour, padrão 11)
+// é a hora atual em UTC: diário todo dia; semanal só às segundas-feiras
+// (dia 1 da semana UTC). O marcador users.notify_digest_last_sent evita
+// reenvio (diário: mesmo dia; semanal: mesma semana).
 //
 // Padrão da casa (course_lesson_notify.js): handler async com await e.next()
 // antes da lógica; lógica INLINE no callback (o JSVM não vê funções de
 // top-level dentro de hooks); findRecordsByFilter NÃO lança erro quando não
-// acha — devolve lista vazia; a checagem de duplicata é por length.
+// acha — devolve lista vazia; a checagem de duplicata é por length;
+// array indexado nos loops (nunca for...of sobre Map).
 // =========================================================================
 
 onRecordCreate(async (e) => {
@@ -59,25 +65,30 @@ onRecordCreate(async (e) => {
     const newsTags = String(record.get('tags') || '')
     const message = ('Nova notícia publicada: ' + newsTitle).slice(0, 600)
 
-    // Rede da notificação: primeira rede citada no título/tags do tópico
-    // (mesma lista do filtro de plataformas do Feed). Vazio = sem rede.
-    const haystack = (newsTitle + ' ' + newsTags).toLowerCase()
-    const platforms = [
-      ['instagram', /instagram|\binsta\b/],
-      ['tiktok', /tiktok/],
-      ['facebook', /facebook/],
-      ['linkedin', /linkedin/],
-      ['x', /twitter|\bx\b/],
-      ['whatsapp', /whatsapp/],
-      ['youtube', /youtube/],
-      ['threads', /threads/],
-      ['pinterest', /pinterest/],
-    ]
-    let network = ''
-    for (let p = 0; p < platforms.length; p++) {
-      if (platforms[p][1].test(haystack)) {
-        network = platforms[p][0]
-        break
+    // Rede da notificação (migration 0282): primeiro a rede ESCOLHIDA no
+    // formulário (community_topics.network); sem escolha, inferência do
+    // título/tags. Vazio = sem rede.
+    let network = String(record.get('network') || '')
+      .toLowerCase()
+      .trim()
+    if (!network) {
+      const haystack = (newsTitle + ' ' + newsTags).toLowerCase()
+      const platforms = [
+        ['instagram', /instagram|\binsta\b/],
+        ['tiktok', /tiktok/],
+        ['facebook', /facebook/],
+        ['linkedin', /linkedin/],
+        ['x', /twitter|\bx\b/],
+        ['whatsapp', /whatsapp/],
+        ['youtube', /youtube/],
+        ['threads', /threads/],
+        ['pinterest', /pinterest/],
+      ]
+      for (let p = 0; p < platforms.length; p++) {
+        if (platforms[p][1].test(haystack)) {
+          network = platforms[p][0]
+          break
+        }
       }
     }
 
@@ -98,9 +109,10 @@ onRecordCreate(async (e) => {
         )
         if (existing.length > 0) continue
 
-        // Preferências (migration 0280 + 0281): ausente = ativado/instantâneo.
+        // Preferências (migrations 0280–0282): ausente = ativado/instantâneo.
         let wantsApp = true
         let wantsDigest = false
+        let wantsWeekly = false
         try {
           wantsApp = u.getBool('notify_new_content') !== false
         } catch (_) {
@@ -111,10 +123,25 @@ onRecordCreate(async (e) => {
         } catch (_) {
           wantsDigest = false
         }
+        try {
+          wantsWeekly = String(u.getString('notify_digest_mode') || '') === 'weekly'
+        } catch (_) {
+          wantsWeekly = false
+        }
+        // Redes de que quer receber E-MAIL (vazio/ausente = todas).
+        let emailNetworks = []
+        try {
+          const raw = u.get('notify_email_networks')
+          if (Array.isArray(raw)) emailNetworks = raw.map((s) => String(s).toLowerCase())
+        } catch (_) {
+          emailNetworks = []
+        }
         if (!wantsApp) continue // nem aviso no app, nem e-mail
 
         const userEmail = String(u.getString('email') || '').trim()
         const userName = String(u.getString('name') || 'criador')
+        const networkAllowed =
+          emailNetworks.length === 0 || !network || emailNetworks.indexOf(network) !== -1
 
         const n = new Record($app.findCollectionByNameOrId('notifications'))
         n.set('user', u.id)
@@ -126,8 +153,9 @@ onRecordCreate(async (e) => {
         $app.save(n)
         sent++
 
-        // E-mail instantâneo: quem está no digest diário não recebe este.
-        if (!wantsDigest && userEmail) {
+        // E-mail instantâneo: quem está no digest (diário ou semanal) não
+        // recebe este; e o filtro de redes vale aqui.
+        if (!wantsDigest && networkAllowed && userEmail) {
           try {
             const html =
               '<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">' +
@@ -202,23 +230,28 @@ cronAdd('news_scheduled_notify', '*/10 * * * *', () => {
         const newsTags = String(row.get('tags') || '')
         const message = ('Nova notícia publicada: ' + newsTitle).slice(0, 600)
 
-        const haystack = (newsTitle + ' ' + newsTags).toLowerCase()
-        const platforms = [
-          ['instagram', /instagram|\binsta\b/],
-          ['tiktok', /tiktok/],
-          ['facebook', /facebook/],
-          ['linkedin', /linkedin/],
-          ['x', /twitter|\bx\b/],
-          ['whatsapp', /whatsapp/],
-          ['youtube', /youtube/],
-          ['threads', /threads/],
-          ['pinterest', /pinterest/],
-        ]
-        let network = ''
-        for (let p = 0; p < platforms.length; p++) {
-          if (platforms[p][1].test(haystack)) {
-            network = platforms[p][0]
-            break
+        // Rede: escolhida no tópico (0282) ou inferida do título/tags.
+        let network = String(row.get('network') || '')
+          .toLowerCase()
+          .trim()
+        if (!network) {
+          const haystack = (newsTitle + ' ' + newsTags).toLowerCase()
+          const platforms = [
+            ['instagram', /instagram|\binsta\b/],
+            ['tiktok', /tiktok/],
+            ['facebook', /facebook/],
+            ['linkedin', /linkedin/],
+            ['x', /twitter|\bx\b/],
+            ['whatsapp', /whatsapp/],
+            ['youtube', /youtube/],
+            ['threads', /threads/],
+            ['pinterest', /pinterest/],
+          ]
+          for (let p = 0; p < platforms.length; p++) {
+            if (platforms[p][1].test(haystack)) {
+              network = platforms[p][0]
+              break
+            }
           }
         }
 
@@ -240,6 +273,7 @@ cronAdd('news_scheduled_notify', '*/10 * * * *', () => {
 
             let wantsApp = true
             let wantsDigest = false
+            let wantsWeekly = false
             try {
               wantsApp = u.getBool('notify_new_content') !== false
             } catch (_) {
@@ -250,10 +284,24 @@ cronAdd('news_scheduled_notify', '*/10 * * * *', () => {
             } catch (_) {
               wantsDigest = false
             }
+            try {
+              wantsWeekly = String(u.getString('notify_digest_mode') || '') === 'weekly'
+            } catch (_) {
+              wantsWeekly = false
+            }
+            let emailNetworks = []
+            try {
+              const raw = u.get('notify_email_networks')
+              if (Array.isArray(raw)) emailNetworks = raw.map((s) => String(s).toLowerCase())
+            } catch (_) {
+              emailNetworks = []
+            }
             if (!wantsApp) continue
 
             const userEmail = String(u.getString('email') || '').trim()
             const userName = String(u.getString('name') || 'criador')
+            const networkAllowed =
+              emailNetworks.length === 0 || !network || emailNetworks.indexOf(network) !== -1
 
             const n = new Record($app.findCollectionByNameOrId('notifications'))
             n.set('user', u.id)
@@ -265,7 +313,7 @@ cronAdd('news_scheduled_notify', '*/10 * * * *', () => {
             $app.save(n)
             sent++
 
-            if (!wantsDigest && userEmail) {
+            if (!wantsDigest && networkAllowed && userEmail) {
               try {
                 const html =
                   '<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">' +
@@ -317,17 +365,22 @@ cronAdd('news_scheduled_notify', '*/10 * * * *', () => {
   }
 })
 
-// ---- Digest diário (item 2) -------------------------------------------------
-// 11h UTC (8h de Brasília): um e-mail por usuário com o resumo das
-// notificações new_news das últimas 24h. Só quem tem notify_email_digest =
-// true E notify_new_content != false. notify_digest_last_sent guarda o início
-// da janela enviada — reexecução no mesmo dia não reenvia.
-cronAdd('news_daily_digest', '0 11 * * *', () => {
+// ---- Resumo por e-mail: diário OU semanal (item 2 + item 4) ------------------
+// Cron de hora em hora (minuto 5). Para cada usuário com notify_email_digest =
+// true e notify_new_content != false, envia quando a hora UTC atual é a hora
+// escolhida (notify_digest_hour, padrão 11):
+//   - modo 'daily' (padrão): todos os dias, resumo das últimas 24h;
+//   - modo 'weekly': só às segundas-feiras (getUTCDay() === 1), resumo dos
+//     últimos 7 dias.
+// notify_digest_last_sent evita reenvio (diário: mesmo dia; semanal: mesma
+// semana, comparando o ano+semana ISO da última execução).
+cronAdd('news_digest', '5 * * * *', () => {
   const LOG = '[NewsDigest]'
   try {
-    const windowStart = new Date(Date.now() - 86400000)
-    const windowIso = windowStart.toISOString()
-    const todayD = new Date().toISOString().slice(0, 10)
+    const now = new Date()
+    const nowUtcHour = now.getUTCHours()
+    const todayD = now.toISOString().slice(0, 10)
+    const isMonday = now.getUTCDay() === 1
 
     // Destinatários: membros verificados no digest, alertas ativados.
     const digestUsers = $app.findRecordsByFilter(
@@ -339,7 +392,8 @@ cronAdd('news_daily_digest', '0 11 * * *', () => {
     )
     if (digestUsers.length === 0) return
 
-    // Notícias new_news das últimas 24h (todas — filtra por usuário depois).
+    // Notícias new_news dos últimos 7 dias (cobre diário e semanal; filtra
+    // por usuário e janela depois).
     let newsRows = []
     try {
       newsRows = $app.findRecordsByFilter(
@@ -348,42 +402,109 @@ cronAdd('news_daily_digest', '0 11 * * *', () => {
         '-created',
         500,
         0,
-        { since: windowIso },
+        { since: new Date(Date.now() - 7 * 86400000).toISOString() },
       )
     } catch (err) {
       console.log(LOG + ' Erro ao buscar notificações da janela: ' + err)
       newsRows = []
     }
-    if (newsRows.length === 0) return // nada saiu de novo — ninguém é incomodado
-
-    const usersColId = $app.findCollectionByNameOrId('notifications').id
-    void usersColId
 
     let digestsSent = 0
     for (let d = 0; d < digestUsers.length; d++) {
       const u = digestUsers[d]
       try {
-        // Reexecução no mesmo dia: já enviou o digest de hoje.
+        // Modo e hora do resumo (migrations 0281 + 0282); padrão: diário 11h.
+        let mode = 'daily'
+        let hour = 11
+        try {
+          const savedMode = String(u.getString('notify_digest_mode') || '').toLowerCase()
+          if (savedMode === 'weekly') mode = 'weekly'
+        } catch (_) {
+          mode = 'daily'
+        }
+        try {
+          const h = u.getInt('notify_digest_hour')
+          if (h >= 0 && h <= 23) hour = h
+        } catch (_) {
+          hour = 11
+        }
+
+        // Só na hora escolhida; semanal só às segundas-feiras.
+        if (nowUtcHour !== hour) continue
+        if (mode === 'weekly' && !isMonday) continue
+
+        const userEmail = String(u.getString('email') || '').trim()
+        const userName = String(u.getString('name') || 'criador')
+        if (!userEmail) continue
+
+        // Redes de que quer receber E-MAIL (vazio/ausente = todas).
+        let emailNetworks = []
+        try {
+          const raw = u.get('notify_email_networks')
+          if (Array.isArray(raw)) emailNetworks = raw.map((s) => String(s).toLowerCase())
+        } catch (_) {
+          emailNetworks = []
+        }
+
+        // Janela: 24h (diário) ou 7 dias (semanal). Reexecução não reenvia
+        // (mesmo dia no diário; mesma semana ISO no semanal).
         let lastSent = ''
         try {
           lastSent = String(u.getString('notify_digest_last_sent') || '')
         } catch (_) {
           lastSent = ''
         }
-        if (lastSent.slice(0, 10) === todayD) continue
+        if (mode === 'daily') {
+          if (lastSent.slice(0, 10) === todayD) continue
+        } else {
+          // Semana ISO (ano + semana), calculado inline por data.
+          const weekTag = (function (date) {
+            const t = new Date(
+              Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
+            )
+            const dayNum = t.getUTCDay() || 7
+            t.setUTCDate(t.getUTCDate() + 4 - dayNum)
+            const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1))
+            const week = Math.ceil(((t - yearStart) / 86400000 + 1) / 7)
+            return t.getUTCFullYear() + '-W' + week
+          })(now)
+          let lastWeekTag = ''
+          try {
+            if (lastSent) {
+              lastWeekTag = (function (ls) {
+                const dt = new Date(ls)
+                if (isNaN(dt.getTime())) return ''
+                const t = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()))
+                const dayNum = t.getUTCDay() || 7
+                t.setUTCDate(t.getUTCDate() + 4 - dayNum)
+                const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1))
+                const week = Math.ceil(((t - yearStart) / 86400000 + 1) / 7)
+                return t.getUTCFullYear() + '-W' + week
+              })(lastSent)
+            }
+          } catch (_) {
+            lastWeekTag = ''
+          }
+          if (lastWeekTag === weekTag) continue
+        }
 
-        // Notificações deste usuário na janela (array indexado, sem for...of).
+        const windowMs = mode === 'weekly' ? 7 * 86400000 : 86400000
+        const windowIso = new Date(Date.now() - windowMs).toISOString()
+
+        // Notificações deste usuário na janela, respeitando o filtro de redes
+        // (array indexado, sem for...of).
         const userItems = []
         for (let i = 0; i < newsRows.length; i++) {
-          if (String(newsRows[i].get('user') || '') === u.id) userItems.push(newsRows[i])
+          if (String(newsRows[i].get('user') || '') !== u.id) continue
+          if (emailNetworks.length > 0) {
+            const itNet = String(newsRows[i].getString('network') || '').toLowerCase()
+            if (itNet && emailNetworks.indexOf(itNet) === -1) continue
+          }
+          userItems.push(newsRows[i])
         }
         if (userItems.length === 0) continue
 
-        const userEmail = String(u.getString('email') || '').trim()
-        const userName = String(u.getString('name') || 'criador')
-        if (!userEmail) continue
-
-        // Corpo: lista das notícias do dia (até 20), com rede quando houver.
+        // Corpo: lista das notícias (até 20), com rede quando houver.
         const platformLabels = {
           instagram: 'Instagram',
           tiktok: 'TikTok',
@@ -409,13 +530,19 @@ cronAdd('news_daily_digest', '0 11 * * *', () => {
             String(it.getString('message') || '').replace(/[<>]/g, '') +
             '</td></tr>'
         }
+        const periodLabel = mode === 'weekly' ? 'últimos 7 dias' : 'últimas 24 horas'
+        const subjectPrefix = mode === 'weekly' ? 'Resumo semanal' : 'Resumo diário'
         const html =
           '<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">' +
-          '<h2 style="color:#7c3aed;margin:0 0 4px;">📰 Seu resumo diário da comunidade</h2>' +
+          '<h2 style="color:#7c3aed;margin:0 0 4px;">📰 Seu resumo ' +
+          (mode === 'weekly' ? 'semanal' : 'diário') +
+          ' da comunidade</h2>' +
           '<p style="color:#555;font-size:13px;margin:0 0 16px;">Comunidade MidiaViva</p>' +
           '<p style="color:#555;font-size:13px;margin:0 0 14px;">Olá ' +
           userName +
-          ', isto é o que saiu de novo no feed nas últimas 24 horas (' +
+          ', isto é o que saiu de novo no feed nos ' +
+          periodLabel +
+          ' (' +
           userItems.length +
           ' novidade' +
           (userItems.length > 1 ? 's' : '') +
@@ -431,13 +558,13 @@ cronAdd('news_daily_digest', '0 11 * * *', () => {
           fromMail: $app.settings().meta.senderAddress,
           fromName: $app.settings().meta.senderName,
           to: [{ address: userEmail }],
-          subject: 'Resumo diário MidiaViva: ' + userItems.length + ' novidade(s) no feed',
+          subject: subjectPrefix + ' MidiaViva: ' + userItems.length + ' novidade(s) no feed',
           html: html,
         })
         $app.newMailClient().send(msg)
         digestsSent++
 
-        // Marca o envio (a reexecução no mesmo dia não reenvia).
+        // Marca o envio (reexecução não reenvia).
         try {
           u.set('notify_digest_last_sent', new Date().toISOString())
           $app.save(u)
@@ -448,7 +575,9 @@ cronAdd('news_daily_digest', '0 11 * * *', () => {
         console.log(LOG + ' Erro no digest do usuário: ' + uErr)
       }
     }
-    console.log(LOG + ' ' + digestsSent + ' resumo(s) diário(s) enviado(s).')
+    console.log(
+      LOG + ' ' + digestsSent + ' resumo(s) ' + (digestsSent === 1 ? '' : '') + 'enviado(s).',
+    )
   } catch (err) {
     console.warn(LOG + ' Erro geral: ' + err)
   }

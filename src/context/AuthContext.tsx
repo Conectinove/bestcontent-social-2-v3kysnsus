@@ -43,6 +43,12 @@ function mapUser(record: any): UserProfile {
     notif_email: record.notif_email ?? true,
     notif_push: record.notif_push ?? false,
     notify_whatsapp: record.notify_whatsapp ?? true,
+    notify_digest_hour:
+      typeof record.notify_digest_hour === 'number' ? record.notify_digest_hour : 11,
+    notify_email_networks: Array.isArray(record.notify_email_networks)
+      ? record.notify_email_networks
+      : [],
+    notify_digest_mode: record.notify_digest_mode === 'weekly' ? 'weekly' : 'daily',
     referral_code: record.referral_code || 'RONALDD89L',
     onboarding_completed: record.onboarding_completed ?? false,
     reminder_daily_post: record.reminder_daily_post ?? true,

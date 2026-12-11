@@ -28,6 +28,8 @@ export interface CommunityTopic {
   image_url?: string
   scheduled_at?: string
   news_notified?: boolean
+  /** Rede escolhida no formulário de publicação (migration 0282). */
+  network?: string
   created: string
   updated: string
   expand?: {
