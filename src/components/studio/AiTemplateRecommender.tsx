@@ -61,7 +61,7 @@ export const AiTemplateRecommender: React.FC<AiTemplateRecommenderProps> = ({
   if (recommendations.length === 0) return null
 
   return (
-    <div className="rounded-2xl border border-primary/20 bg-linear-to-r from-primary/5 via-purple-500/5 to-primary/5 p-3.5 sm:p-4 shadow-sm transition-all space-y-3">
+    <div className="rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/5 via-purple-500/5 to-primary/5 p-3.5 sm:p-4 shadow-sm transition-all space-y-3">
       {/* Header com High Impact Title e Selo Oficial vs Calibrado */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">

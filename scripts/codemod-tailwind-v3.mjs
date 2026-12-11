@@ -1,6 +1,11 @@
 // Codemod TEMPORÁRIO: converte classes Tailwind v4 inválidas (projeto é Tailwind v3)
 // para os equivalentes v3 já validados nas rodadas 0.0.462/0.0.463.
 // Idempotente: em execução subsequente não altera nada. Será removido após a rodada.
+// NOTA 0.0.465: a config v3 (tailwind.config.ts) também ganhou aliases com os
+// valores EXATOS do tema v4 (shadow-xs/2xs, blur/backdrop-blur xs/2xs, rounded-xs,
+// spacing 0.2/4.5/8.5/15/18/22/23/26/84/88, scale-102, ring-3, outline-hidden),
+// então essas classes já compilam mesmo sem conversão. Este codemod continua
+// útil para normalizar o código para a escala nativa v3.
 import { readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -30,8 +35,16 @@ const RULES = [
   [/\b((?:sm:|md:|lg:|xl:)?h)-18\b/g, '$1-20'],
   [/\b((?:sm:|md:|lg:|xl:)?w)-22\b/g, '$1-24'],
   [/\b((?:sm:|md:|lg:|xl:)?h)-22\b/g, '$1-24'],
+  [/\b((?:sm:|md:|lg:|xl:)?w)-84\b/g, '$1-80'],
+  [/\b((?:sm:|md:|lg:|xl:)?h)-84\b/g, '$1-80'],
   [/\b((?:sm:|md:|lg:|xl:)?w)-88\b/g, '$1-96'],
   [/\b((?:sm:|md:|lg:|xl:)?h)-88\b/g, '$1-96'],
+  [/\b((?:sm:|md:|lg:|xl:)?w)-15\b/g, '$1-16'],
+  [/\b((?:sm:|md:|lg:|xl:)?h)-15\b/g, '$1-16'],
+  [/\b((?:sm:|md:|lg:|xl:)?w)-23\b/g, '$1-24'],
+  [/\b((?:sm:|md:|lg:|xl:)?h)-23\b/g, '$1-24'],
+  [/\b((?:sm:|md:|lg:|xl:)?w)-26\b/g, '$1-28'],
+  [/\b((?:sm:|md:|lg:|xl:)?h)-26\b/g, '$1-28'],
   [/\bscale-102\b/g, 'scale-105'],
   [/\bring-3\b/g, 'ring-2'],
 ]

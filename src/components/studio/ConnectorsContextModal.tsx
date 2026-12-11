@@ -568,7 +568,7 @@ export const ConnectorsContextModal: React.FC<ConnectorsContextModalProps> = ({
         <DialogHeader className="p-5 sm:p-6 pb-4 border-b border-slate-800 bg-slate-900/80">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-start gap-3 min-w-0">
-              <div className="w-10 h-10 shrink-0 rounded-2xl bg-linear-to-br from-purple-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-900/40">
+              <div className="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-900/40">
                 <Sparkles className="w-5 h-5 text-white" />
               </div>
               <div className="min-w-0">

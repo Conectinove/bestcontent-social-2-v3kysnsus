@@ -748,7 +748,7 @@ export const MagicAuthorEditor: React.FC<MagicAuthorEditorProps> = ({
             <main className="flex-1 overflow-y-auto p-4 sm:p-8 space-y-6">
               {/* Hero Banner do Módulo Ativo */}
               {activeModule && (
-                <div className="p-6 sm:p-8 rounded-3xl bg-linear-to-r from-purple-900/80 via-purple-950/60 to-slate-900 border border-purple-800/40 shadow-xl relative overflow-hidden">
+                <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-purple-900/80 via-purple-950/60 to-slate-900 border border-purple-800/40 shadow-xl relative overflow-hidden">
                   <div className="relative z-10 space-y-2 max-w-3xl">
                     <div className="flex items-center gap-2">
                       <Badge className="bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-bold uppercase tracking-wider">
