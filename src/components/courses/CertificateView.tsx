@@ -46,6 +46,19 @@ function CertificateMarkup({ cert }: { cert: CourseCertificate }) {
             emitido em <span className="font-medium text-foreground">{completed}</span>
           </p>
         )}
+        {cert.revoked && (
+          <div className="mx-auto rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2">
+            <p className="text-xs font-bold uppercase tracking-widest text-destructive">
+              Certificado revogado
+            </p>
+            {cert.revoked_at && (
+              <p className="mt-0.5 text-[11px] text-destructive/90">
+                Revogado em {formatCertificateDate(cert.revoked_at)}
+                {cert.revoke_reason ? ` · ${cert.revoke_reason}` : ''}
+              </p>
+            )}
+          </div>
+        )}
         <div className="mx-auto mt-4 inline-block rounded-md border border-dashed border-border bg-muted/50 px-4 py-2">
           <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
             Código de verificação
@@ -94,6 +107,20 @@ function certificatePrintHtml(cert: CourseCertificate): string {
   <div class="code"><span style="font-size:10px;letter-spacing:.1em;color:#888">CÓDIGO DE VERIFICAÇÃO</span><br><b>${esc(
     cert.code || '—',
   )}</b></div>
+  ${
+    cert.revoked
+      ? `<div style="margin-top:20px;padding:12px 18px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2">
+          <p style="font-size:14px;font-weight:700;letter-spacing:.2em;color:#dc2626;text-transform:uppercase">Certificado revogado</p>
+          ${
+            cert.revoked_at
+              ? `<p style="margin-top:4px;font-size:12px;color:#7f1d1d">Revogado em ${esc(
+                  formatCertificateDate(cert.revoked_at),
+                )}${cert.revoke_reason ? ` · ${esc(cert.revoke_reason)}` : ''}</p>`
+              : ''
+          }
+        </div>`
+      : ''
+  }
   ${
     cert.code
       ? `<p class="verify">Verifique em <a href="${esc(certificateVerifyUrl(cert.code))}">${esc(

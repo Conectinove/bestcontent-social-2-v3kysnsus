@@ -1,284 +1,377 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Award, Copy, ExternalLink, Loader2, Search, Users } from 'lucide-react'
+import { BadgeCheck, Ban, CheckCircle2, Eye, Search, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { useToast } from '@/hooks/use-toast'
-import { listAllCertificates } from '@/services/course-certificates'
-import type { CourseCertificate } from '@/services/course-certificates'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { CertificateDialog, formatCertificateDate } from '@/components/courses/CertificateView'
+import { listAllCertificates, setCertificateRevoked } from '@/services/course-certificates'
+import type { CourseCertificate } from '@/services/course-certificates'
+import { useToast } from '@/hooks/use-toast'
+
+type StatusFilter = 'todos' | 'validos' | 'revogados'
 
 /**
  * IssuedCertificatesPanel — lista ADMINISTRATIVA de todos os certificados
- * emitidos na plataforma (course_certificates, de todos os alunos), dentro da
- * aba "Cursos" do Labs (/app/labs), onde o dono de curso/professor já gerencia
- * o catálogo e emite certificados. Diferente da seção "Meus certificados" do
- * perfil do aluno, que lista só os do usuário logado.
- *
- * Cada item mostra nome do aluno, curso, data de emissão e código de
- * verificação, com atalho para a verificação pública
- * (/verificar-certificado/{codigo}) e para o diálogo imprimível existente
- * (CertificateView).
+ * emitidos na plataforma (course_certificates), exibida na aba "Cursos" dos
+ * Labs (só admins). Permite buscar por aluno, filtrar por curso e por estado
+ * (válido/revogado), abrir o diálogo imprimível e REVOGAR/REATIVAR via
+ * /backend/v1/certificates/revoke (hook certificate_revoke.js, admin-only).
  */
 export function IssuedCertificatesPanel() {
-  const { toast } = useToast()
+  const [certificates, setCertificates] = useState<CourseCertificate[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [certificates, setCertificates] = useState<CourseCertificate[]>([])
-
-  const [nameSearch, setNameSearch] = useState('')
-  const [courseFilter, setCourseFilter] = useState<string>('all')
-  const [courseSearch, setCourseSearch] = useState('')
-  const [certOpen, setCertOpen] = useState(false)
+  const [studentQuery, setStudentQuery] = useState('')
+  const [courseFilter, setCourseFilter] = useState('todos')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('todos')
   const [activeCert, setActiveCert] = useState<CourseCertificate | null>(null)
+  const [certOpen, setCertOpen] = useState(false)
 
-  useEffect(() => {
-    let alive = true
+  // Estado do diálogo de revogação/reativação (cert + qual ação).
+  const [revokeTarget, setRevokeTarget] = useState<CourseCertificate | null>(null)
+  const [revokeMode, setRevokeMode] = useState<'revogar' | 'reativar'>('revogar')
+  const [revokeReason, setRevokeReason] = useState('')
+  const [revokeBusy, setRevokeBusy] = useState(false)
+
+  const { toast } = useToast()
+
+  const load = async () => {
     setLoading(true)
     setError(null)
-    listAllCertificates()
-      .then((rows) => {
-        if (alive) setCertificates(rows)
-      })
-      .catch(() => {
-        if (alive) setError('Não foi possível carregar os certificados emitidos.')
-      })
-      .finally(() => {
-        if (alive) setLoading(false)
-      })
-    return () => {
-      alive = false
+    try {
+      const rows = await listAllCertificates()
+      setCertificates(rows)
+    } catch (err) {
+      console.error('[IssuedCertificatesPanel] Falha ao carregar certificados:', err)
+      setError('Não foi possível carregar os certificados emitidos.')
+    } finally {
+      setLoading(false)
     }
+  }
+
+  useEffect(() => {
+    void load()
   }, [])
 
-  // Cursos distintos que já têm certificado emitido (para o filtro), com
-  // contagem por curso.
   const courseOptions = useMemo(() => {
     const map = new Map<string, string>()
-    for (const cert of certificates) {
-      const title = cert.expand?.course?.title || cert.course_title || 'Curso'
-      if (!map.has(cert.course)) map.set(cert.course, title)
+    for (const c of certificates) {
+      const id = c.course
+      const title = c.expand?.course?.title || c.course_title || 'Curso'
+      if (!map.has(id)) map.set(id, title)
     }
     return Array.from(map.entries())
-      .map(([id, title]) => ({ id, title }))
-      .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'))
   }, [certificates])
 
   const filtered = useMemo(() => {
-    const qName = nameSearch.trim().toLowerCase()
-    const qCourse = courseSearch.trim().toLowerCase()
-    return certificates.filter((cert) => {
-      if (courseFilter !== 'all' && cert.course !== courseFilter) return false
-      const studentName = cert.expand?.user?.name || cert.user_name || ''
-      if (qName && !studentName.toLowerCase().includes(qName)) return false
-      if (qCourse) {
-        const courseTitle = (cert.expand?.course?.title || cert.course_title || '').toLowerCase()
-        if (!courseTitle.includes(qCourse)) return false
-      }
-      return true
+    const q = studentQuery.trim().toLocaleLowerCase('pt-BR')
+    return certificates.filter((c) => {
+      if (statusFilter === 'validos' && c.revoked) return false
+      if (statusFilter === 'revogados' && !c.revoked) return false
+      if (courseFilter !== 'todos' && c.course !== courseFilter) return false
+      if (!q) return true
+      const name = (c.user_name || c.expand?.user?.name || '').toLocaleLowerCase('pt-BR')
+      return name.includes(q)
     })
-  }, [certificates, nameSearch, courseFilter, courseSearch])
+  }, [certificates, studentQuery, courseFilter, statusFilter])
 
-  const hasFilters =
-    nameSearch.trim() !== '' || courseFilter !== 'all' || courseSearch.trim() !== ''
-
-  const clearFilters = () => {
-    setNameSearch('')
-    setCourseFilter('all')
-    setCourseSearch('')
-  }
+  const revokedCount = certificates.filter((c) => c.revoked).length
 
   const openCert = (cert: CourseCertificate) => {
     setActiveCert(cert)
     setCertOpen(true)
   }
 
-  const copyCode = async (code: string) => {
+  const openRevokeDialog = (cert: CourseCertificate) => {
+    setRevokeTarget(cert)
+    setRevokeMode(cert.revoked ? 'reativar' : 'revogar')
+    setRevokeReason('')
+  }
+
+  const confirmRevoke = async () => {
+    if (!revokeTarget) return
+    setRevokeBusy(true)
     try {
-      await navigator.clipboard.writeText(code)
-      toast({ title: 'Código copiado', description: code })
-    } catch {
-      toast({ variant: 'destructive', title: 'Não foi possível copiar o código.' })
+      await setCertificateRevoked(revokeTarget.code, revokeMode === 'revogar', revokeReason)
+      setCertificates((prev) =>
+        prev.map((c) =>
+          c.id === revokeTarget.id
+            ? {
+                ...c,
+                revoked: revokeMode === 'revogar',
+                revoked_at: revokeMode === 'revogar' ? new Date().toISOString() : undefined,
+                revoke_reason: revokeMode === 'revogar' ? revokeReason : undefined,
+              }
+            : c,
+        ),
+      )
+      toast({
+        title: revokeMode === 'revogar' ? 'Certificado revogado' : 'Certificado reativado',
+        description:
+          revokeMode === 'revogar'
+            ? `O certificado ${revokeTarget.code} não passa mais na verificação pública como válido.`
+            : `O certificado ${revokeTarget.code} volta a ser considerado válido.`,
+      })
+      setRevokeTarget(null)
+    } catch (err) {
+      console.error('[IssuedCertificatesPanel] Falha ao atualizar certificado:', err)
+      toast({
+        title: 'Erro ao atualizar certificado',
+        description: 'Tente novamente em instantes.',
+        variant: 'destructive',
+      })
+    } finally {
+      setRevokeBusy(false)
     }
   }
 
   return (
-    <section aria-labelledby="issued-certificates-heading" className="space-y-3 pt-2">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h2
-          id="issued-certificates-heading"
-          className="text-lg font-semibold flex items-center gap-2"
-        >
-          <Award className="h-5 w-5 text-primary" aria-hidden="true" />
-          Certificados emitidos
-        </h2>
-        <Badge variant="secondary" className="text-xs">
-          {filtered.length} de {certificates.length} emitido(s)
+    <Card className="rounded-2xl border-border/80 bg-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
+        <h2 className="text-base font-bold">Certificados emitidos</h2>
+        <Badge variant="secondary" className="ml-1 font-mono text-[11px]">
+          {certificates.length}
         </Badge>
+        {revokedCount > 0 && (
+          <Badge variant="destructive" className="font-mono text-[11px]">
+            {revokedCount} revogado{revokedCount > 1 ? 's' : ''}
+          </Badge>
+        )}
       </div>
-      <p className="text-xs text-muted-foreground">
-        Todos os certificados da plataforma, de todos os alunos. Compartilhe o código para
-        verificação pública em /verificar-certificado/{'{'}código{'}'}.
+      <p className="mt-1 text-xs text-muted-foreground">
+        Lista administrativa de todos os certificados da plataforma. Revogar marca o certificado
+        como inválido na verificação pública; a operação pode ser desfeita com Reativar.
       </p>
 
-      {/* Busca por nome do aluno + filtro/busca por curso */}
-      <div className="flex flex-col sm:flex-row gap-2">
-        <div className="relative flex-1">
-          <Users
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            value={nameSearch}
-            onChange={(e) => setNameSearch(e.target.value)}
-            placeholder="Buscar por nome do aluno…"
-            className="pl-8"
-            aria-label="Buscar certificados por nome do aluno"
-            autoComplete="off"
-          />
-        </div>
-        <Select value={courseFilter} onValueChange={setCourseFilter}>
-          <SelectTrigger className="w-full sm:w-52" aria-label="Filtrar por curso">
-            <SelectValue placeholder="Todos os cursos" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os cursos</SelectItem>
-            {courseOptions.map((c) => (
-              <SelectItem key={c.id} value={c.id}>
-                {c.title}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      {/* Busca + filtros */}
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <Input
-            value={courseSearch}
-            onChange={(e) => setCourseSearch(e.target.value)}
-            placeholder="Buscar por curso…"
-            className="pl-8"
-            aria-label="Buscar certificados por curso"
-            autoComplete="off"
+            value={studentQuery}
+            onChange={(e) => setStudentQuery(e.target.value)}
+            placeholder="Buscar por nome do aluno"
+            aria-label="Buscar por nome do aluno"
+            className="pl-9"
           />
         </div>
+        <select
+          value={courseFilter}
+          onChange={(e) => setCourseFilter(e.target.value)}
+          aria-label="Filtrar por curso"
+          className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="todos">Todos os cursos</option>
+          {courseOptions.map(([id, title]) => (
+            <option key={id} value={id}>
+              {title}
+            </option>
+          ))}
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+          aria-label="Filtrar por estado do certificado"
+          className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="todos">Todos os estados</option>
+          <option value="validos">Somente válidos</option>
+          <option value="revogados">Somente revogados</option>
+        </select>
       </div>
 
       {loading ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Skeleton className="h-24 w-full rounded-xl" />
-          <Skeleton className="h-24 w-full rounded-xl" />
+        <div className="mt-4 space-y-2">
+          <Skeleton className="h-14 w-full rounded-xl" />
+          <Skeleton className="h-14 w-full rounded-xl" />
+          <Skeleton className="h-14 w-full rounded-xl" />
         </div>
       ) : error ? (
-        <div className="rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-center text-sm text-destructive">
-          {error}
-        </div>
-      ) : certificates.length === 0 ? (
-        <Card className="rounded-2xl p-8 text-center">
-          <Award className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
-          <p className="mt-3 text-sm font-medium">Nenhum certificado emitido ainda</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Certificados são gerados automaticamente quando um aluno conclui 100% de um curso.
-          </p>
-        </Card>
-      ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border p-8 text-center">
-          <p className="text-sm font-medium">Nenhum certificado corresponde aos filtros atuais</p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="mt-3 rounded-xl"
-            onClick={clearFilters}
-          >
-            Limpar filtros
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3">
+          <p className="text-sm text-destructive">{error}</p>
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            Tentar novamente
           </Button>
         </div>
+      ) : filtered.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          {certificates.length === 0
+            ? 'Nenhum certificado emitido ainda — eles aparecem aqui quando um aluno conclui 100% de um curso.'
+            : 'Nenhum certificado corresponde aos filtros atuais.'}
+        </p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2" aria-label="Certificados emitidos na plataforma">
-          {filtered.map((cert) => {
-            const studentName = cert.expand?.user?.name || cert.user_name || 'Aluno(a)'
-            const courseTitle = cert.expand?.course?.title || cert.course_title || 'Curso'
-            return (
-              <li key={cert.id}>
-                <Card className="flex h-full flex-col gap-2 rounded-xl border-primary/30 bg-primary/5 p-4">
-                  <div className="flex items-start gap-3">
-                    <Award className="h-8 w-8 shrink-0 text-primary" aria-hidden="true" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{studentName}</p>
-                      <p className="truncate text-xs text-muted-foreground">{courseTitle}</p>
-                    </div>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Emitido em {formatCertificateDate(cert.completed_at || cert.created)}
+        <ul className="mt-4 space-y-2">
+          {filtered.map((cert) => (
+            <li
+              key={cert.id}
+              className={
+                cert.revoked
+                  ? 'flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3'
+                  : 'flex flex-wrap items-center gap-3 rounded-xl border border-border/80 bg-background p-3'
+              }
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="truncate text-sm font-semibold">
+                    {cert.expand?.user?.name || cert.user_name || 'Aluno'}
                   </p>
-                  {cert.code && (
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span
-                        className="truncate font-mono text-[11px] text-muted-foreground"
-                        title={cert.code}
-                      >
-                        {cert.code}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 shrink-0"
-                        onClick={() => void copyCode(cert.code)}
-                        aria-label={`Copiar código de verificação ${cert.code}`}
-                      >
-                        <Copy className="h-3 w-3" aria-hidden="true" />
-                      </Button>
-                    </div>
-                  )}
-                  <div className="mt-auto flex items-center gap-2 pt-1">
-                    {cert.code && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="rounded-xl text-xs"
-                        onClick={() =>
-                          window.open(
-                            `/verificar-certificado/${encodeURIComponent(cert.code)}`,
-                            '_blank',
-                          )
-                        }
-                      >
-                        <ExternalLink className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
-                        Verificar
-                      </Button>
-                    )}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="rounded-xl text-xs"
-                      onClick={() => openCert(cert)}
+                  {cert.revoked ? (
+                    <Badge variant="destructive" className="text-[11px]">
+                      Revogado
+                    </Badge>
+                  ) : (
+                    <Badge
+                      variant="outline"
+                      className="border-emerald-500/50 text-[11px] text-emerald-700 dark:text-emerald-400"
                     >
-                      Ver certificado
-                    </Button>
-                  </div>
-                </Card>
-              </li>
-            )
-          })}
+                      Válido
+                    </Badge>
+                  )}
+                </div>
+                <p className="truncate text-xs text-muted-foreground">
+                  {cert.expand?.course?.title || cert.course_title || 'Curso'} · Emitido em{' '}
+                  {formatCertificateDate(cert.completed_at || cert.created)}
+                </p>
+                {cert.code && (
+                  <p className="truncate font-mono text-[11px] text-muted-foreground">
+                    {cert.code}
+                  </p>
+                )}
+                {cert.revoked && cert.revoked_at && (
+                  <p className="mt-1 text-[11px] font-medium text-destructive">
+                    Revogado em {formatCertificateDate(cert.revoked_at)}
+                    {cert.revoke_reason ? ` · Motivo: ${cert.revoke_reason}` : ' · Sem motivo'}
+                  </p>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => openCert(cert)}
+                  aria-label={`Ver certificado de ${cert.expand?.user?.name || cert.user_name || 'aluno'}`}
+                >
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                  Ver
+                </Button>
+                <Button
+                  size="sm"
+                  variant={cert.revoked ? 'outline' : 'destructive'}
+                  onClick={() => openRevokeDialog(cert)}
+                >
+                  {cert.revoked ? (
+                    <>
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      Reativar
+                    </>
+                  ) : (
+                    <>
+                      <Ban className="h-4 w-4" aria-hidden="true" />
+                      Revogar
+                    </>
+                  )}
+                </Button>
+              </div>
+            </li>
+          ))}
         </ul>
       )}
 
+      {/* Diálogo imprimível do certificado (mesmo da página do curso / perfil). */}
       <CertificateDialog cert={activeCert} open={certOpen} onOpenChange={setCertOpen} />
-    </section>
+
+      {/* Diálogo de confirmação de revogação / reativação. */}
+      <Dialog
+        open={revokeTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setRevokeTarget(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {revokeMode === 'revogar' ? (
+                <>
+                  <Ban className="h-5 w-5 text-destructive" aria-hidden="true" />
+                  Revogar certificado
+                </>
+              ) : (
+                <>
+                  <BadgeCheck className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+                  Reativar certificado
+                </>
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              {revokeMode === 'revogar'
+                ? 'O certificado deixará de aparecer como válido na verificação pública. O aluno continua podendo vê-lo no perfil, marcado como revogado. Essa ação pode ser desfeita com Reativar.'
+                : 'O certificado voltará a ser considerado válido na verificação pública e no perfil do aluno.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {revokeTarget && (
+            <div className="rounded-xl border border-border/80 bg-muted/40 p-3 text-sm">
+              <p className="font-semibold">
+                {revokeTarget.expand?.user?.name || revokeTarget.user_name || 'Aluno'}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {revokeTarget.expand?.course?.title || revokeTarget.course_title || 'Curso'} ·{' '}
+                <span className="font-mono">{revokeTarget.code}</span>
+              </p>
+            </div>
+          )}
+
+          {revokeMode === 'revogar' && (
+            <div className="space-y-1.5">
+              <Label htmlFor="revoke-reason">Motivo da revogação (opcional)</Label>
+              <Textarea
+                id="revoke-reason"
+                value={revokeReason}
+                onChange={(e) => setRevokeReason(e.target.value)}
+                placeholder="Ex.: fraude comprovada na conclusão, solicitação do aluno, erro de emissão…"
+                rows={3}
+                maxLength={500}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Aparece na listagem admin e na verificação pública (até 500 caracteres).
+              </p>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => setRevokeTarget(null)} disabled={revokeBusy}>
+              Cancelar
+            </Button>
+            <Button
+              variant={revokeMode === 'revogar' ? 'destructive' : 'default'}
+              onClick={() => void confirmRevoke()}
+              disabled={revokeBusy}
+            >
+              {revokeBusy
+                ? 'Salvando…'
+                : revokeMode === 'revogar'
+                  ? 'Revogar certificado'
+                  : 'Reativar certificado'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Card>
   )
 }

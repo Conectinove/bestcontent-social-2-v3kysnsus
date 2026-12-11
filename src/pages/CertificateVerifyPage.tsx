@@ -157,24 +157,50 @@ function VerifySearchForm({
   )
 }
 
-/** Cartão de resultado "encontrado" — reusa o layout imprimível do app. */
+/** Cartão de resultado "encontrado" — reusa o layout imprimível do app.
+ *  Quando o certificado está revogado, o selo verde dá lugar ao vermelho. */
 function ValidResult({ cert, onPrint }: { cert: PublicCertificate; onPrint: () => void }) {
+  const revoked = !!cert.revoked
   return (
     <div className="space-y-6" role="status">
-      <div className="flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-        <BadgeCheck className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" aria-hidden />
-        <div>
-          <p className="text-base font-bold text-emerald-700 dark:text-emerald-400">
-            Certificado válido
-          </p>
-          <p className="text-sm text-emerald-700/90 dark:text-emerald-400/90">
-            Este certificado foi emitido pelo MidiaViva e conferido no momento da consulta.
-          </p>
+      {revoked ? (
+        <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4">
+          <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-destructive" aria-hidden />
+          <div>
+            <p className="text-base font-bold text-destructive">Certificado revogado</p>
+            <p className="text-sm text-destructive/90">
+              Este certificado foi emitido pelo MidiaViva, mas foi revogado e{' '}
+              <strong>não é mais válido</strong>.
+              {cert.revoked_at
+                ? ` Revogado em ${formatCertificateDate(cert.revoked_at)}${
+                    cert.revoke_reason ? ` — Motivo: ${cert.revoke_reason}` : ''
+                  }`
+                : ''}
+            </p>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+          <BadgeCheck className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" aria-hidden />
+          <div>
+            <p className="text-base font-bold text-emerald-700 dark:text-emerald-400">
+              Certificado válido
+            </p>
+            <p className="text-sm text-emerald-700/90 dark:text-emerald-400/90">
+              Este certificado foi emitido pelo MidiaViva e conferido no momento da consulta.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Mesmo layout imprimível do CertificateView (borda dupla, selo, tipografia). */}
-      <div className="relative overflow-hidden rounded-xl border-4 border-double border-primary/40 bg-gradient-to-br from-background via-primary/5 to-background p-6 text-center shadow-lg sm:p-8">
+      <div
+        className={`relative overflow-hidden rounded-xl border-4 border-double ${
+          revoked
+            ? 'border-destructive/40 bg-gradient-to-br from-background via-destructive/5 to-background'
+            : 'border-primary/40 bg-gradient-to-br from-background via-primary/5 to-background'
+        } p-6 text-center shadow-lg sm:p-8`}
+      >
         <div className="pointer-events-none absolute inset-3 rounded-lg border border-primary/20" />
         <div className="relative space-y-4">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
@@ -214,6 +240,7 @@ function ValidResult({ cert, onPrint }: { cert: PublicCertificate; onPrint: () =
 
 /** Lista de resultados da busca por nome — cards com apenas campos públicos. */
 function NameResults({ results, name }: { results: PublicCertificate[]; name: string }) {
+  const revokedCount = results.filter((r) => r.revoked).length
   return (
     <div className="space-y-4" role="status">
       <div className="flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
@@ -228,6 +255,12 @@ function NameResults({ results, name }: { results: PublicCertificate[]; name: st
             Emitidos pelo MidiaViva para “{name}”. Toque em um resultado para ver o certificado
             completo.
           </p>
+          {revokedCount > 0 && (
+            <p className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
+              Atenção: {revokedCount}
+              {revokedCount === 1 ? ' deles está revogado' : ' deles estão revogados'}.
+            </p>
+          )}
         </div>
       </div>
 
@@ -238,17 +271,31 @@ function NameResults({ results, name }: { results: PublicCertificate[]; name: st
               to={`/verificar-certificado/${encodeURIComponent(cert.code)}`}
               className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-sm transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10">
-                <BadgeCheck className="h-5 w-5 text-emerald-600" aria-hidden />
+              <span
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                  cert.revoked ? 'bg-destructive/10' : 'bg-emerald-500/10'
+                }`}
+              >
+                {cert.revoked ? (
+                  <AlertTriangle className="h-5 w-5 text-destructive" aria-hidden />
+                ) : (
+                  <BadgeCheck className="h-5 w-5 text-emerald-600" aria-hidden />
+                )}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-bold text-foreground">
                     {cert.user_name || 'Aluno(a)'}
                   </span>
-                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-                    Certificado válido
-                  </span>
+                  {cert.revoked ? (
+                    <span className="rounded-full border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-destructive">
+                      Revogado
+                    </span>
+                  ) : (
+                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+                      Certificado válido
+                    </span>
+                  )}
                 </span>
                 <span className="mt-0.5 block truncate text-sm text-muted-foreground">
                   {cert.course_title || 'Curso'} · emitido em{' '}
@@ -402,6 +449,20 @@ export default function CertificateVerifyPage() {
       <p class="label">concluiu com sucesso o curso</p>
       <p class="course">${esc(cert.course_title || 'Curso')}</p>
       <p class="date">emitido em ${esc(formatCertificateDate(cert.issued_at))}</p>
+      ${
+        cert.revoked
+          ? `<div style="margin-top:20px;padding:12px 18px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2">
+              <p style="font-size:14px;font-weight:700;letter-spacing:.2em;color:#dc2626;text-transform:uppercase">Certificado revogado</p>
+              ${
+                cert.revoked_at
+                  ? `<p style="margin-top:4px;font-size:12px;color:#7f1d1d">Revogado em ${esc(
+                      formatCertificateDate(cert.revoked_at),
+                    )}${cert.revoke_reason ? ` · ${esc(cert.revoke_reason)}` : ''}</p>`
+                  : ''
+              }
+            </div>`
+          : ''
+      }
       <div class="code"><span style="font-size:10px;letter-spacing:.1em;color:#888">CÓDIGO DE VERIFICAÇÃO</span><br><b>${esc(
         cert.code || '—',
       )}</b></div>

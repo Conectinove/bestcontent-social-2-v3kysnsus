@@ -60,6 +60,9 @@ routerAdd('GET', '/backend/v1/certificates/verify/{code}', (e) => {
   const issuedAt =
     completedAt && !completedAt.isZero() ? completedAt.string() : cert.created().string()
 
+  // Estado de revogação (0286): revoked + quando/motivo, sem ids internos.
+  const revokedAt = cert.getDateTime('revoked_at')
+
   // Só campos públicos — sem e-mail, telefone ou ids internos do aluno.
   return e.json(200, {
     success: true,
@@ -68,6 +71,9 @@ routerAdd('GET', '/backend/v1/certificates/verify/{code}', (e) => {
       course_title: cert.getString('course_title'),
       code: cert.getString('code'),
       issued_at: issuedAt,
+      revoked: cert.getBool('revoked'),
+      revoked_at: revokedAt && !revokedAt.isZero() ? revokedAt.string() : '',
+      revoke_reason: cert.getString('revoke_reason'),
     },
   })
 })
@@ -109,12 +115,16 @@ routerAdd('GET', '/backend/v1/certificates/verify-by-name', (e) => {
     const completedAt = cert.getDateTime('completed_at')
     const issuedAt =
       completedAt && !completedAt.isZero() ? completedAt.string() : cert.created().string()
+    const revokedAt = cert.getDateTime('revoked_at')
     // Só campos públicos — nunca e-mail, telefone ou ids internos.
     results.push({
       user_name: stored,
       course_title: cert.getString('course_title'),
       code: cert.getString('code'),
       issued_at: issuedAt,
+      revoked: cert.getBool('revoked'),
+      revoked_at: revokedAt && !revokedAt.isZero() ? revokedAt.string() : '',
+      revoke_reason: cert.getString('revoke_reason'),
     })
   }
 

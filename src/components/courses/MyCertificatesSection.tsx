@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Award, GraduationCap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CertificateDialog, formatCertificateDate } from '@/components/courses/CertificateView'
 import type { CourseCertificate } from '@/services/course-certificates'
@@ -57,15 +58,28 @@ export function MyCertificatesSection({ loading, certificates }: MyCertificatesS
               <Card className="flex h-full items-center gap-3 rounded-xl border-primary/30 bg-primary/5 p-4">
                 <Award className="h-8 w-8 shrink-0 text-primary" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">
-                    {cert.expand?.course?.title || cert.course_title}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate text-sm font-semibold">
+                      {cert.expand?.course?.title || cert.course_title}
+                    </p>
+                    {cert.revoked && (
+                      <Badge variant="destructive" className="text-[10px]">
+                        Revogado
+                      </Badge>
+                    )}
+                  </div>
                   <p className="text-xs text-muted-foreground">
                     Emitido em {formatCertificateDate(cert.completed_at || cert.created)}
                   </p>
                   {cert.code && (
                     <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
                       {cert.code}
+                    </p>
+                  )}
+                  {cert.revoked && cert.revoked_at && (
+                    <p className="mt-1 text-[11px] font-medium text-destructive">
+                      Revogado em {formatCertificateDate(cert.revoked_at)}
+                      {cert.revoke_reason ? ` · Motivo: ${cert.revoke_reason}` : ''}
                     </p>
                   )}
                 </div>

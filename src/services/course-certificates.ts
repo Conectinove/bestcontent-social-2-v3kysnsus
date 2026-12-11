@@ -18,6 +18,10 @@ export interface CourseCertificate {
   completed_at: string
   created: string
   updated: string
+  /** Revogado administrativamente (migration 0286 — revogação de certificados). */
+  revoked?: boolean
+  revoked_at?: string
+  revoke_reason?: string
   expand?: {
     course?: CtLabsCourse
     user?: { id: string; name: string; email: string; avatar?: string }
@@ -100,6 +104,23 @@ export async function getCertificateByCode(code: string): Promise<CourseCertific
   } catch {
     return null
   }
+}
+
+/**
+ * Revoga (ou reativa) um certificado — ação administrativa. Passa sempre pelo
+ * hook certificate_revoke.js (POST /backend/v1/certificates/revoke), que valida
+ * users.role = 'admin' no servidor; a API rule update de 0286 é só defesa extra.
+ */
+export async function setCertificateRevoked(
+  code: string,
+  revoke: boolean,
+  reason?: string,
+): Promise<{ code: string; revoked: boolean; revoked_at?: string; revoke_reason?: string }> {
+  const res = await pb.send('/backend/v1/certificates/revoke', {
+    method: 'POST',
+    body: { code, revoke, reason: reason || '' },
+  })
+  return res.certificate
 }
 
 /**

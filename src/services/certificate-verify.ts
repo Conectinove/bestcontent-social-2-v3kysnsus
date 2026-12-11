@@ -6,6 +6,12 @@ export interface PublicCertificate {
   course_title: string
   code: string
   issued_at: string
+  /** Revogado administrativamente (migration 0286). */
+  revoked: boolean
+  /** Data/hora da revogação (string ISO do PocketBase, vazia quando não revogado). */
+  revoked_at?: string
+  /** Motivo informado pelo admin na revogação (pode ser vazio). */
+  revoke_reason?: string
 }
 
 /** Busca pública (sem auth) de um certificado pelo código de verificação. */
