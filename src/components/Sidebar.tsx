@@ -93,7 +93,7 @@ export function Sidebar({
     }
     const firstLetter = (brand?.name || 'M')[0].toUpperCase()
     return (
-      <div className="w-full h-full rounded-lg bg-gradient-to-br from-purple-600 to-indigo-700 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+      <div className="w-full h-full rounded-lg bg-gradient-to-br from-purple-600 to-indigo-700 text-white flex items-center justify-center font-bold text-xs shadow-subtle">
         {firstLetter}
       </div>
     )

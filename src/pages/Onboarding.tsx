@@ -522,7 +522,7 @@ export default function Onboarding() {
             onClick={() => navigate('/app/feed')}
             className="flex items-center gap-2 cursor-pointer select-none shrink-0"
           >
-            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center text-white text-xs font-black shadow-xs">
+            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center text-white text-xs font-black shadow-subtle">
               b
             </div>
             <div className="flex items-baseline gap-1">
