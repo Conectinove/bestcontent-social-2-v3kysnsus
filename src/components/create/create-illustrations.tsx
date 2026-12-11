@@ -6,9 +6,9 @@ export function ImagesCardIllustration() {
       {/* Decorative stacked cards */}
       <div className="relative w-48 h-32 flex items-center justify-center">
         {/* Back card */}
-        <div className="absolute w-36 h-28 bg-[#ddd6fe]/60 dark:bg-purple-900/40 rounded-xl transform -rotate-12 translate-x-[-18px] translate-y-[-2px] border border-white/60 dark:border-purple-800/40 shadow-xs" />
+        <div className="absolute w-36 h-28 bg-[#ddd6fe]/60 dark:bg-purple-900/40 rounded-xl transform -rotate-12 translate-x-[-18px] translate-y-[-2px] border border-white/60 dark:border-purple-800/40 shadow-sm" />
         {/* Middle card */}
-        <div className="absolute w-38 h-28 bg-[#ede9fe] dark:bg-purple-900/60 rounded-xl transform -rotate-6 translate-x-[-6px] border border-white/80 dark:border-purple-700/50 shadow-sm" />
+        <div className="absolute w-40 h-28 bg-[#ede9fe] dark:bg-purple-900/60 rounded-xl transform -rotate-6 translate-x-[-6px] border border-white/80 dark:border-purple-700/50 shadow-sm" />
         {/* Front card (framed image) */}
         <div className="absolute w-44 h-28 bg-white dark:bg-slate-900 rounded-xl shadow-md border border-purple-100 dark:border-purple-800/60 p-2 flex flex-col justify-between overflow-hidden">
           <div className="w-full h-full bg-[#f8fafc] dark:bg-slate-800/70 rounded-lg relative overflow-hidden flex items-end justify-center">
@@ -35,7 +35,7 @@ export function VideoCardIllustration() {
   return (
     <div className="w-full h-44 rounded-2xl bg-gradient-to-b from-[#f5f3ff] via-[#ede9fe] to-[#f3f0ff] dark:from-purple-950/40 dark:via-purple-900/30 dark:to-background p-4 flex items-center justify-center relative overflow-hidden select-none">
       {/* Video player card */}
-      <div className="w-56 h-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur rounded-2xl shadow-md border border-purple-100 dark:border-purple-800/60 p-3.5 flex flex-col justify-between relative">
+      <div className="w-56 h-28 bg-white/95 dark:bg-slate-900/95 backdrop-blur rounded-2xl shadow-md border border-purple-100 dark:border-purple-800/60 p-3.5 flex flex-col justify-between relative">
         {/* Equalizer bars top left */}
         <div className="flex items-end gap-1 h-4">
           <div className="w-1 h-2 bg-[#94a3b8] rounded-full" />
@@ -58,7 +58,7 @@ export function VideoCardIllustration() {
         <div className="w-full pt-2">
           <div className="w-full h-1.5 bg-[#e2e8f0] dark:bg-slate-800 rounded-full relative flex items-center">
             <div className="w-1/3 h-full bg-[#7c3aed] rounded-full" />
-            <div className="w-3 h-3 rounded-full bg-[#7c3aed] shadow-xs -ml-1 border-2 border-white dark:border-slate-900" />
+            <div className="w-3 h-3 rounded-full bg-[#7c3aed] shadow-sm -ml-1 border-2 border-white dark:border-slate-900" />
           </div>
         </div>
       </div>
@@ -87,7 +87,7 @@ export function FlyerCardIllustration() {
           <div className="absolute top-1 right-2 px-1.5 py-0.5 bg-[#7c3aed] text-white rounded text-[8px] font-bold">
             50%
           </div>
-          <div className="w-10 h-3 bg-[#475569] dark:bg-slate-500 rounded-xs" />
+          <div className="w-10 h-3 bg-[#475569] dark:bg-slate-500 rounded-sm" />
         </div>
 
         {/* Bottom indicator lines */}

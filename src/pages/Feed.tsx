@@ -110,6 +110,23 @@ import ReplyTree, { type ReplySortMode } from '@/components/feed/ReplyTree'
 import { listOrgMembers } from '@/services/org-members'
 import type { MentionCandidate } from '@/lib/comment-mentions'
 
+// Wordmark MidiaViva.ai — mesmo padrão do CreateHub (/app/criar)
+function MidiaVivaMark() {
+  return (
+    <div className="flex items-center gap-2">
+      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-subtle">
+        <span className="font-black text-sm leading-none">M</span>
+      </div>
+      <div className="flex items-center gap-1 font-bold text-xl tracking-tight">
+        <span className="text-foreground">MidiaViva</span>
+        <span className="text-[11px] font-extrabold text-primary uppercase bg-primary/10 px-1 py-0.5 rounded leading-none">
+          .ai
+        </span>
+      </div>
+    </div>
+  )
+}
+
 // Community creators carousel data
 interface CommunityCreator {
   id: string
@@ -1209,6 +1226,17 @@ export default function Feed() {
 
   return (
     <div className="space-y-6 pb-12 animate-fade-in text-foreground">
+      {/* Cabeçalho com marca MidiaViva.ai (mesmo padrão do /app/criar) */}
+      <div className="flex flex-col items-center gap-2 text-center pt-2">
+        <MidiaVivaMark />
+        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
+          Feed da Comunidade
+        </h1>
+        <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
+          Novidades, cases e conversas entre criadores — com IA do MidiaViva.ai no seu ritmo.
+        </p>
+      </div>
+
       {/* Painel de Controle do Feed & Curadoria */}
       <FeedControlPanel
         topics={topics}
@@ -1334,13 +1362,14 @@ export default function Feed() {
           className="flex items-start gap-4 overflow-x-auto pb-2 scrollbar-none scroll-smooth"
         >
           {COMMUNITY_CREATORS.map((creator) => (
-            <div
+            <button
+              type="button"
               key={creator.id}
               onClick={() => navigate('/app/community')}
-              className="flex flex-col items-center gap-1.5 shrink-0 w-20 sm:w-22 cursor-pointer group text-center"
+              className="flex flex-col items-center gap-1.5 shrink-0 w-20 sm:w-24 cursor-pointer group text-center focus-visible:outline-none"
             >
               <div className="relative">
-                <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-full p-[2px] bg-gradient-to-tr from-primary via-primary/60 to-primary/30 group-hover:scale-105 transition-transform duration-300">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full p-[2px] bg-gradient-to-tr from-primary via-primary/60 to-primary/30 group-hover:scale-105 transition-transform duration-300">
                   <div className="w-full h-full rounded-full overflow-hidden bg-muted border-2 border-background">
                     <img
                       src={creator.image}
@@ -1360,7 +1389,7 @@ export default function Feed() {
               <span className="text-[11px] font-medium text-muted-foreground group-hover:text-foreground line-clamp-1 w-full text-center transition-colors">
                 {creator.name}
               </span>
-            </div>
+            </button>
           ))}
         </div>
       </div>
@@ -1433,7 +1462,7 @@ export default function Feed() {
                       <select
                         value={composerCategory}
                         onChange={(e) => setComposerCategory(e.target.value)}
-                        className="w-full h-9 rounded-xl text-xs bg-background border border-border px-3 font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+                        className="w-full h-9 rounded-xl text-xs bg-background border border-border px-3 font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                       >
                         {categories.map((c) => (
                           <option key={c.id} value={c.id}>
@@ -1580,7 +1609,7 @@ export default function Feed() {
               </div>
 
               {/* Status Pills (Todos, Mais curtidos, Fixados) */}
-              <div className="flex items-center gap-1.5 bg-card border border-border/80 p-1 rounded-xl self-start sm:self-auto shadow-2xs max-w-full overflow-x-auto">
+              <div className="flex items-center gap-1.5 bg-card border border-border/80 p-1 rounded-xl self-start sm:self-auto shadow-subtle max-w-full overflow-x-auto">
                 {[
                   { id: 'todos', label: 'Todos', count: filterCounts.total },
                   { id: 'populares', label: 'Mais curtidos', count: filterCounts.populares },
@@ -1592,14 +1621,14 @@ export default function Feed() {
                     onClick={() => setFeedFilter(filter.id as any)}
                     className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-all inline-flex items-center gap-1.5 ${
                       feedFilter === filter.id
-                        ? 'bg-primary text-primary-foreground shadow-xs'
+                        ? 'bg-primary text-primary-foreground shadow-subtle'
                         : 'text-muted-foreground hover:text-foreground hover:bg-muted/70'
                     }`}
                   >
                     <span>{filter.label}</span>
                     {filter.count !== undefined && filter.count > 0 && (
                       <span
-                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                        className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
                           feedFilter === filter.id
                             ? 'bg-white/20 text-white'
                             : 'bg-muted text-muted-foreground'
@@ -1614,7 +1643,7 @@ export default function Feed() {
             </div>
 
             {/* Sub-Filters: Categoria, Mídia & Busca */}
-            <div className="p-3 rounded-2xl bg-card border border-border/70 space-y-2.5 shadow-2xs">
+            <div className="p-3 rounded-2xl bg-card border border-border/70 space-y-2.5 shadow-subtle">
               {/* Search + Media Types */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
                 {/* Search Bar */}
@@ -1626,7 +1655,7 @@ export default function Feed() {
                     placeholder="Buscar por ideia, tema, autor ou tag..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="h-8.5 pl-9 pr-8 text-xs rounded-xl bg-background border-border/80 focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-9 pl-9 pr-8 text-xs rounded-xl bg-background border-border/80 focus-visible:ring-1 focus-visible:ring-primary"
                   />
                   {searchQuery && (
                     <button
@@ -1685,7 +1714,7 @@ export default function Feed() {
                   onClick={() => setSelectedCategory('todas')}
                   className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border transition-all shrink-0 ${
                     selectedCategory === 'todas'
-                      ? 'bg-primary text-primary-foreground border-primary shadow-2xs font-bold'
+                      ? 'bg-primary text-primary-foreground border-primary shadow-subtle font-bold'
                       : 'border-border/70 text-muted-foreground hover:text-foreground hover:bg-muted/60'
                   }`}
                 >
@@ -1722,7 +1751,7 @@ export default function Feed() {
             </div>
 
             {/* Barra de Seleção em Lote e Importação para Biblioteca */}
-            <div className="flex items-center justify-between gap-3 p-3 bg-gradient-to-r from-primary/10 via-card to-card border border-primary/20 rounded-2xl shadow-xs">
+            <div className="flex items-center justify-between gap-3 p-3 bg-gradient-to-r from-primary/10 via-card to-card border border-primary/20 rounded-2xl shadow-subtle">
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
@@ -1903,7 +1932,7 @@ export default function Feed() {
                 return (
                   <Card
                     key={topic.id}
-                    className={`rounded-2xl transition-all shadow-xs overflow-hidden ${!isActive ? 'opacity-60' : ''} ${
+                    className={`rounded-2xl transition-all shadow-subtle overflow-hidden ${!isActive ? 'opacity-60' : ''} ${
                       isPinned
                         ? 'border-2 border-primary/40 bg-gradient-to-b from-primary/5 via-card to-card ring-1 ring-primary/20'
                         : isWeeklyTop
@@ -2283,7 +2312,7 @@ export default function Feed() {
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
 
                       <div className="absolute top-3 right-3">
-                        <span className="inline-flex items-center gap-1 bg-white/95 text-slate-900 text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs uppercase tracking-wider backdrop-blur-xs">
+                        <span className="inline-flex items-center gap-1 bg-white/95 text-slate-900 text-[10px] font-bold px-2 py-0.5 rounded-md shadow-subtle uppercase tracking-wider backdrop-blur-sm">
                           {creation.isVideo && <Film className="w-3 h-3 text-slate-900" />}
                           {creation.type}
                         </span>
@@ -2294,7 +2323,7 @@ export default function Feed() {
                           {creation.ratio}
                         </span>
                         {creation.badgeUser && (
-                          <span className="w-5 h-5 rounded-full bg-white/90 text-slate-900 text-[10px] font-bold flex items-center justify-center shadow-xs">
+                          <span className="w-5 h-5 rounded-full bg-white/90 text-slate-900 text-[10px] font-bold flex items-center justify-center shadow-subtle">
                             {creation.badgeUser}
                           </span>
                         )}
@@ -2361,7 +2390,7 @@ export default function Feed() {
               </div>
             </div>
 
-            <Card className="rounded-2xl border border-border/80 bg-card overflow-hidden shadow-xs hover:shadow-md transition-shadow">
+            <Card className="rounded-2xl border border-border/80 bg-card overflow-hidden shadow-subtle hover:shadow-md transition-shadow">
               <CardContent className="p-5 space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 font-semibold text-xs gap-1">
@@ -2509,7 +2538,7 @@ export default function Feed() {
           </div>
 
           {/* 1. Ranking de Setembro Card */}
-          <Card className="rounded-2xl border border-border/70 bg-card shadow-xs overflow-hidden">
+          <Card className="rounded-2xl border border-border/70 bg-card shadow-subtle overflow-hidden">
             <CardContent className="p-4">
               <div
                 onClick={() => setRankingExpanded(!rankingExpanded)}
@@ -2558,7 +2587,7 @@ export default function Feed() {
           </Card>
 
           {/* 2. Atalho para Central Operacional (Visão Geral) */}
-          <Card className="rounded-2xl border border-border/70 bg-card shadow-xs">
+          <Card className="rounded-2xl border border-border/70 bg-card shadow-subtle">
             <CardContent className="p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -2660,7 +2689,7 @@ export default function Feed() {
                 })
               }
             }}
-            className="w-full h-12 rounded-2xl bg-muted/70 hover:bg-muted text-foreground border border-border/80 font-bold text-sm gap-2 shadow-xs group transition-all"
+            className="w-full h-12 rounded-2xl bg-muted/70 hover:bg-muted text-foreground border border-border/80 font-bold text-sm gap-2 shadow-subtle group transition-all"
           >
             <Gift className="w-4 h-4 text-primary group-hover:scale-110 transition-transform" />
             <span>Ganhe 500 Créditos</span>
@@ -2796,7 +2825,7 @@ export default function Feed() {
             <textarea
               rows={4}
               placeholder="Descreva o que você gostaria de ver no MidiaViva..."
-              className="w-full text-xs p-3 rounded-xl border border-border bg-background focus:outline-hidden focus:ring-1 focus:ring-primary"
+              className="w-full text-xs p-3 rounded-xl border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary"
             />
             <Button
               size="sm"
@@ -2998,7 +3027,7 @@ export default function Feed() {
               <select
                 value={importCategory || categories[0]?.id || ''}
                 onChange={(e) => setImportCategory(e.target.value)}
-                className="w-full h-9 rounded-xl text-xs bg-background border border-border px-3 font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+                className="w-full h-9 rounded-xl text-xs bg-background border border-border px-3 font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -3061,6 +3090,14 @@ export default function Feed() {
           if (replyMediaTarget) handleSaveReplyMedia(replyMediaTarget, url)
         }}
       />
+
+      {/* Rodapé de marca (mesmo padrão do /app/criar) */}
+      <div className="pt-2 pb-4 flex flex-col items-center gap-1 text-center">
+        <span className="text-[11px] text-muted-foreground">
+          MidiaViva.ai · Powered by{' '}
+          <span className="font-bold text-foreground/80">BestContent AI</span>
+        </span>
+      </div>
     </div>
   )
 }
