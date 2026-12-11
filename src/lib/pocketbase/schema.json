@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T18:26:53.546Z",
+  "generatedAt": "2026-12-11T19:19:59.684Z",
   "collections": [
     {
       "name": "users",
@@ -243,6 +243,12 @@
         },
         {
           "name": "notify_whatsapp",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "notify_new_content",
           "type": "bool",
           "required": false,
           "system": false

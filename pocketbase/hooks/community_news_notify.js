@@ -32,7 +32,7 @@ onRecordCreate(async (e) => {
 
     const users = $app.findRecordsByFilter(
       'users',
-      "verified = true && role = 'member'",
+      "verified = true && role = 'member' && notify_new_content != false",
       '-created',
       500,
       0,
@@ -92,7 +92,7 @@ cronAdd('news_scheduled_notify', '*/10 * * * *', () => {
       try {
         const users = $app.findRecordsByFilter(
           'users',
-          "verified = true && role = 'member'",
+          "verified = true && role = 'member' && notify_new_content != false",
           '-created',
           500,
           0,
