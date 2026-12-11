@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BarChart3, Instagram, Facebook, Music2, Loader2, RefreshCw, ImagePlus } from 'lucide-react'
+import { BarChart3, Instagram, Facebook, Music2, RefreshCw, ImagePlus } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -13,6 +13,7 @@ import { useAuth } from '@/context/AuthContext'
 import {
   getContentMetrics,
   type ContentMetrics as ContentMetricsData,
+  type ContentMetricsPeriod,
 } from '@/services/content-metrics'
 import { cn } from '@/lib/utils'
 import { ContentMetricsCharts } from '@/components/content-metrics/ContentMetricsCharts'
@@ -39,21 +40,30 @@ export default function ContentMetricsPage() {
   const { user } = useAuth()
   const [metrics, setMetrics] = useState<ContentMetricsData | null>(null)
   const [loading, setLoading] = useState(true)
+  const [period, setPeriod] = useState<ContentMetricsPeriod>('tudo')
 
-  const load = useCallback(async () => {
-    if (!user?.id) return
-    setLoading(true)
-    try {
-      const data = await getContentMetrics()
-      setMetrics(data)
-    } finally {
-      setLoading(false)
-    }
-  }, [user?.id])
+  const load = useCallback(
+    async (p: ContentMetricsPeriod) => {
+      if (!user?.id) return
+      setLoading(true)
+      try {
+        const data = await getContentMetrics(undefined, p)
+        setMetrics(data)
+      } finally {
+        setLoading(false)
+      }
+    },
+    [user?.id],
+  )
 
   useEffect(() => {
-    load()
-  }, [load])
+    load(period)
+  }, [load, period])
+
+  const handlePeriodChange = (p: ContentMetricsPeriod) => {
+    if (p === period) return
+    setPeriod(p)
+  }
 
   const totals = metrics?.totals || { total: 0, published: 0, scheduled: 0, draft: 0 }
   const evolution = metrics?.evolution || []
@@ -70,7 +80,12 @@ export default function ContentMetricsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={load} className="gap-2 rounded-xl">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => load(period)}
+            className="gap-2 rounded-xl"
+          >
             <RefreshCw className={cn('w-4 h-4', loading && 'animate-spin')} /> Atualizar
           </Button>
           <Button
@@ -149,11 +164,13 @@ export default function ContentMetricsPage() {
         </CardContent>
       </Card>
 
-      {/* Gráficos: evolução temporal e comparação por rede */}
+      {/* Gráficos: evolução temporal e comparação por rede (com período) */}
       <ContentMetricsCharts
         evolution={evolution}
         byNetwork={metrics?.byNetwork || []}
         loading={loading}
+        period={period}
+        onPeriodChange={handlePeriodChange}
       />
 
       {/* Evolução mensal (últimos 6 meses) */}

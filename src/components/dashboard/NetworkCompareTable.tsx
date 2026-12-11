@@ -2,6 +2,9 @@
  * Comparação lado a lado de métricas entre redes (Visão Geral). Para cada
  * métrica, a rede líder recebe o rótulo "líder" (texto, não só cor).
  */
+import { Trophy } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
 import type { NetworkBreakdownItem } from '@/services/content-metrics'
 
 interface NetworkCompareTableProps {
@@ -55,15 +58,23 @@ export function NetworkCompareTable({ rows }: NetworkCompareTableProps) {
                   return (
                     <td
                       key={r.data.network}
-                      className={`text-right p-2 tabular-nums ${
+                      className={cn(
+                        'text-right p-2 tabular-nums',
                         isLeader
-                          ? 'font-bold text-emerald-600 dark:text-emerald-400'
-                          : 'text-foreground'
-                      }`}
+                          ? 'bg-emerald-500/10 font-bold text-emerald-700 dark:text-emerald-300'
+                          : 'text-foreground',
+                      )}
                     >
                       {values[i]}
                       {m.key === 'share' ? '%' : ''}
-                      {isLeader && <span className="ml-1 text-[10px] font-semibold">(líder)</span>}
+                      {isLeader && (
+                        <Badge
+                          variant="outline"
+                          className="ml-1.5 gap-0.5 border-emerald-500/40 bg-emerald-500/15 px-1 py-0 text-[9px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300"
+                        >
+                          <Trophy className="h-2.5 w-2.5" aria-hidden="true" /> Líder
+                        </Badge>
+                      )}
                     </td>
                   )
                 })}

@@ -1,6 +1,8 @@
 /**
  * Filtros do Feed: plataforma (detectada no texto/tags do post) e combinações
- * de filtros salvas como favoritas (localStorage, uma lista por usuário).
+ * de filtros salvas como favoritas. Persistência principal no backend
+ * (coleção feed_filter_favorites, via services/feed-favorites-sync); o
+ * localStorage segue como fallback quando o backend está indisponível.
  */
 
 export type FeedAuthorFilter = string
@@ -81,7 +83,12 @@ function isValidCombo(value: unknown): value is FeedFilterCombo {
   )
 }
 
-/** Lê as favoritas do usuário; dado corrompido vira lista vazia. */
+/** É uma combinação de filtros válida? (usada pela lib e pelo serviço de sync) */
+export function isValidFeedCombo(value: unknown): value is FeedFilterCombo {
+  return isValidCombo(value)
+}
+
+/** Lê as favoritas do usuário do fallback local; dado corrompido vira lista vazia. */
 export function loadFeedFavorites(userId: string): FeedFavoriteFilter[] {
   if (!userId) return []
   try {
@@ -95,6 +102,16 @@ export function loadFeedFavorites(userId: string): FeedFavoriteFilter[] {
     )
   } catch {
     return []
+  }
+}
+
+/** Limpa o fallback local do usuário (após migrar com sucesso ao backend). */
+export function clearFeedFavorites(userId: string): void {
+  if (!userId) return
+  try {
+    window.localStorage.removeItem(storageKey(userId))
+  } catch {
+    // armazenamento bloqueado: nada a limpar
   }
 }
 
