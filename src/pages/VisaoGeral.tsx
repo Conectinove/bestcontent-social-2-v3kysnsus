@@ -528,6 +528,11 @@ export default function VisaoGeral() {
       </div>
 
       {/* =========================================================================
+          BLOCO: MÉTRICAS DAS REDES SOCIAIS (link para /app/metricas-conteudo)
+          ========================================================================= */}
+      <SocialMetricsCard />
+
+      {/* =========================================================================
           CARD: PRÓXIMAS PUBLICAÇÕES
           ========================================================================= */}
       <Card className="hi-card rounded-2xl overflow-hidden">
