@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { CourseCertificate } from '@/services/course-certificates'
+import { certificateVerifyUrl } from '@/services/certificate-verify'
 import { CertificateShareButtons } from '@/components/courses/CertificateShareButtons'
 
 /**
@@ -50,6 +51,11 @@ function CertificateMarkup({ cert }: { cert: CourseCertificate }) {
             Código de verificação
           </p>
           <p className="font-mono text-sm font-semibold text-foreground">{cert.code || '—'}</p>
+          {cert.code && (
+            <p className="mt-1 break-all text-[11px] text-muted-foreground">
+              Verifique em {certificateVerifyUrl(cert.code)}
+            </p>
+          )}
         </div>
       </div>
     </div>
@@ -75,6 +81,8 @@ function certificatePrintHtml(cert: CourseCertificate): string {
     .date{color:#555;font-size:14px;margin-top:12px}
     .code{display:inline-block;margin-top:22px;padding:10px 18px;border:1px dashed #bbb;border-radius:6px;background:#fafafa}
     .code b{font-family:'Courier New',monospace;font-size:14px;color:#111}
+    .verify{margin-top:12px;font-size:12px;color:#555;word-break:break-all}
+    .verify a{color:#7c3aed}
 </style></head><body><div class="cert">
   <div class="seal">🏅</div>
   <p class="eyebrow">Certificado de Conclusão</p>
@@ -86,6 +94,13 @@ function certificatePrintHtml(cert: CourseCertificate): string {
   <div class="code"><span style="font-size:10px;letter-spacing:.1em;color:#888">CÓDIGO DE VERIFICAÇÃO</span><br><b>${esc(
     cert.code || '—',
   )}</b></div>
+  ${
+    cert.code
+      ? `<p class="verify">Verifique em <a href="${esc(certificateVerifyUrl(cert.code))}">${esc(
+          certificateVerifyUrl(cert.code),
+        )}</a></p>`
+      : ''
+  }
 </div><script>window.onload=function(){window.print()}</script></body></html>`
 }
 

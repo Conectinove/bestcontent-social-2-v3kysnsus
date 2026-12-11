@@ -74,6 +74,7 @@ import CoursesCatalogPage from './pages/CoursesCatalogPage'
 import CourseDetailPage from './pages/CourseDetailPage'
 import CourseSalesPage from './pages/CourseSalesPage'
 import StudentProfilePage from './pages/StudentProfilePage'
+import CertificateVerifyPage from './pages/CertificateVerifyPage'
 import MyCoursesPage from './pages/MyCoursesPage'
 import NotificationsPage from './pages/NotificationsPage'
 import ContentMetricsPage from './pages/ContentMetricsPage'
@@ -105,6 +106,9 @@ const App = () => (
                 <Route path="/portal/pages/:pageId" element={<LandingPublicPage />} />
                 {/* Aceite público de convite de organização (fora do layout autenticado) */}
                 <Route path="/convite/:token" element={<OrgInviteAcceptPage />} />
+                {/* Verificação PÚBLICA de certificados (sem login; código opcional na URL) */}
+                <Route path="/verificar-certificado" element={<CertificateVerifyPage />} />
+                <Route path="/verificar-certificado/:codigo" element={<CertificateVerifyPage />} />
 
                 {/* Onboarding / Assistente de Marca independente e imersivo */}
                 <Route path="/app/onboarding" element={<Onboarding />} />
