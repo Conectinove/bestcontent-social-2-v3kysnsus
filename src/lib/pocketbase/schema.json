@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T23:15:01.787Z",
+  "generatedAt": "2026-12-11T23:29:50.794Z",
   "collections": [
     {
       "name": "users",
@@ -9740,6 +9740,74 @@
       "indexes": [
         "CREATE INDEX idx_feed_fav_user_created ON feed_filter_favorites (user, created DESC)"
       ]
+    },
+    {
+      "name": "certificate_layout",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != '' && @request.auth.role = 'admin'",
+        "update": "@request.auth.id != '' && @request.auth.role = 'admin'",
+        "delete": "@request.auth.id != '' && @request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "title",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "opening_text",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "footer_text",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "primary_color",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "accent_color",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "logo_url",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "signature_url",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "signer_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "signer_role",
+          "type": "text",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX idx_certificate_layout_singleton ON certificate_layout (id)"]
     }
   ]
 }

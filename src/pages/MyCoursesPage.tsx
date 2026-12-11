@@ -18,7 +18,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/context/AuthContext'
 import { pb } from '@/lib/client'
 import { loadStudentProfile, type StudentCourseEnrollment } from '@/services/student-profile'
-import { CertificateDialog, formatCertificateDate } from '@/components/courses/CertificateView'
+import {
+  CertificateDialog,
+  formatCertificateDate,
+  useCertificateLayout,
+} from '@/components/courses/CertificateView'
 import type { CourseCertificate } from '@/services/course-certificates'
 import type { CtLabsCourse } from '@/services/ctlabs-courses'
 import { COURSE_CATEGORIES } from '@/services/ctlabs-courses'
@@ -69,6 +73,7 @@ function courseCategoryLabel(value?: string): string {
 
 export default function MyCoursesPage() {
   const { user, isAuthenticated } = useAuth()
+  const certificateLayout = useCertificateLayout()
   const [loading, setLoading] = useState(true)
   const [rows, setRows] = useState<StudentCourseEnrollment[]>([])
   const [certOpen, setCertOpen] = useState(false)
@@ -492,7 +497,12 @@ export default function MyCoursesPage() {
         )}
       </section>
 
-      <CertificateDialog cert={activeCert} open={certOpen} onOpenChange={setCertOpen} />
+      <CertificateDialog
+        cert={activeCert}
+        open={certOpen}
+        onOpenChange={setCertOpen}
+        layout={certificateLayout}
+      />
     </div>
   )
 }

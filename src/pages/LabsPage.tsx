@@ -50,6 +50,7 @@ import { LabsEmailTab } from '@/components/labs/LabsEmailTab'
 import { LabsPostTab } from '@/components/labs/LabsPostTab'
 import { CatalogCursosPanel } from '@/components/ctlabs/CatalogCursosPanel'
 import { IssuedCertificatesPanel } from '@/components/ctlabs/IssuedCertificatesPanel'
+import { CertificateLayoutSettingsPanel } from '@/components/ctlabs/CertificateLayoutSettingsPanel'
 import { SharedTemplatesDrawer } from '@/components/portal-templates/SharedTemplatesDrawer'
 import { useAuth } from '@/context/AuthContext'
 import { LabsScheduleDialog } from '@/components/labs/LabsScheduleDialog'
@@ -624,6 +625,7 @@ export function LabsPage() {
       {tab === 'cursos' && isAdmin && (
         <>
           <CatalogCursosPanel />
+          <CertificateLayoutSettingsPanel />
           <IssuedCertificatesPanel />
         </>
       )}

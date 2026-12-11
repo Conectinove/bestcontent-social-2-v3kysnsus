@@ -16,7 +16,11 @@ import {
   CourseProgressSection,
   CourseReviewsSection,
 } from '@/components/courses/CourseReviewsAndProgress'
-import { CertificateDialog, formatCertificateDate } from '@/components/courses/CertificateView'
+import {
+  CertificateDialog,
+  formatCertificateDate,
+  useCertificateLayout,
+} from '@/components/courses/CertificateView'
 import {
   ensureCertificate,
   getMyCertificate,
@@ -32,6 +36,7 @@ import { getMyWeeklyGoal } from '@/services/course-weekly-goals'
  */
 export default function CourseDetailPage() {
   const { slug } = useParams<{ slug: string }>()
+  const certificateLayout = useCertificateLayout()
   const [course, setCourse] = useState<CtLabsCourse | null>(null)
   const [loading, setLoading] = useState(true)
   /** Média/contagem de avaliações exibida no topo (recarrega após avaliar). */
@@ -297,7 +302,12 @@ export default function CourseDetailPage() {
         onStatsChange={refreshRating}
       />
 
-      <CertificateDialog cert={certificate} open={certOpen} onOpenChange={setCertOpen} />
+      <CertificateDialog
+        cert={certificate}
+        open={certOpen}
+        onOpenChange={setCertOpen}
+        layout={certificateLayout}
+      />
     </div>
   )
 }
