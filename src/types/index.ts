@@ -277,4 +277,3 @@ export interface UserIntegrationRecord {
   created: string
   updated: string
 }
->>>>>>>

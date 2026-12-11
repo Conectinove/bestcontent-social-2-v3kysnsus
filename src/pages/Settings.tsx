@@ -170,6 +170,8 @@ export default function Settings() {
   // WhatsApp: campo notify_whatsapp (migration 0190). Vazio = default true.
   const [notifWhatsapp, setNotifWhatsapp] = useState(user?.notify_whatsapp ?? true)
   const [savingWhatsapp, setSavingWhatsapp] = useState(false)
+  const [notifyNewContent, setNotifyNewContent] = useState(user?.notify_new_content ?? true)
+  const [savingNewContent, setSavingNewContent] = useState(false)
 
   // Integrations state
   const [integrations, setIntegrations] = useState<
@@ -543,6 +545,32 @@ export default function Settings() {
     }
   }
 
+  const handleToggleNewContent = async (checked: boolean) => {
+    if (!user) return
+    const previous = notifyNewContent
+    setNotifyNewContent(checked)
+    setSavingNewContent(true)
+    try {
+      const res = await updateProfile({ notify_new_content: checked })
+      if (res?.error) throw new Error(res.error)
+      toast({
+        title: 'Preferência salva',
+        description: checked
+          ? 'Você receberá alertas de novos conteúdos.'
+          : 'Alertas de novos conteúdos desativados.',
+      })
+    } catch (err: any) {
+      setNotifyNewContent(previous)
+      toast({
+        title: 'Erro ao salvar preferência',
+        description: err?.message || 'Tente novamente em instantes.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSavingNewContent(false)
+    }
+  }
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
@@ -874,6 +902,20 @@ export default function Settings() {
                           onCheckedChange={handleToggleWhatsapp}
                           disabled={savingWhatsapp}
                           aria-label="Receber alertas por WhatsApp"
+                        />
+                      </div>
+                      <div className="flex items-center justify-between py-2">
+                        <div>
+                          <p className="text-sm font-medium">Alertas de novos conteúdos</p>
+                          <p className="text-xs text-muted-foreground">
+                            Avisar quando entrar conteúdo novo no feed
+                          </p>
+                        </div>
+                        <Switch
+                          checked={notifyNewContent}
+                          onCheckedChange={handleToggleNewContent}
+                          disabled={savingNewContent}
+                          aria-label="Alertas de novos conteúdos"
                         />
                       </div>
                     </div>
