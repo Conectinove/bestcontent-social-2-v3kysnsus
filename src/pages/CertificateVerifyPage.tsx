@@ -22,8 +22,14 @@ import { formatCertificateDate } from '@/components/courses/CertificateView'
 import {
   CERTIFICATE_LAYOUT_DEFAULTS,
   certificateLayoutColors,
+  normalizeCertificateLayout,
   type CertificateLayout,
 } from '@/services/certificate-layout'
+import {
+  CertificateFrameDecor,
+  certificateFramePrintCss,
+  certificateFrameSpec,
+} from '@/lib/certificate-frame'
 import {
   certificateVerifyUrl,
   verifyCertificateByCode,
@@ -177,6 +183,12 @@ function ValidResult({
   const revoked = !!cert.revoked
   const l: CertificateLayout = layout || CERTIFICATE_LAYOUT_DEFAULTS
   const { primary, accent } = certificateLayoutColors(l)
+  // Moldura via templates/frame_style (0288) — mesmo visual do app. A tarja
+  // de revogado fica POR CIMA de qualquer template (layout clássico nela).
+  const frame = revoked
+    ? certificateFrameSpec('double', primary, accent)
+    : certificateFrameSpec(l.frame_style, primary, accent)
+  const dark = frame.darkContent && !revoked
   return (
     <div className="space-y-6" role="status">
       {revoked ? (
@@ -209,23 +221,14 @@ function ValidResult({
         </div>
       )}
 
-      {/* Mesmo layout imprimível do CertificateView (borda dupla, selo, tipografia),
-          agora com o layout personalizado (certificate_layout, 0287). */}
+      {/* Mesmo layout imprimível do CertificateView (agora via frame_style, 0288)
+          com o layout personalizado (certificate_layout, 0287). A tarja de
+          revogado fica POR CIMA de qualquer template. */}
       <div
-        className="relative overflow-hidden rounded-xl border-4 border-double p-6 text-center shadow-lg sm:p-8"
-        style={{
-          borderColor: revoked ? undefined : primary,
-          backgroundImage: revoked
-            ? undefined
-            : `linear-gradient(135deg, ${primary}08, ${accent}14)`,
-        }}
+        className={`relative overflow-hidden rounded-xl text-center shadow-lg sm:p-8 ${frame.classes}`}
+        style={revoked ? { borderColor: primary } : frame.style}
       >
-        {!revoked && (
-          <div
-            className="pointer-events-none absolute inset-3 rounded-lg"
-            style={{ border: `1px solid ${accent}55` }}
-          />
-        )}
+        {!revoked && <CertificateFrameDecor spec={frame} />}
         <div className="relative space-y-4">
           {revoked ? (
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10">
@@ -253,23 +256,46 @@ function ValidResult({
           >
             {l.title || 'Certificado de Conclusão'}
           </p>
-          {l.opening_text && <p className="text-sm text-muted-foreground">{l.opening_text}</p>}
-          <p className="text-2xl font-bold text-foreground">{cert.user_name || 'Aluno(a)'}</p>
-          <p className="text-sm text-muted-foreground">concluiu com sucesso o curso</p>
-          <p className="text-xl font-semibold" style={{ color: revoked ? undefined : primary }}>
+          {l.opening_text && (
+            <p className={`text-sm ${dark ? 'text-white/70' : 'text-muted-foreground'}`}>
+              {l.opening_text}
+            </p>
+          )}
+          <p className={`text-2xl font-bold ${dark ? 'text-white' : 'text-foreground'}`}>
+            {cert.user_name || 'Aluno(a)'}
+          </p>
+          <p className={`text-sm ${dark ? 'text-white/70' : 'text-muted-foreground'}`}>
+            concluiu com sucesso o curso
+          </p>
+          <p
+            className="text-xl font-semibold"
+            style={{ color: revoked ? undefined : dark ? accent : primary }}
+          >
             {cert.course_title || 'Curso'}
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className={`text-sm ${dark ? 'text-white/70' : 'text-muted-foreground'}`}>
             emitido em{' '}
-            <span className="font-medium text-foreground">
+            <span className={`font-medium ${dark ? 'text-white' : 'text-foreground'}`}>
               {formatCertificateDate(cert.issued_at)}
             </span>
           </p>
-          <div className="mx-auto mt-4 inline-block rounded-md border border-dashed border-border bg-muted/50 px-4 py-2">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+          <div
+            className={`mx-auto mt-4 inline-block rounded-md border border-dashed px-4 py-2 ${
+              dark ? 'border-white/30 bg-white/5' : 'border-border bg-muted/50'
+            }`}
+          >
+            <p
+              className={`text-[10px] uppercase tracking-wider ${
+                dark ? 'text-white/60' : 'text-muted-foreground'
+              }`}
+            >
               Código de verificação
             </p>
-            <p className="font-mono text-sm font-semibold text-foreground">{cert.code || '—'}</p>
+            <p
+              className={`font-mono text-sm font-semibold ${dark ? 'text-white' : 'text-foreground'}`}
+            >
+              {cert.code || '—'}
+            </p>
           </div>
           {!revoked && Boolean(l.signer_name || l.signer_role || l.signature_url) && (
             <div className="mx-auto mt-6 w-64 border-t pt-2" style={{ borderColor: `${accent}88` }}>
@@ -283,12 +309,22 @@ function ValidResult({
                 />
               )}
               {l.signer_name && (
-                <p className="text-sm font-semibold text-foreground">{l.signer_name}</p>
+                <p className={`text-sm font-semibold ${dark ? 'text-white' : 'text-foreground'}`}>
+                  {l.signer_name}
+                </p>
               )}
-              {l.signer_role && <p className="text-xs text-muted-foreground">{l.signer_role}</p>}
+              {l.signer_role && (
+                <p className={`text-xs ${dark ? 'text-white/60' : 'text-muted-foreground'}`}>
+                  {l.signer_role}
+                </p>
+              )}
             </div>
           )}
-          {l.footer_text && <p className="mt-4 text-xs text-muted-foreground">{l.footer_text}</p>}
+          {l.footer_text && (
+            <p className={`mt-4 text-xs ${dark ? 'text-white/60' : 'text-muted-foreground'}`}>
+              {l.footer_text}
+            </p>
+          )}
         </div>
       </div>
 
@@ -510,6 +546,11 @@ export default function CertificateVerifyPage() {
     const esc = (s: string) =>
       s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
     const revoked = !!cert.revoked
+    // Moldura via frame_style (0288); revogado cai no clássico (double).
+    const frame = certificateFramePrintCss(revoked ? 'double' : l.frame_style, primary, accent)
+    const dark = !revoked && l.frame_style === 'dark'
+    const muted = dark ? '#a1a1aa' : '#666'
+    const strong = dark ? '#ffffff' : '#111'
     const hasSignature = Boolean(l.signer_name || l.signer_role || l.signature_url)
     const logoBlock = revoked
       ? `<div class="seal" style="background:rgba(220,38,38,.12)">🛡</div>`
@@ -532,24 +573,24 @@ export default function CertificateVerifyPage() {
     )} — ${esc(cert.course_title || 'Curso')}</title><style>
       *{box-sizing:border-box;margin:0;padding:0}
       body{font-family:Georgia,'Times New Roman',serif;background:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}
-      .cert{width:760px;max-width:100%;padding:56px 48px;text-align:center;border:6px double ${primary};border-radius:12px;position:relative;background:linear-gradient(135deg,${primary}08,${accent}14)}
-      .cert:before{content:'';position:absolute;inset:12px;border:1px solid ${accent}88;border-radius:8px}
+      .cert{width:760px;max-width:100%;padding:56px 48px;text-align:center;position:relative;border:${frame.border};border-radius:${frame.borderRadius};${frame.backgroundImage ? `background:${frame.backgroundImage};` : ''}${frame.backgroundColor ? `background:${frame.backgroundColor};` : ''}}
+      ${frame.inner}
       .logo{max-height:64px;max-width:220px;margin:0 auto 16px;display:block}
       .seal{width:64px;height:64px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px}
       .eyebrow{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:${primary};font-weight:700}
-      .label{color:#666;font-size:14px;margin-top:14px}
-      .name{font-size:32px;font-weight:700;color:#111;margin-top:6px}
-      .course{font-size:22px;color:${primary};font-weight:600;margin-top:6px}
-      .date{color:#555;font-size:14px;margin-top:12px}
-      .code{display:inline-block;margin-top:22px;padding:10px 18px;border:1px dashed #bbb;border-radius:6px;background:#fafafa}
-      .code b{font-family:'Courier New',monospace;font-size:14px;color:#111}
-      .verify{margin-top:14px;font-size:12px;color:#666;word-break:break-all}
-      .verify a{color:${primary}}
+      .label{color:${muted};font-size:14px;margin-top:14px}
+      .name{font-size:32px;font-weight:700;color:${strong};margin-top:6px}
+      .course{font-size:22px;color:${dark ? accent : primary};font-weight:600;margin-top:6px}
+      .date{color:${muted};font-size:14px;margin-top:12px}
+      .code{display:inline-block;margin-top:22px;padding:10px 18px;border:1px dashed ${dark ? '#52525b' : '#bbb'};border-radius:6px;background:${dark ? 'rgba(255,255,255,.06)' : '#fafafa'}}
+      .code b{font-family:'Courier New',monospace;font-size:14px;color:${strong}}
+      .verify{margin-top:14px;font-size:12px;color:${muted};word-break:break-all}
+      .verify a{color:${dark ? accent : primary}}
       .signer{margin:26px auto 0;width:280px;padding-top:8px}
       .sign-img{max-height:56px;max-width:220px;margin:0 auto;display:block}
-      .sign-name{font-size:15px;font-weight:700;color:#111}
-      .sign-role{font-size:12px;color:#555}
-      .footer{margin-top:18px;font-size:12px;color:#777}
+      .sign-name{font-size:15px;font-weight:700;color:${strong}}
+      .sign-role{font-size:12px;color:${muted}}
+      .footer{margin-top:18px;font-size:12px;color:${muted}}
     </style></head><body><div class="cert">
       ${logoBlock}
       <p class="eyebrow">${esc(l.title || 'Certificado de Conclusão')}</p>

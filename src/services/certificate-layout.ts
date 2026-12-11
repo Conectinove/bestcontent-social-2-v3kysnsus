@@ -8,6 +8,11 @@ import pb from '@/lib/client'
  * perfil do aluno (MyCertificatesSection) e página pública de verificação
  * (CertificateVerifyPage). Sem registro salvo, CertificateView usa os padrões
  * do código (layout clássico) — nada quebra para quem nunca configurou.
+ *
+ * v0.0.5xx (0288): campos `template` (id do preset escolhido nos Labs, para o
+ * painel marcar o template ativo ao reabrir) e `frame_style` (estilo da
+ * moldura, consumido por certificate-frame.tsx). Ambos opcionais: registros
+ * antigos seguem no layout clássico.
  */
 
 export interface CertificateLayout {
@@ -20,6 +25,10 @@ export interface CertificateLayout {
   signature_url: string
   signer_name: string
   signer_role: string
+  /** Id do template pronto aplicado (certificate-templates.ts; '' = clássico). */
+  template: string
+  /** Estilo da moldura (certificate-frame.tsx; 'double' = clássico). */
+  frame_style: string
 }
 
 /** Padrões do layout clássico (fallback quando não há configuração salva). */
@@ -33,6 +42,8 @@ export const CERTIFICATE_LAYOUT_DEFAULTS: CertificateLayout = {
   signature_url: '',
   signer_name: '',
   signer_role: '',
+  template: '',
+  frame_style: 'double',
 }
 
 const COLLECTION = 'certificate_layout'
@@ -57,9 +68,9 @@ export async function getCertificateLayout(): Promise<CertificateLayout> {
   }
 }
 
-/** Salva (cria ou atualiza o singleton) — só admin pela regra da coleção. */
-export async function saveCertificateLayout(layout: CertificateLayout): Promise<CertificateLayout> {
-  const payload = {
+/** Payload persistido — só as colunas que existem na coleção (0287 + 0288). */
+function layoutPayload(layout: CertificateLayout) {
+  return {
     title: layout.title,
     opening_text: layout.opening_text,
     footer_text: layout.footer_text,
@@ -69,7 +80,14 @@ export async function saveCertificateLayout(layout: CertificateLayout): Promise<
     signature_url: layout.signature_url,
     signer_name: layout.signer_name,
     signer_role: layout.signer_role,
+    template: layout.template || '',
+    frame_style: layout.frame_style || 'double',
   }
+}
+
+/** Salva (cria ou atualiza o singleton) — só admin pela regra da coleção. */
+export async function saveCertificateLayout(layout: CertificateLayout): Promise<CertificateLayout> {
+  const payload = layoutPayload(layout)
   try {
     const existing = await pb.collection(COLLECTION).getFirstListItem('')
     const updated = await pb.collection(COLLECTION).update(existing.id, payload)

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Loader2, Save, Sparkles } from 'lucide-react'
+import { Check, Loader2, Palette, Save, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -13,14 +13,20 @@ import {
   saveCertificateLayout,
   type CertificateLayout,
 } from '@/services/certificate-layout'
+import {
+  CERTIFICATE_TEMPLATES,
+  applyCertificateTemplate,
+  getCertificateTemplateById,
+} from '@/services/certificate-templates'
 import { CertificateMarkup, setCachedCertificateLayout } from '@/components/courses/CertificateView'
+import { cn } from '@/lib/utils'
 
 /**
  * CertificateLayoutSettingsPanel — personalização GLOBAL do layout dos
- * certificados (certificate_layout, 0287). Exibido na aba "Cursos" dos Labs,
- * acima do painel "Certificados emitidos" (só admins pela regra da coleção).
- * Form + preview ao vivo com o MESMO componente do diálogo imprimível
- * (CertificateMarkup) e botão salvar.
+ * certificados (certificate_layout, 0287; templates prontos na 0288).
+ * Exibido na aba "Cursos" dos Labs, acima do painel "Certificados emitidos"
+ * (só admins pela regra da coleção). Seletor de templates prontos (clique
+ * aplica no preview na hora) + ajuste fino por cima + botão salvar.
  */
 
 const EMPTY: CertificateLayout = { ...CERTIFICATE_LAYOUT_DEFAULTS }
@@ -61,6 +67,20 @@ export function CertificateLayoutSettingsPanel() {
 
   const set = (patch: Partial<CertificateLayout>) => setLayout((prev) => ({ ...prev, ...patch }))
 
+  const activeTemplateId = getCertificateTemplateById(layout.template)?.id ?? ''
+
+  const handleApplyTemplate = (templateId: string) => {
+    const tpl = getCertificateTemplateById(templateId)
+    if (!tpl) return
+    // Aplica o preset no preview imediatamente (cores + moldura + template id);
+    // textos e assinatura já digitados são preservados para o ajuste fino.
+    set(applyCertificateTemplate(tpl))
+    toast({
+      title: `Template “${tpl.name}” aplicado`,
+      description: 'Ajuste as cores e textos por cima e salve para valer.',
+    })
+  }
+
   const handleSave = async () => {
     setSaving(true)
     try {
@@ -70,7 +90,10 @@ export function CertificateLayoutSettingsPanel() {
       // app) precisa refletir o layout recém-salvo — senão o próximo diálogo
       // aberto ainda mostraria o layout antigo até um reload da página.
       setCachedCertificateLayout(saved)
-      toast({ title: 'Layout salvo', description: 'Novos certificados já saem neste layout.' })
+      toast({
+        title: 'Layout salvo',
+        description: 'Novos certificados já saem neste layout (tela, PDF e verificação pública).',
+      })
     } catch (err) {
       console.error('[CertificateLayoutSettingsPanel] Erro ao salvar:', err)
       toast({
@@ -102,7 +125,7 @@ export function CertificateLayoutSettingsPanel() {
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
             Configuração global: vale para todos os certificados emitidos no portal (diálogo,
-            impressão e perfil do aluno).
+            impressão, perfil do aluno e verificação pública).
           </p>
         </div>
         <Button onClick={handleSave} disabled={saving} className="rounded-xl">
@@ -115,7 +138,59 @@ export function CertificateLayoutSettingsPanel() {
         </Button>
       </div>
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-2">
+      {/* Templates prontos (0288) — clique aplica no preview imediatamente. */}
+      <section className="mt-5" aria-labelledby="cert-templates-heading">
+        <h4
+          id="cert-templates-heading"
+          className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground"
+        >
+          <Palette className="h-3.5 w-3.5" aria-hidden="true" />
+          Templates prontos
+        </h4>
+        <div
+          className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+          role="radiogroup"
+          aria-label="Escolher template do certificado"
+        >
+          {CERTIFICATE_TEMPLATES.map((tpl) => {
+            const active = tpl.id === activeTemplateId
+            return (
+              <button
+                key={tpl.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => handleApplyTemplate(tpl.id)}
+                className={cn(
+                  'group relative rounded-xl border-2 bg-card p-1.5 text-left transition-colors',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  active
+                    ? 'border-primary shadow-sm'
+                    : 'border-transparent hover:border-border hover:bg-accent/40',
+                )}
+              >
+                <CertificateMarkup
+                  cert={PREVIEW_CERT}
+                  layout={{ ...EMPTY, ...applyCertificateTemplate(tpl) }}
+                  compact
+                />
+                <span className="mt-1.5 flex items-center justify-between gap-1 px-0.5 pb-0.5">
+                  <span className="truncate text-[11px] font-medium text-foreground">
+                    {tpl.name}
+                  </span>
+                  {active && (
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary">
+                      <Check className="h-2.5 w-2.5 text-primary-foreground" aria-hidden="true" />
+                    </span>
+                  )}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </section>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="cert-layout-title">Título do certificado</Label>

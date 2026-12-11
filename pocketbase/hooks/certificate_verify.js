@@ -87,6 +87,9 @@ routerAdd('GET', '/backend/v1/certificates/verify/{code}', (e) => {
         signature_url: layoutRecord.getString('signature_url'),
         signer_name: layoutRecord.getString('signer_name'),
         signer_role: layoutRecord.getString('signer_role'),
+        // 0288 — templates prontos: id do preset + estilo da moldura.
+        template: layoutRecord.getString('template'),
+        frame_style: layoutRecord.getString('frame_style'),
       }
     }
   } catch (_) {

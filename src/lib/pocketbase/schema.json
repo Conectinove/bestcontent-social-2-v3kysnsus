@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T23:29:50.794Z",
+  "generatedAt": "2026-12-11T23:51:47.895Z",
   "collections": [
     {
       "name": "users",
@@ -9802,6 +9802,18 @@
         },
         {
           "name": "signer_role",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "template",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "frame_style",
           "type": "text",
           "required": false,
           "system": false
