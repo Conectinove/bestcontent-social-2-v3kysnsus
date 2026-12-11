@@ -27,11 +27,162 @@ export interface CtLabsCourse {
   updated?: string
 }
 
-/** Um item/aula do curso definido pelo admin no formulário (campo json `items`). */
+/** Um item/aula do curso (campo json `items`), com metadados do editor (0.0.488). */
 export interface CourseItem {
   key: string
   title: string
+  prerequisite?: boolean
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
 }
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+
+const COLLECTION = 'ctlabs_courses'
+=======
+  prerequisite?: boolean
+}
+
+const COLLECTION = 'ctlabs_courses'
+=======
 
 const COLLECTION = 'ctlabs_courses'
 
@@ -54,7 +205,14 @@ function sanitizeItems(items?: CourseItem[]): CourseItem[] {
     let key = String(raw?.key || slugify(title)).slice(0, 200) || `item-${out.length + 1}`
     while (seen.has(key)) key = `${key}-2`
     seen.add(key)
-    out.push({ key, title: title.slice(0, 200) })
+    const status: 'rascunho' | 'publicada' | undefined =
+      raw?.status === 'publicada' || raw?.status === 'rascunho' ? raw.status : undefined
+    out.push({
+      key,
+      title: title.slice(0, 200),
+      ...(status ? { status } : {}),
+      ...(raw?.prerequisite === true ? { prerequisite: true } : {}),
+    })
   }
   return out
 }
@@ -80,7 +238,16 @@ function mapCourse(rec: Record<string, unknown>): CtLabsCourse {
       const obj = (it || {}) as Record<string, unknown>
       const title = String(obj.title || '').trim()
       if (!title) return null
-      return { key: String(obj.key || slugify(title)), title: title.slice(0, 200) }
+      const status =
+        obj.status === 'publicada' || obj.status === 'rascunho'
+          ? (obj.status as 'rascunho' | 'publicada')
+          : undefined
+      return {
+        key: String(obj.key || slugify(title)),
+        title: title.slice(0, 200),
+        ...(status ? { status } : {}),
+        ...(obj.prerequisite === true ? { prerequisite: true } : {}),
+      }
     })
     .filter((it): it is CourseItem => it !== null)
   return {
