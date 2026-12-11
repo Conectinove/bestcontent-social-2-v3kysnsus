@@ -119,7 +119,7 @@ const PLATFORMS_META: PlatformMeta[] = [
     networkKey: 'linkedin',
     aspectRatio: '4:5',
     dimensions: '1080x1350',
-    badgeClass: 'text-sky-600 bg-sky-600/10 border-sky-600/20',
+    badgeClass: 'text-sky-600 bg-sky-600/10 border-sky-500/20',
   },
   {
     key: 'TikTok',
@@ -956,7 +956,7 @@ export default function CreatePost() {
             <span className="hidden sm:inline">Hub Criar</span>
           </Button>
 
-          <div className="w-11 h-11 rounded-2xl bg-purple-600/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shadow-xs">
+          <div className="w-11 h-11 rounded-2xl bg-purple-600/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shadow-sm">
             <Sparkles className="w-6 h-6" />
           </div>
           <div>
@@ -1037,7 +1037,7 @@ export default function CreatePost() {
             type="button"
             variant="outline"
             onClick={() => setSavedDraftsOpen(true)}
-            className="flex-1 sm:flex-initial rounded-xl border-purple-500/30 text-purple-700 dark:text-purple-300 hover:bg-purple-500/10 font-bold text-xs h-9 sm:h-10 px-2.5 sm:px-3.5 gap-1.5 sm:gap-2 transition-all shadow-2xs"
+            className="flex-1 sm:flex-initial rounded-xl border-purple-500/30 text-purple-700 dark:text-purple-300 hover:bg-purple-500/10 font-bold text-xs h-9 sm:h-10 px-2.5 sm:px-3.5 gap-1.5 sm:gap-2 transition-all shadow-sm"
           >
             <FileText className="w-4 h-4 text-purple-600 shrink-0" />
             <span>Rascunhos</span>
@@ -1064,7 +1064,7 @@ export default function CreatePost() {
           <Button
             type="button"
             onClick={() => setWhatToPostOpen(true)}
-            className="rounded-xl bg-purple-600/10 border border-purple-500/40 text-purple-700 dark:text-purple-300 hover:bg-purple-600/20 font-bold text-xs h-9 sm:h-10 px-3 gap-1.5 transition-all shadow-2xs hidden md:flex"
+            className="rounded-xl bg-purple-600/10 border border-purple-500/40 text-purple-700 dark:text-purple-300 hover:bg-purple-600/20 font-bold text-xs h-9 sm:h-10 px-3 gap-1.5 transition-all shadow-sm hidden md:flex"
           >
             <Sparkles className="w-4 h-4 text-purple-600" />
             <span>Ideias</span>
@@ -1074,7 +1074,7 @@ export default function CreatePost() {
             type="button"
             onClick={() => setStudioOpen((v) => !v)}
             className={cn(
-              'rounded-xl border font-bold text-xs h-9 sm:h-10 px-3 gap-1.5 transition-all shadow-2xs hidden md:flex',
+              'rounded-xl border font-bold text-xs h-9 sm:h-10 px-3 gap-1.5 transition-all shadow-sm hidden md:flex',
               studioOpen
                 ? 'bg-purple-600 text-white border-purple-600 hover:bg-purple-700'
                 : 'bg-purple-600/10 border-purple-500/40 text-purple-700 dark:text-purple-300 hover:bg-purple-600/20',
@@ -1101,7 +1101,7 @@ export default function CreatePost() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3.5">
               <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-xs shrink-0"
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0"
                 style={{ backgroundColor: tplAccent }}
               >
                 <Palette className="w-5 h-5" />
@@ -1201,7 +1201,7 @@ export default function CreatePost() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Formulário do Post */}
         <div className={cn('space-y-4', studioOpen ? 'lg:col-span-5' : 'lg:col-span-7')}>
-          <Card className="p-5 sm:p-6 rounded-2xl border border-border/80 bg-card shadow-xs space-y-5">
+          <Card className="p-5 sm:p-6 rounded-2xl border border-border/80 bg-card shadow-sm space-y-5">
             {/* Linha 1: Marca & Rede Social */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
@@ -1212,7 +1212,7 @@ export default function CreatePost() {
                   aria-label="Selecionar Marca"
                   value={brandId}
                   onChange={(e) => setBrandId(e.target.value)}
-                  className="w-full text-xs font-semibold bg-muted/60 border border-border rounded-xl px-3 py-2.5 focus:border-purple-500 focus-visible:ring-2 focus-visible:ring-primary focus:outline-hidden transition-colors"
+                  className="w-full text-xs font-semibold bg-muted/60 border border-border rounded-xl px-3 py-2.5 focus:border-purple-500 focus-visible:ring-2 focus-visible:ring-primary focus:outline-none transition-colors"
                 >
                   {brands.map((b: any) => (
                     <option key={b.id} value={b.id}>
@@ -1230,7 +1230,7 @@ export default function CreatePost() {
                   aria-label="Selecionar Rede Social"
                   value={platform}
                   onChange={(e) => setPlatform(e.target.value)}
-                  className="w-full text-xs font-semibold bg-muted/60 border border-border rounded-xl px-3 py-2.5 focus:border-purple-500 focus-visible:ring-2 focus-visible:ring-primary focus:outline-hidden transition-colors"
+                  className="w-full text-xs font-semibold bg-muted/60 border border-border rounded-xl px-3 py-2.5 focus:border-purple-500 focus-visible:ring-2 focus-visible:ring-primary focus:outline-none transition-colors"
                 >
                   {PLATFORMS_META.map((p) => (
                     <option key={p.key} value={p.key}>
@@ -1281,7 +1281,7 @@ export default function CreatePost() {
                         onClick={() => setSelectedTone(t.id)}
                         className={`text-[10px] px-2.5 py-1 rounded-full font-semibold shrink-0 transition-all ${
                           active
-                            ? 'bg-purple-600 text-white shadow-xs'
+                            ? 'bg-purple-600 text-white shadow-sm'
                             : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
                         }`}
                       >
@@ -1309,7 +1309,7 @@ export default function CreatePost() {
                         onClick={() => setSelectedObjective(obj.id)}
                         className={`text-[10px] px-2 py-0.5 rounded-md font-semibold transition-all ${
                           selectedObjective === obj.id
-                            ? 'bg-purple-600 text-white shadow-2xs'
+                            ? 'bg-purple-600 text-white shadow-sm'
                             : 'bg-muted/60 text-muted-foreground hover:text-foreground'
                         }`}
                       >
@@ -1346,7 +1346,7 @@ export default function CreatePost() {
               <div className="p-3 rounded-2xl bg-gradient-to-br from-purple-500/10 via-card to-card border border-purple-500/30 space-y-2">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-lg bg-purple-600 text-white flex items-center justify-center shadow-2xs">
+                    <div className="w-6 h-6 rounded-lg bg-purple-600 text-white flex items-center justify-center shadow-sm">
                       <Sparkles className="w-3.5 h-3.5" />
                     </div>
                     <div>
@@ -1366,7 +1366,7 @@ export default function CreatePost() {
                       size="sm"
                       onClick={() => aiAction('caption')}
                       disabled={aiLoading === 'caption'}
-                      className="text-xs bg-purple-600 hover:bg-purple-700 text-white gap-1.5 h-8 px-3 rounded-xl shadow-xs"
+                      className="text-xs bg-purple-600 hover:bg-purple-700 text-white gap-1.5 h-8 px-3 rounded-xl shadow-sm"
                       title={`Gera copy avançada para ${platform} no tom ${selectedTone}`}
                     >
                       {aiLoading === 'caption' ? (
@@ -1427,7 +1427,7 @@ export default function CreatePost() {
                           }}
                           className={`text-[10px] px-2.5 py-1 rounded-lg font-bold transition-all flex items-center gap-1 ${
                             isCurrent
-                              ? 'bg-purple-600 text-white shadow-2xs'
+                              ? 'bg-purple-600 text-white shadow-sm'
                               : 'bg-card text-muted-foreground hover:text-foreground border border-border/70 hover:border-purple-500/40'
                           }`}
                           title={`Gerar copy específica para ${p.label}`}
@@ -1807,7 +1807,7 @@ export default function CreatePost() {
                     type="datetime-local"
                     value={scheduledDate}
                     onChange={(e) => setScheduledDate(e.target.value)}
-                    className="w-full text-xs font-semibold bg-background border border-border rounded-xl px-3 py-2.5 focus:border-purple-500 focus-visible:ring-2 focus-visible:ring-primary focus:outline-hidden"
+                    className="w-full text-xs font-semibold bg-background border border-border rounded-xl px-3 py-2.5 focus:border-purple-500 focus-visible:ring-2 focus-visible:ring-primary focus:outline-none"
                   />
                 </div>
                 <div className="sm:col-span-4">
@@ -1829,9 +1829,9 @@ export default function CreatePost() {
 
               <p className="text-[10px] text-muted-foreground leading-relaxed">
                 O post será salvo na coleção{' '}
-                <code className="font-mono bg-muted px-1 py-0.2 rounded">posts</code> e vinculado
+                <code className="font-mono bg-muted px-1 py-0.5 rounded">posts</code> e vinculado
                 automaticamente à coleção{' '}
-                <code className="font-mono bg-muted px-1 py-0.2 rounded">scheduled_posts</code>,
+                <code className="font-mono bg-muted px-1 py-0.5 rounded">scheduled_posts</code>,
                 aparecendo na grade do Calendário e na Fila Completa.
               </p>
             </div>
@@ -1913,7 +1913,7 @@ export default function CreatePost() {
           >
             {/* Topbar do Canvas: Marca + Rede */}
             <div
-              className="p-3 border-b border-border/60 flex items-center justify-between backdrop-blur-xs"
+              className="p-3 border-b border-border/60 flex items-center justify-between backdrop-blur-sm"
               style={{
                 borderColor: tplAccent ? `${tplAccent}30` : undefined,
                 backgroundColor: tplBg ? 'rgba(0,0,0,0.2)' : undefined,
@@ -2198,7 +2198,7 @@ export default function CreatePost() {
 
       {/* Feedback de Agendamento Concluído */}
       {scheduleSuccessModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-card border border-purple-500/20 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-center">
             <div className="w-14 h-14 rounded-2xl bg-purple-600/10 text-purple-600 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />
