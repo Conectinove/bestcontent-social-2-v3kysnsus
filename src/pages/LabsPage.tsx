@@ -814,7 +814,7 @@ export function LabsPage() {
                       onClick={() => setCategoryFilter(c.id)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all shrink-0 ${
                         categoryFilter === c.id
-                          ? 'bg-primary text-primary-foreground shadow-2xs'
+                          ? 'bg-primary text-primary-foreground shadow-sm'
                           : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
@@ -836,7 +836,7 @@ export function LabsPage() {
                       onClick={() => setStatusFilter(s.id)}
                       className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all shrink-0 ${
                         statusFilter === s.id
-                          ? 'bg-primary text-primary-foreground shadow-2xs'
+                          ? 'bg-primary text-primary-foreground shadow-sm'
                           : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
@@ -953,7 +953,7 @@ export function LabsPage() {
                         onClick={() => navigate(feat.targetRoute)}
                         className={`rounded-xl text-xs font-bold gap-1.5 shrink-0 ${
                           isEnabled
-                            ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs'
+                            ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm'
                             : 'border-border/80 text-muted-foreground hover:text-foreground'
                         }`}
                       >
@@ -1123,7 +1123,7 @@ export function LabsPage() {
                       onClick={() => setArticleSectionFilter(c.id)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all shrink-0 ${
                         articleSectionFilter === c.id
-                          ? 'bg-primary text-primary-foreground shadow-2xs'
+                          ? 'bg-primary text-primary-foreground shadow-sm'
                           : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
@@ -1144,7 +1144,7 @@ export function LabsPage() {
                       onClick={() => setArticleStatusFilter(s.id)}
                       className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all shrink-0 ${
                         articleStatusFilter === s.id
-                          ? 'bg-primary text-primary-foreground shadow-2xs'
+                          ? 'bg-primary text-primary-foreground shadow-sm'
                           : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >

@@ -880,7 +880,7 @@ export function Sidebar({
                     <FlaskConical className="w-3.5 h-3.5 shrink-0 text-pink-500 opacity-90" />
                     <span>Edição Avançada</span>
                   </div>
-                  <span className="text-[9px] font-bold text-pink-500 bg-pink-500/10 px-1 py-0.2 rounded uppercase">
+                  <span className="text-[9px] font-bold text-pink-500 bg-pink-500/10 px-1 py-0.5 rounded uppercase">
                     LABS
                   </span>
                 </Link>
@@ -898,7 +898,7 @@ export function Sidebar({
                     <Search className="w-3.5 h-3.5 shrink-0 opacity-80" />
                     <span>SEO Social</span>
                   </div>
-                  <span className="text-[9px] font-bold text-purple-600 bg-purple-500/10 px-1 py-0.2 rounded uppercase">
+                  <span className="text-[9px] font-bold text-purple-600 bg-purple-500/10 px-1 py-0.5 rounded uppercase">
                     NOVO
                   </span>
                 </Link>
@@ -916,7 +916,7 @@ export function Sidebar({
                     <Megaphone className="w-3.5 h-3.5 shrink-0 opacity-80" />
                     <span>Anúncios</span>
                   </div>
-                  <span className="text-[9px] font-bold text-purple-600 bg-purple-500/10 px-1 py-0.2 rounded uppercase">
+                  <span className="text-[9px] font-bold text-purple-600 bg-purple-500/10 px-1 py-0.5 rounded uppercase">
                     NOVO
                   </span>
                 </Link>
@@ -934,7 +934,7 @@ export function Sidebar({
                     <Users className="w-3.5 h-3.5 shrink-0 opacity-80" />
                     <span>Portal do cliente</span>
                   </div>
-                  <span className="text-[9px] font-bold text-primary bg-primary/10 px-1 py-0.2 rounded uppercase">
+                  <span className="text-[9px] font-bold text-primary bg-primary/10 px-1 py-0.5 rounded uppercase">
                     MAX
                   </span>
                 </Link>
@@ -952,7 +952,7 @@ export function Sidebar({
                     <Database className="w-3.5 h-3.5 shrink-0 text-purple-600 opacity-90" />
                     <span>Banco de Dados</span>
                   </div>
-                  <span className="text-[9px] font-bold text-purple-600 bg-purple-500/10 px-1 py-0.2 rounded uppercase">
+                  <span className="text-[9px] font-bold text-purple-600 bg-purple-500/10 px-1 py-0.5 rounded uppercase">
                     POCKET
                   </span>
                 </Link>

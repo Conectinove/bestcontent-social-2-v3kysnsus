@@ -274,7 +274,7 @@ export function AsaasCheckoutModal({
                 onClick={() => setBillingType('PIX')}
                 className={`p-3 rounded-2xl border text-center transition-all flex flex-col items-center gap-1.5 ${
                   billingType === 'PIX'
-                    ? 'border-purple-600 bg-purple-500/10 text-primary font-bold shadow-xs'
+                    ? 'border-purple-600 bg-purple-500/10 text-primary font-bold shadow-sm'
                     : 'border-border/70 hover:border-border text-muted-foreground'
                 }`}
               >
@@ -290,7 +290,7 @@ export function AsaasCheckoutModal({
                 onClick={() => setBillingType('CREDIT_CARD')}
                 className={`p-3 rounded-2xl border text-center transition-all flex flex-col items-center gap-1.5 ${
                   billingType === 'CREDIT_CARD'
-                    ? 'border-purple-600 bg-purple-500/10 text-primary font-bold shadow-xs'
+                    ? 'border-purple-600 bg-purple-500/10 text-primary font-bold shadow-sm'
                     : 'border-border/70 hover:border-border text-muted-foreground'
                 }`}
               >
@@ -304,7 +304,7 @@ export function AsaasCheckoutModal({
                 onClick={() => setBillingType('BOLETO')}
                 className={`p-3 rounded-2xl border text-center transition-all flex flex-col items-center gap-1.5 ${
                   billingType === 'BOLETO'
-                    ? 'border-purple-600 bg-purple-500/10 text-primary font-bold shadow-xs'
+                    ? 'border-purple-600 bg-purple-500/10 text-primary font-bold shadow-sm'
                     : 'border-border/70 hover:border-border text-muted-foreground'
                 }`}
               >
@@ -317,7 +317,7 @@ export function AsaasCheckoutModal({
             <Button
               onClick={handleStartPayment}
               disabled={loading}
-              className="w-full h-11 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow-xs gap-2"
+              className="w-full h-11 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow-sm gap-2"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

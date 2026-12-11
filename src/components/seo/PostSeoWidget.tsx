@@ -339,7 +339,7 @@ Adicione um gancho forte na primeira linha antes de "...mais", melhore a legibil
         : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30'
 
   return (
-    <Card className={`rounded-2xl border-border bg-card p-4 space-y-3.5 shadow-xs ${className}`}>
+    <Card className={`rounded-2xl border-border bg-card p-4 space-y-3.5 shadow-sm ${className}`}>
       {/* Header com Score 0-100 */}
       <div className="flex items-center justify-between pb-2 border-b border-border/80">
         <div className="flex items-center gap-2 min-w-0">
@@ -518,7 +518,7 @@ Adicione um gancho forte na primeira linha antes de "...mais", melhore a legibil
             size="sm"
             onClick={handleApplyAiRewrite}
             disabled={improving || !caption.trim()}
-            className="w-full h-8 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs gap-1.5 shadow-xs"
+            className="w-full h-8 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs gap-1.5 shadow-sm"
           >
             {improving ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />

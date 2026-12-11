@@ -332,7 +332,7 @@ export function SchedulePostModal({
                 onClick={() => setMode('new')}
                 className={`py-1.5 text-xs font-semibold rounded-lg transition-all ${
                   mode === 'new'
-                    ? 'bg-background text-foreground shadow-xs'
+                    ? 'bg-background text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -343,7 +343,7 @@ export function SchedulePostModal({
                 onClick={() => setMode('existing')}
                 className={`py-1.5 text-xs font-semibold rounded-lg transition-all ${
                   mode === 'existing'
-                    ? 'bg-background text-foreground shadow-xs'
+                    ? 'bg-background text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -405,7 +405,7 @@ export function SchedulePostModal({
                 value={selectedPostId}
                 onChange={(e) => setSelectedPostId(e.target.value)}
                 disabled={Boolean(editingScheduled)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="w-full h-10 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <option value="">Selecione um post...</option>
                 {existingPosts.map((p) => (
@@ -496,7 +496,7 @@ export function SchedulePostModal({
                   <select
                     value={recurrenceRule}
                     onChange={(e) => setRecurrenceRule(e.target.value as any)}
-                    className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-xs shadow-xs"
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-xs shadow-sm"
                   >
                     <option value="daily">Todos os dias às {scheduleTime}</option>
                     <option value="weekdays">Dias de semana (Seg a Sex)</option>
@@ -517,7 +517,7 @@ export function SchedulePostModal({
                           onClick={() => toggleWeekday(d.num)}
                           className={`text-xs px-2.5 py-1 rounded-md font-semibold transition-all ${
                             selectedWeekdays.includes(d.num)
-                              ? 'bg-primary text-primary-foreground shadow-xs'
+                              ? 'bg-primary text-primary-foreground shadow-sm'
                               : 'bg-muted text-muted-foreground hover:bg-muted/80'
                           }`}
                         >

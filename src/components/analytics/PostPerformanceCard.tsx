@@ -55,7 +55,7 @@ export function PostPerformanceBadge({ metrics, status = 'published' }: PostPerf
         alc.
       </span>
       {metrics.is_simulated && (
-        <span className="text-[9px] font-normal uppercase text-muted-foreground ml-0.5 bg-muted/60 px-1.5 py-0.2 rounded">
+        <span className="text-[9px] font-normal uppercase text-muted-foreground ml-0.5 bg-muted/60 px-1.5 py-0.5 rounded">
           Estimado
         </span>
       )}
@@ -225,7 +225,7 @@ export function PostPerformanceCard({
       {/* Topo do Card */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-purple-600/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold shadow-xs">
+          <div className="w-9 h-9 rounded-xl bg-purple-600/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold shadow-sm">
             <TrendingUp className="w-5 h-5" />
           </div>
           <div>
@@ -301,7 +301,7 @@ export function PostPerformanceCard({
             onClick={() => setSelectedNetwork('all')}
             className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap ${
               selectedNetwork === 'all'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-purple-600 text-white shadow-sm'
                 : 'bg-card/70 text-muted-foreground hover:text-foreground hover:bg-card border border-border/60'
             }`}
           >
@@ -318,7 +318,7 @@ export function PostPerformanceCard({
                 onClick={() => setSelectedNetwork(m.rede)}
                 className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
                   isSelected
-                    ? 'bg-purple-600 text-white shadow-xs'
+                    ? 'bg-purple-600 text-white shadow-sm'
                     : 'bg-card/70 text-muted-foreground hover:text-foreground hover:bg-card border border-border/60'
                 }`}
               >
@@ -332,7 +332,7 @@ export function PostPerformanceCard({
 
       {/* Grid de 4 Indicadores-chave */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div className="p-2.5 rounded-xl bg-card border border-border/70 shadow-xs">
+        <div className="p-2.5 rounded-xl bg-card border border-border/70 shadow-sm">
           <span className="text-[10px] text-muted-foreground flex items-center gap-1 font-semibold">
             <Eye className="w-3 h-3 text-purple-500" /> Alcance
           </span>
@@ -341,7 +341,7 @@ export function PostPerformanceCard({
           </p>
         </div>
 
-        <div className="p-2.5 rounded-xl bg-card border border-border/70 shadow-xs">
+        <div className="p-2.5 rounded-xl bg-card border border-border/70 shadow-sm">
           <span className="text-[10px] text-muted-foreground flex items-center gap-1 font-semibold">
             <Layers className="w-3 h-3 text-indigo-500" /> Impressões
           </span>
@@ -350,7 +350,7 @@ export function PostPerformanceCard({
           </p>
         </div>
 
-        <div className="p-2.5 rounded-xl bg-card border border-border/70 shadow-xs">
+        <div className="p-2.5 rounded-xl bg-card border border-border/70 shadow-sm">
           <span className="text-[10px] text-muted-foreground flex items-center gap-1 font-semibold">
             <Heart className="w-3 h-3 text-emerald-500" /> Engajamento
           </span>
@@ -359,7 +359,7 @@ export function PostPerformanceCard({
           </p>
         </div>
 
-        <div className="p-2.5 rounded-xl bg-card border border-border/70 shadow-xs">
+        <div className="p-2.5 rounded-xl bg-card border border-border/70 shadow-sm">
           <span className="text-[10px] text-muted-foreground flex items-center gap-1 font-semibold">
             <Bookmark className="w-3 h-3 text-pink-500" /> Salvos
           </span>
@@ -391,7 +391,7 @@ export function PostPerformanceCard({
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-foreground">{netInfo.label}</span>
                     {m.is_simulated && (
-                      <span className="text-[9px] text-muted-foreground bg-muted/60 px-1 py-0.2 rounded">
+                      <span className="text-[9px] text-muted-foreground bg-muted/60 px-1 py-0.5 rounded">
                         Estimado
                       </span>
                     )}

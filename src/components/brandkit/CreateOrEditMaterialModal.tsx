@@ -480,7 +480,7 @@ export function CreateOrEditMaterialModal({
                   onChange={(e) => setSvgRaw(e.target.value)}
                   placeholder="<svg viewBox='0 0 1200 360' xmlns='http://www.w3.org/2000/svg'>...</svg>"
                   rows={8}
-                  className="w-full text-[11px] font-mono p-3 rounded-xl bg-card border border-border/80 focus:border-purple-500 focus:outline-hidden"
+                  className="w-full text-[11px] font-mono p-3 rounded-xl bg-card border border-border/80 focus:border-purple-500 focus:outline-none"
                 />
               </div>
             )}

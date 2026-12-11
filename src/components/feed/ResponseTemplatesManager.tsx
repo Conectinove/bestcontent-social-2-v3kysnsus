@@ -434,7 +434,7 @@ export function ResponseTemplatesManager() {
                         <Sparkles className="w-3 h-3 text-amber-500" />
                         {t.usage_count || 0}x usados
                       </span>
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-muted text-muted-foreground font-mono">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono">
                         {t.response_rate !== undefined
                           ? `${t.response_rate}% taxa`
                           : `${Math.min(95, 70 + (t.usage_count || 0) * 2)}% taxa`}

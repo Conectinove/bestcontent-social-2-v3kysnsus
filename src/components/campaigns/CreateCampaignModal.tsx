@@ -600,7 +600,7 @@ Retorne uma estrutura clara e concisa em Português do Brasil com estes 4 tópic
                       onClick={() => setTone(t.id)}
                       className={`text-xs px-3 py-1.5 rounded-full font-semibold shrink-0 transition-all flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
                         active
-                          ? 'bg-purple-600 text-white shadow-xs'
+                          ? 'bg-purple-600 text-white shadow-sm'
                           : 'bg-card text-muted-foreground hover:text-foreground border border-border/80'
                       }`}
                     >
@@ -710,7 +710,7 @@ Retorne uma estrutura clara e concisa em Português do Brasil com estes 4 tópic
                 size="sm"
                 variant="secondary"
                 onClick={() => applyRecommendedPackage(objective)}
-                className="h-8 text-xs font-bold rounded-xl shrink-0 bg-purple-600 text-white hover:bg-purple-700 shadow-xs"
+                className="h-8 text-xs font-bold rounded-xl shrink-0 bg-purple-600 text-white hover:bg-purple-700 shadow-sm"
               >
                 Aplicar Pacote
               </Button>
@@ -764,7 +764,7 @@ Retorne uma estrutura clara e concisa em Português do Brasil com estes 4 tópic
                       }}
                       className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
                         isChecked
-                          ? 'border-purple-600 bg-purple-500/10 dark:bg-purple-950/20 shadow-xs'
+                          ? 'border-purple-600 bg-purple-500/10 dark:bg-purple-950/20 shadow-sm'
                           : 'border-border/80 bg-card hover:border-purple-400/40 opacity-75'
                       }`}
                     >

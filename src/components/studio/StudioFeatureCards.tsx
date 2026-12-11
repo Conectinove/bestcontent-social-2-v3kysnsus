@@ -44,7 +44,7 @@ export const StudioFeatureCards: React.FC<StudioFeatureCardsProps> = ({
           <Button
             size="sm"
             onClick={onViewPlans}
-            className="rounded-full bg-white hover:bg-neutral-100 text-neutral-950 font-bold text-xs px-4 h-9 shadow-md transition-transform active:scale-98"
+            className="rounded-full bg-white hover:bg-neutral-100 text-neutral-950 font-bold text-xs px-4 h-9 shadow-md transition-transform active:scale-95"
           >
             Ver planos
           </Button>
@@ -62,7 +62,7 @@ export const StudioFeatureCards: React.FC<StudioFeatureCardsProps> = ({
               'video',
             )
           }
-          className="p-4 rounded-2xl bg-card border border-border/80 hover:border-purple-500/50 hover:shadow-lg transition-all text-left flex flex-col justify-between group shadow-xs"
+          className="p-4 rounded-2xl bg-card border border-border/80 hover:border-purple-500/50 hover:shadow-lg transition-all text-left flex flex-col justify-between group shadow-sm"
         >
           <div className="flex items-center justify-between gap-2 mb-2">
             <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center font-black text-sm">
@@ -97,7 +97,7 @@ export const StudioFeatureCards: React.FC<StudioFeatureCardsProps> = ({
               'video',
             )
           }
-          className="p-4 rounded-2xl bg-card border border-border/80 hover:border-purple-500/50 hover:shadow-lg transition-all text-left flex flex-col justify-between group shadow-xs"
+          className="p-4 rounded-2xl bg-card border border-border/80 hover:border-purple-500/50 hover:shadow-lg transition-all text-left flex flex-col justify-between group shadow-sm"
         >
           <div className="flex items-center justify-between gap-2 mb-2">
             <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-black text-sm">
@@ -132,7 +132,7 @@ export const StudioFeatureCards: React.FC<StudioFeatureCardsProps> = ({
               '3d',
             )
           }
-          className="p-4 rounded-2xl bg-card border border-border/80 hover:border-purple-500/50 hover:shadow-lg transition-all text-left flex flex-col justify-between group shadow-xs"
+          className="p-4 rounded-2xl bg-card border border-border/80 hover:border-purple-500/50 hover:shadow-lg transition-all text-left flex flex-col justify-between group shadow-sm"
         >
           <div className="flex items-center justify-between gap-2 mb-2">
             <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center font-black text-sm">
@@ -167,7 +167,7 @@ export const StudioFeatureCards: React.FC<StudioFeatureCardsProps> = ({
               'video',
             )
           }
-          className="p-4 rounded-2xl bg-card border border-border/80 hover:border-purple-500/50 hover:shadow-lg transition-all text-left flex flex-col justify-between group shadow-xs"
+          className="p-4 rounded-2xl bg-card border border-border/80 hover:border-purple-500/50 hover:shadow-lg transition-all text-left flex flex-col justify-between group shadow-sm"
         >
           <div className="flex items-center justify-between gap-2 mb-2">
             <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-black text-sm">

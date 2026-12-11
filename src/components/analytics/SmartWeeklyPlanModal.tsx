@@ -129,7 +129,7 @@ export function SmartWeeklyPlanModal({
         {/* Anti-Repetition & Best Times Highlights */}
         {!plan && (
           <div className="py-8 text-center space-y-4">
-            <div className="w-16 h-16 rounded-3xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto shadow-xs">
+            <div className="w-16 h-16 rounded-3xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto shadow-sm">
               <Calendar className="w-8 h-8" />
             </div>
             <div className="max-w-md mx-auto space-y-1">

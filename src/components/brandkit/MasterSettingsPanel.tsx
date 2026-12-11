@@ -378,7 +378,7 @@ export function MasterSettingsPanel(_props: { brandId?: string } = {}) {
                       key={feat.id}
                       className={`border transition-all duration-200 rounded-xl overflow-hidden ${
                         isEnabled
-                          ? 'border-purple-500/30 bg-card hover:border-purple-500/60 shadow-xs'
+                          ? 'border-purple-500/30 bg-card hover:border-purple-500/60 shadow-sm'
                           : 'border-border/60 bg-muted/20 opacity-75'
                       }`}
                     >

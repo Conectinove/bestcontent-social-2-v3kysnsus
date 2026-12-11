@@ -260,7 +260,7 @@ export function ProfessionalArtStudio({
   }
 
   return (
-    <Card className="rounded-2xl border-border bg-card p-3.5 sm:p-4 space-y-4 shadow-xs mt-3">
+    <Card className="rounded-2xl border-border bg-card p-3.5 sm:p-4 space-y-4 shadow-sm mt-3">
       {/* Topbar do Estúdio */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-border/80">
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -269,7 +269,7 @@ export function ProfessionalArtStudio({
             onClick={() => setActiveTab('adjustments')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
               activeTab === 'adjustments'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-purple-600 text-white shadow-sm'
                 : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
           >
@@ -282,7 +282,7 @@ export function ProfessionalArtStudio({
             onClick={() => setActiveTab('layers')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
               activeTab === 'layers'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-purple-600 text-white shadow-sm'
                 : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
           >
@@ -300,7 +300,7 @@ export function ProfessionalArtStudio({
             onClick={() => setActiveTab('slides')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
               activeTab === 'slides'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-purple-600 text-white shadow-sm'
                 : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
           >
@@ -376,7 +376,7 @@ export function ProfessionalArtStudio({
               }}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all shrink-0 ${
                 aspectRatio === fmt.key
-                  ? 'bg-purple-600 text-white shadow-2xs'
+                  ? 'bg-purple-600 text-white shadow-sm'
                   : 'bg-card text-muted-foreground hover:text-foreground border border-border/80'
               }`}
             >

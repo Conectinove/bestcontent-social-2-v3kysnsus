@@ -62,7 +62,7 @@ export function LibraryFilterBar({
           <Button
             variant="outline"
             aria-label="Abrir filtros combinados de posts"
-            className="h-10 text-xs font-semibold gap-2 rounded-xl border-border/80 bg-card hover:bg-muted shadow-xs"
+            className="h-10 text-xs font-semibold gap-2 rounded-xl border-border/80 bg-card hover:bg-muted shadow-sm"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-primary" />
             <span>Filtros Avançados</span>

@@ -198,7 +198,7 @@ export default function BrandWizard() {
       <header className="sticky top-0 z-20 border-b border-border/80 bg-background/95 backdrop-blur">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 shrink-0">
-            <div className="w-6 h-6 rounded-md bg-primary flex items-center justify-center text-primary-foreground shadow-xs">
+            <div className="w-6 h-6 rounded-md bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
               <span className="font-black text-xs leading-none">b</span>
             </div>
             <span className="font-bold text-lg tracking-tight">

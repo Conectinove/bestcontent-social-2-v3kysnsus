@@ -67,7 +67,7 @@ export function ScheduledPostsList({
   }
 
   return (
-    <Card className="border-border shadow-xs">
+    <Card className="border-border shadow-sm">
       <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4">
         <div>
           <CardTitle className="text-lg font-bold flex items-center gap-2">

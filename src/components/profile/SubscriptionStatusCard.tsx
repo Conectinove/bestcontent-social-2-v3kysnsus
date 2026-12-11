@@ -472,7 +472,7 @@ export default function SubscriptionStatusCard() {
               </Label>
               <select
                 id="cancel-reason-select"
-                className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 value={cancelReason}
                 onChange={(ev) => setCancelReason(ev.target.value)}
                 disabled={cancelling}

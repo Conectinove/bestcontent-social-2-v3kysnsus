@@ -217,12 +217,12 @@ export function MonetizationBlock() {
   ]
 
   return (
-    <Card className="rounded-3xl border-2 border-emerald-500/30 bg-gradient-to-br from-emerald-950/15 via-card to-teal-950/10 shadow-xs overflow-hidden">
+    <Card className="rounded-3xl border-2 border-emerald-500/30 bg-gradient-to-br from-emerald-950/15 via-card to-teal-950/10 shadow-sm overflow-hidden">
       <CardContent className="p-5 sm:p-6 space-y-5">
         {/* Top Header do Bloco */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border/60">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-black shadow-xs shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-black shadow-sm shrink-0">
               <DollarSign className="w-6 h-6" />
             </div>
             <div>

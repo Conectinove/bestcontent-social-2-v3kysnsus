@@ -191,7 +191,7 @@ export function MobileNav({ onOpenMobileMenu }: MobileNavProps) {
       title: 'AI Media Studio (Vídeo/Img/Áudio)',
       desc: 'Gere mídia multimodal com IA e seletor de custo',
       icon: Sparkles,
-      iconBg: 'bg-gradient-to-tr from-purple-600 to-pink-500 text-white shadow-xs',
+      iconBg: 'bg-gradient-to-tr from-purple-600 to-pink-500 text-white shadow-sm',
       action: () => navigate('/app/studio'),
     },
     {
@@ -266,7 +266,7 @@ export function MobileNav({ onOpenMobileMenu }: MobileNavProps) {
                 className={cn(
                   'flex flex-col items-center justify-center py-1 px-1.5 rounded-2xl min-w-[52px] transition-all',
                   item.active
-                    ? 'text-purple-600 dark:text-purple-400 bg-purple-500/15 font-bold shadow-xs'
+                    ? 'text-purple-600 dark:text-purple-400 bg-purple-500/15 font-bold shadow-sm'
                     : 'text-muted-foreground hover:text-foreground active:scale-95',
                 )}
               >
@@ -299,7 +299,7 @@ export function MobileNav({ onOpenMobileMenu }: MobileNavProps) {
         <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end">
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
             onClick={() => setSheetOpen(false)}
             aria-hidden="true"
           />
@@ -342,10 +342,10 @@ export function MobileNav({ onOpenMobileMenu }: MobileNavProps) {
                 setSheetOpen(false)
                 onOpenMobileMenu()
               }}
-              className="w-full mt-4 flex items-center justify-between p-3 rounded-2xl text-left bg-purple-500/15 hover:bg-purple-500/20 border border-purple-500/30 shadow-xs transition-all group"
+              className="w-full mt-4 flex items-center justify-between p-3 rounded-2xl text-left bg-purple-500/15 hover:bg-purple-500/20 border border-purple-500/30 shadow-sm transition-all group"
             >
               <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs bg-purple-600 text-white">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm bg-purple-600 text-white">
                   <Menu className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -377,13 +377,13 @@ export function MobileNav({ onOpenMobileMenu }: MobileNavProps) {
                           className={cn(
                             'flex flex-col items-start gap-1.5 p-2.5 rounded-2xl text-left transition-all border',
                             isActive
-                              ? 'bg-purple-500/15 hover:bg-purple-500/20 border-purple-500/30 shadow-xs'
+                              ? 'bg-purple-500/15 hover:bg-purple-500/20 border-purple-500/30 shadow-sm'
                               : 'bg-muted/40 hover:bg-muted/80 border-border/60',
                           )}
                         >
                           <div
                             className={cn(
-                              'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 shadow-xs',
+                              'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 shadow-sm',
                               isActive
                                 ? 'bg-purple-600 text-white'
                                 : 'bg-muted text-purple-600 dark:text-purple-400',

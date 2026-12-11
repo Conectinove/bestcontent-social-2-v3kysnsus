@@ -920,7 +920,7 @@ export function PerformanceReport({
   return (
     <div className="space-y-6">
       {/* Top Bar de Filtro & Exportação */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-card border border-border shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-card border border-border shadow-sm">
         <div className="flex items-center gap-3 flex-wrap">
           <div className="flex items-center gap-2">
             <Filter className="w-4 h-4 text-purple-600 dark:text-purple-400" />
@@ -999,7 +999,7 @@ export function PerformanceReport({
             variant="outline"
             size="sm"
             onClick={() => setIsClientReportModalOpen(true)}
-            className="rounded-xl text-xs h-8 px-3 gap-1.5 border-purple-600/60 bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 font-bold shadow-xs"
+            className="rounded-xl text-xs h-8 px-3 gap-1.5 border-purple-600/60 bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 font-bold shadow-sm"
           >
             <Sparkles className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
             <span>Relatório do Cliente (White-Label)</span>
@@ -1035,7 +1035,7 @@ export function PerformanceReport({
       {/* Resumo Executivo / KPIs Consolidados */}
       {reportSections.kpis && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="rounded-2xl border-border/80 bg-gradient-to-br from-purple-500/10 via-card to-card p-4 shadow-xs">
+          <Card className="rounded-2xl border-border/80 bg-gradient-to-br from-purple-500/10 via-card to-card p-4 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-muted-foreground">Total de Criações</span>
               <div className="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center">
@@ -1046,7 +1046,7 @@ export function PerformanceReport({
             <p className="text-[11px] text-muted-foreground mt-0.5">Posts e mídias no escopo</p>
           </Card>
 
-          <Card className="rounded-2xl border-border/80 bg-gradient-to-br from-emerald-500/10 via-card to-card p-4 shadow-xs">
+          <Card className="rounded-2xl border-border/80 bg-gradient-to-br from-emerald-500/10 via-card to-card p-4 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-muted-foreground">
                 Publicados & Ativos
@@ -1061,7 +1061,7 @@ export function PerformanceReport({
             </p>
           </Card>
 
-          <Card className="rounded-2xl border-border/80 bg-gradient-to-br from-blue-500/10 via-card to-card p-4 shadow-xs">
+          <Card className="rounded-2xl border-border/80 bg-gradient-to-br from-blue-500/10 via-card to-card p-4 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-muted-foreground">
                 Agendados no Calendário
@@ -1076,7 +1076,7 @@ export function PerformanceReport({
             </p>
           </Card>
 
-          <Card className="rounded-2xl border-border/80 bg-gradient-to-br from-amber-500/10 via-card to-card p-4 shadow-xs">
+          <Card className="rounded-2xl border-border/80 bg-gradient-to-br from-amber-500/10 via-card to-card p-4 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-muted-foreground">
                 Taxa de Aprovação Média
@@ -1098,7 +1098,7 @@ export function PerformanceReport({
       {/* Top Tags & Formatos mais usados na biblioteca */}
       {reportSections.tagsFormats && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Card className="rounded-2xl border-border bg-card p-4 shadow-xs">
+          <Card className="rounded-2xl border-border bg-card p-4 shadow-sm">
             <div className="flex items-center justify-between mb-3 pb-2 border-b border-border/60">
               <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-purple-600" />
@@ -1119,7 +1119,7 @@ export function PerformanceReport({
                     className="bg-purple-500/10 text-purple-700 dark:text-purple-300 font-bold text-xs px-2.5 py-1 rounded-xl border border-purple-500/20"
                   >
                     #{item.tag}
-                    <span className="ml-1.5 bg-purple-600/20 text-[10px] px-1.5 py-0.2 rounded-full font-mono">
+                    <span className="ml-1.5 bg-purple-600/20 text-[10px] px-1.5 py-0.5 rounded-full font-mono">
                       {item.count}
                     </span>
                   </Badge>
@@ -1128,7 +1128,7 @@ export function PerformanceReport({
             )}
           </Card>
 
-          <Card className="rounded-2xl border-border bg-card p-4 shadow-xs">
+          <Card className="rounded-2xl border-border bg-card p-4 shadow-sm">
             <div className="flex items-center justify-between mb-3 pb-2 border-b border-border/60">
               <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-purple-600" />
@@ -1164,7 +1164,7 @@ export function PerformanceReport({
         >
           {/* Desempenho por Marca */}
           {reportSections.brands && (
-            <Card className="rounded-2xl border-border bg-card p-5 shadow-xs">
+            <Card className="rounded-2xl border-border bg-card p-5 shadow-sm">
               <div className="flex items-center justify-between pb-3 border-b border-border/80 mb-4">
                 <div className="flex items-center gap-2">
                   <Building2 className="w-4 h-4 text-purple-600 dark:text-purple-400" />
@@ -1222,7 +1222,7 @@ export function PerformanceReport({
 
           {/* Evolução no Tempo (Últimos 30 dias) */}
           {reportSections.timeline && (
-            <Card className="rounded-2xl border-border bg-card p-5 shadow-xs flex flex-col justify-between">
+            <Card className="rounded-2xl border-border bg-card p-5 shadow-sm flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between pb-3 border-b border-border/80 mb-4">
                   <div className="flex items-center gap-2">
@@ -1292,7 +1292,7 @@ export function PerformanceReport({
       )}
       {/* Top Posts Ranking por Engajamento Estimado */}
       {reportSections.topPosts && (
-        <Card className="rounded-2xl border-border bg-card p-5 shadow-xs space-y-4">
+        <Card className="rounded-2xl border-border bg-card p-5 shadow-sm space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border/80">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
@@ -1335,7 +1335,7 @@ export function PerformanceReport({
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="w-5 h-5 rounded-full bg-purple-600 text-white text-[10px] font-black flex items-center justify-center shadow-2xs">
+                      <span className="w-5 h-5 rounded-full bg-purple-600 text-white text-[10px] font-black flex items-center justify-center shadow-sm">
                         #{idx + 1}
                       </span>
                       <Badge variant="outline" className="text-[10px] capitalize">
@@ -1404,7 +1404,7 @@ export function PerformanceReport({
         >
           {/* Desempenho por Rede Social */}
           {reportSections.networks && (
-            <Card className="rounded-2xl border-border bg-card p-5 shadow-xs">
+            <Card className="rounded-2xl border-border bg-card p-5 shadow-sm">
               <div className="flex items-center justify-between pb-3 border-b border-border/80 mb-4">
                 <div className="flex items-center gap-2">
                   <Share2 className="w-4 h-4 text-purple-600 dark:text-purple-400" />
@@ -1464,7 +1464,7 @@ export function PerformanceReport({
                   : 100
 
               return (
-                <Card className="rounded-2xl border-border bg-card p-5 sm:p-6 shadow-xs space-y-5">
+                <Card className="rounded-2xl border-border bg-card p-5 sm:p-6 shadow-sm space-y-5">
                   <div>
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/80 mb-4">
                       <div className="flex items-center gap-2.5">
@@ -1566,7 +1566,7 @@ export function PerformanceReport({
                                 </div>
 
                                 {test.winner ? (
-                                  <Badge className="bg-amber-500 text-white text-[10px] gap-1 border-0 shadow-xs">
+                                  <Badge className="bg-amber-500 text-white text-[10px] gap-1 border-0 shadow-sm">
                                     <Trophy className="w-3 h-3" />
                                     <span>
                                       Vencedor:{' '}

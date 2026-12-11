@@ -53,10 +53,10 @@ export function ProfileHeaderCard({
   const info = getInfo()
 
   return (
-    <div className="bg-card border border-border/80 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xs">
+    <div className="bg-card border border-border/80 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
       <div className="flex items-center gap-3.5">
         <div className="relative">
-          <Avatar className="w-11 h-11 border border-border shadow-xs">
+          <Avatar className="w-11 h-11 border border-border shadow-sm">
             <AvatarImage
               src={userAvatar || 'https://img.usecurling.com/ppl/medium?gender=male&seed=1'}
             />

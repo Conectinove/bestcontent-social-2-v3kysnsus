@@ -412,12 +412,12 @@ export function FunnelAutomationsPanel({
   }
 
   return (
-    <Card className="rounded-2xl border border-purple-500/20 bg-card overflow-hidden shadow-xs">
+    <Card className="rounded-2xl border border-purple-600/20 bg-card overflow-hidden shadow-sm">
       <CardContent className="p-4 sm:p-5 space-y-4">
         {/* Topo do painel */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/70">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold shrink-0 shadow-sm">
               <Zap className="w-5 h-5" />
             </div>
             <div>
@@ -441,7 +441,7 @@ export function FunnelAutomationsPanel({
               size="sm"
               onClick={handleExecuteAutomationsNow}
               disabled={runningAuto}
-              className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl h-9 px-3.5 gap-1.5 shadow-xs min-h-[40px]"
+              className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl h-9 px-3.5 gap-1.5 shadow-sm min-h-[40px]"
             >
               {runningAuto ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

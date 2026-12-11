@@ -316,7 +316,7 @@ export function OrganizationBrandManager({ onAddNewBrand }: OrganizationBrandMan
             <Button
               type="button"
               onClick={handleQuickMergeFirst}
-              className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl h-10 px-4 gap-2 w-full md:w-auto shadow-xs min-h-[44px]"
+              className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl h-10 px-4 gap-2 w-full md:w-auto shadow-sm min-h-[44px]"
             >
               <GitMerge className="w-4 h-4" />
               <span>Mesclar Duplicadas Agora</span>
@@ -357,7 +357,7 @@ export function OrganizationBrandManager({ onAddNewBrand }: OrganizationBrandMan
           <Button
             type="button"
             onClick={() => (onAddNewBrand ? onAddNewBrand() : navigate('/app/brand-wizard/new'))}
-            className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl h-9 px-3.5 gap-1.5 shadow-xs min-h-[38px]"
+            className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl h-9 px-3.5 gap-1.5 shadow-sm min-h-[38px]"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Nova Marca</span>
@@ -454,7 +454,7 @@ export function OrganizationBrandManager({ onAddNewBrand }: OrganizationBrandMan
                     <div className="flex items-start gap-3.5 min-w-0 flex-1">
                       {/* Avatar / Ícone da marca */}
                       <div
-                        className="w-12 h-12 rounded-xl flex items-center justify-center font-black text-white shrink-0 shadow-xs border border-white/20"
+                        className="w-12 h-12 rounded-xl flex items-center justify-center font-black text-white shrink-0 shadow-sm border border-white/20"
                         style={{ backgroundColor: b.color_theme || '#7C3AED' }}
                       >
                         {b.logo ? (
@@ -574,7 +574,7 @@ export function OrganizationBrandManager({ onAddNewBrand }: OrganizationBrandMan
                                   <span
                                     key={i}
                                     title={c}
-                                    className="w-4 h-4 rounded-full border border-border/70 shadow-xs"
+                                    className="w-4 h-4 rounded-full border border-border/70 shadow-sm"
                                     style={{ backgroundColor: c }}
                                   />
                                 ))}
@@ -807,7 +807,7 @@ export function OrganizationBrandManager({ onAddNewBrand }: OrganizationBrandMan
               size="sm"
               onClick={handleExecuteMerge}
               disabled={isMerging || !selectedPrimaryId}
-              className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl h-9 px-4 gap-1.5 shadow-xs min-h-[44px]"
+              className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl h-9 px-4 gap-1.5 shadow-sm min-h-[44px]"
             >
               {isMerging ? (
                 <>

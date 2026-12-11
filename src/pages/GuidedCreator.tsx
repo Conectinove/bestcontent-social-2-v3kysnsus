@@ -547,7 +547,7 @@ export default function GuidedCreator() {
     <div className="min-h-full flex flex-col justify-between max-w-7xl mx-auto px-2 sm:px-4 py-2 sm:py-4 animate-fade-in relative">
       {/* 1. Barra superior de contexto (Pill centrada) */}
       <div className="flex items-center justify-center mb-4">
-        <div className="inline-flex items-center gap-3 bg-muted/60 dark:bg-card border border-border/80 rounded-full px-4 py-1.5 shadow-2xs text-xs sm:text-sm">
+        <div className="inline-flex items-center gap-3 bg-muted/60 dark:bg-card border border-border/80 rounded-full px-4 py-1.5 shadow-sm text-xs sm:text-sm">
           <div className="flex items-center gap-1.5 text-foreground">
             <Clapperboard className="w-4 h-4 text-primary" />
             <span>
@@ -716,7 +716,7 @@ export default function GuidedCreator() {
               onClick={() => setActiveFilter('all')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 ${
                 activeFilter === 'all'
-                  ? 'bg-foreground text-background shadow-xs'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -733,7 +733,7 @@ export default function GuidedCreator() {
               onClick={() => setActiveFilter('instagram')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 ${
                 activeFilter === 'instagram'
-                  ? 'bg-foreground text-background shadow-xs'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -745,7 +745,7 @@ export default function GuidedCreator() {
               onClick={() => setActiveFilter('facebook')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 ${
                 activeFilter === 'facebook'
-                  ? 'bg-foreground text-background shadow-xs'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -757,7 +757,7 @@ export default function GuidedCreator() {
               onClick={() => setActiveFilter('linkedin')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 ${
                 activeFilter === 'linkedin'
-                  ? 'bg-foreground text-background shadow-xs'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -769,7 +769,7 @@ export default function GuidedCreator() {
               onClick={() => setActiveFilter('tiktok')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 ${
                 activeFilter === 'tiktok'
-                  ? 'bg-foreground text-background shadow-xs'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -781,7 +781,7 @@ export default function GuidedCreator() {
               onClick={() => setActiveFilter('youtube')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 ${
                 activeFilter === 'youtube'
-                  ? 'bg-foreground text-background shadow-xs'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -825,7 +825,7 @@ export default function GuidedCreator() {
 
                       <div className="flex items-center gap-1.5">
                         {fmt.isTop && (
-                          <div className="bg-white/95 text-slate-900 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-xs">
+                          <div className="bg-white/95 text-slate-900 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-sm">
                             <span className="text-amber-500">⚡</span> TOP
                           </div>
                         )}
@@ -838,7 +838,7 @@ export default function GuidedCreator() {
                     {/* Center: Retângulo Proporção com Check se Selecionado */}
                     <div className="flex items-center justify-center my-auto">
                       <div
-                        className={`${fmt.aspectRatioClass} border-2 border-white/70 bg-white/15 backdrop-blur-xs shadow-inner flex items-center justify-center relative transition-transform duration-300`}
+                        className={`${fmt.aspectRatioClass} border-2 border-white/70 bg-white/15 backdrop-blur-sm shadow-inner flex items-center justify-center relative transition-transform duration-300`}
                       >
                         {isSelected && (
                           <div className="w-7 h-7 rounded-full bg-white text-primary flex items-center justify-center shadow-md">
@@ -851,7 +851,7 @@ export default function GuidedCreator() {
                     {/* Bottom: Informações, Dimensões e Redes */}
                     <div className="text-white space-y-1">
                       <div className="flex items-center gap-1.5">
-                        <h3 className="font-bold text-base leading-snug tracking-tight drop-shadow-xs">
+                        <h3 className="font-bold text-base leading-snug tracking-tight drop-shadow-sm">
                           {fmt.name}
                         </h3>
                         <button
@@ -987,7 +987,7 @@ export default function GuidedCreator() {
                     onClick={() => setDuration(d.id)}
                     className={`py-3 px-2 rounded-xl border text-center transition-all ${
                       duration === d.id
-                        ? 'border-primary bg-primary/10 text-primary font-bold shadow-xs'
+                        ? 'border-primary bg-primary/10 text-primary font-bold shadow-sm'
                         : 'border-border bg-card text-muted-foreground hover:border-primary/30'
                     }`}
                   >

@@ -200,7 +200,7 @@ export function CalendarScheduleView({
                 onClick={() => setCalendarView('month')}
                 className={`px-2.5 py-1 rounded-lg transition-all ${
                   calendarView === 'month'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -211,7 +211,7 @@ export function CalendarScheduleView({
                 onClick={() => setCalendarView('week')}
                 className={`px-2.5 py-1 rounded-lg transition-all ${
                   calendarView === 'week'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -305,7 +305,7 @@ export function CalendarScheduleView({
                       onDrop={() => handleDropOnDate(year, month, dayNum)}
                       className={`h-28 p-2 rounded-xl border flex flex-col justify-between transition-all ${
                         isToday
-                          ? 'border-primary ring-2 ring-primary/40 bg-primary/10 shadow-xs'
+                          ? 'border-primary ring-2 ring-primary/40 bg-primary/10 shadow-sm'
                           : isDragOver
                             ? 'border-primary ring-2 ring-primary bg-primary/15'
                             : isWeekend
@@ -318,7 +318,7 @@ export function CalendarScheduleView({
                           <span
                             className={`text-xs font-bold ${
                               isToday
-                                ? 'text-primary font-black px-1.5 py-0.2 rounded-md bg-primary/20'
+                                ? 'text-primary font-black px-1.5 py-0.5 rounded-md bg-primary/20'
                                 : isWeekend
                                   ? 'text-muted-foreground'
                                   : 'text-foreground/90'
@@ -437,7 +437,7 @@ export function CalendarScheduleView({
                     onDrop={() => handleDropOnDate(dYear, dMonth, dayNum)}
                     className={`min-h-[260px] p-2.5 rounded-2xl border flex flex-col justify-between transition-all ${
                       isToday
-                        ? 'border-primary ring-2 ring-primary/40 bg-primary/10 shadow-xs'
+                        ? 'border-primary ring-2 ring-primary/40 bg-primary/10 shadow-sm'
                         : isDragOver
                           ? 'border-primary ring-2 ring-primary bg-primary/15'
                           : isWeekend
@@ -519,7 +519,7 @@ export function CalendarScheduleView({
                               draggable
                               onDragStart={() => setDragPostId(s.id)}
                               onClick={() => onSelectPost?.(s)}
-                              className="p-2 rounded-xl bg-card border border-border/80 shadow-2xs space-y-1 cursor-grab active:cursor-grabbing hover:border-primary/60 transition-all"
+                              className="p-2 rounded-xl bg-card border border-border/80 shadow-sm space-y-1 cursor-grab active:cursor-grabbing hover:border-primary/60 transition-all"
                             >
                               <div className="flex items-center justify-between text-[10px] gap-1">
                                 <span className="font-bold text-foreground truncate flex items-center gap-1">

@@ -222,7 +222,7 @@ export function CanvasWorkspace({
 
             {/* Bottom Call to Action & Footer */}
             <div className="relative z-10 space-y-2 text-center pb-1">
-              <button className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 text-white font-black text-xs shadow-xl hover:scale-102 transition-transform tracking-wider uppercase flex items-center justify-center gap-1.5 border border-white/20">
+              <button className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 text-white font-black text-xs shadow-xl hover:scale-105 transition-transform tracking-wider uppercase flex items-center justify-center gap-1.5 border border-white/20">
                 {postData.cta || 'TOQUE AQUI E MUDE TUDO 🚀'}
               </button>
 

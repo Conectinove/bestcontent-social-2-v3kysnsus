@@ -288,7 +288,7 @@ export function StudioShareModal({ open, onOpenChange, creation, onDone }: Studi
                     id="share-recurrence"
                     value={recurrence}
                     onChange={(e) => setRecurrence(e.target.value as 'none' | 'weekly' | 'monthly')}
-                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs focus-visible:border-ring focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:border-ring focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     <option value="none">Não repetir</option>
                     <option value="weekly">Semanalmente</option>

@@ -330,7 +330,7 @@ export function AdvancedCustomizationPanel({
   const totalOk = bestPracticesList.filter((b) => b.status === 'ok').length
 
   return (
-    <Card className="rounded-2xl border-border bg-card p-4 space-y-4 shadow-xs mt-4">
+    <Card className="rounded-2xl border-border bg-card p-4 space-y-4 shadow-sm mt-4">
       {/* Abas do Painel */}
       <div className="flex items-center justify-between pb-3 border-b border-border/80">
         <div className="flex items-center gap-2">
@@ -339,7 +339,7 @@ export function AdvancedCustomizationPanel({
             onClick={() => setActiveTab('customization')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
               activeTab === 'customization'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-purple-600 text-white shadow-sm'
                 : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
           >
@@ -352,7 +352,7 @@ export function AdvancedCustomizationPanel({
             onClick={() => setActiveTab('best_practices')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
               activeTab === 'best_practices'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-purple-600 text-white shadow-sm'
                 : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
           >

@@ -72,7 +72,7 @@ export function PeriodFilterBar({ value, onChange, className }: PeriodFilterBarP
           className={cn(
             'px-2.5 py-1 text-xs font-bold rounded-lg transition-all whitespace-nowrap min-h-[28px]',
             value === opt.value
-              ? 'bg-purple-600 text-white shadow-xs'
+              ? 'bg-purple-600 text-white shadow-sm'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted/60',
           )}
         >

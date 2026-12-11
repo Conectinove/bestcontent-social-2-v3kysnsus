@@ -110,7 +110,7 @@ export function CarouselPreviewModal({
 
             {/* Header do Slide */}
             <div className="relative z-10 flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/40 backdrop-blur-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/40 backdrop-blur-sm">
                 Slide {currentIndex + 1} / {total}
               </span>
               <span className="text-[10px] font-semibold opacity-80 flex items-center gap-1">

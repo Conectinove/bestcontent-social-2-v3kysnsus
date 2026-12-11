@@ -1410,7 +1410,7 @@ export function MudarCursoLogoKit() {
                         onClick={() => setPreviewBgs({ ...previewBgs, [kind]: 'light' })}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
                           activeBg === 'light'
-                            ? 'bg-white text-black shadow-xs'
+                            ? 'bg-white text-black shadow-sm'
                             : 'text-muted-foreground hover:text-foreground'
                         }`}
                       >
@@ -1421,7 +1421,7 @@ export function MudarCursoLogoKit() {
                         onClick={() => setPreviewBgs({ ...previewBgs, [kind]: 'dark' })}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
                           activeBg === 'dark'
-                            ? 'bg-[#0F0B1F] text-white shadow-xs'
+                            ? 'bg-[#0F0B1F] text-white shadow-sm'
                             : 'text-muted-foreground hover:text-foreground'
                         }`}
                       >
@@ -1432,7 +1432,7 @@ export function MudarCursoLogoKit() {
                         onClick={() => setPreviewBgs({ ...previewBgs, [kind]: 'violet' })}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
                           activeBg === 'violet'
-                            ? 'bg-[#5B21B6] text-white shadow-xs'
+                            ? 'bg-[#5B21B6] text-white shadow-sm'
                             : 'text-muted-foreground hover:text-foreground'
                         }`}
                       >
@@ -1637,7 +1637,7 @@ export function MudarCursoLogoKit() {
                             }
                             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
                               activeBg === 'light'
-                                ? 'bg-white text-black shadow-xs'
+                                ? 'bg-white text-black shadow-sm'
                                 : 'text-muted-foreground hover:text-foreground'
                             }`}
                           >
@@ -1650,7 +1650,7 @@ export function MudarCursoLogoKit() {
                             }
                             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
                               activeBg === 'dark'
-                                ? 'bg-[#0F0B1F] text-white shadow-xs'
+                                ? 'bg-[#0F0B1F] text-white shadow-sm'
                                 : 'text-muted-foreground hover:text-foreground'
                             }`}
                           >
@@ -1663,7 +1663,7 @@ export function MudarCursoLogoKit() {
                             }
                             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
                               activeBg === 'violet'
-                                ? 'bg-[#5B21B6] text-white shadow-xs'
+                                ? 'bg-[#5B21B6] text-white shadow-sm'
                                 : 'text-muted-foreground hover:text-foreground'
                             }`}
                           >
@@ -1938,7 +1938,7 @@ export function MudarCursoLogoKit() {
                 onClick={() => setContrastFilter('all')}
                 className={`px-3 py-1 rounded-lg font-bold transition-all ${
                   contrastFilter === 'all'
-                    ? 'bg-purple-600 text-white shadow-xs'
+                    ? 'bg-purple-600 text-white shadow-sm'
                     : 'text-muted-foreground'
                 }`}
               >
@@ -1949,7 +1949,7 @@ export function MudarCursoLogoKit() {
                 onClick={() => setContrastFilter('failed')}
                 className={`px-3 py-1 rounded-lg font-bold transition-all ${
                   contrastFilter === 'failed'
-                    ? 'bg-rose-600 text-white shadow-xs'
+                    ? 'bg-rose-600 text-white shadow-sm'
                     : 'text-muted-foreground'
                 }`}
               >
@@ -2103,7 +2103,7 @@ export function MudarCursoLogoKit() {
                   onClick={() => setCarouselSlideCount(num)}
                   className={`px-3 py-1 rounded-lg font-bold transition-all ${
                     carouselSlideCount === num
-                      ? 'bg-purple-600 text-white shadow-xs'
+                      ? 'bg-purple-600 text-white shadow-sm'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
@@ -2378,7 +2378,7 @@ export function MudarCursoLogoKit() {
       {/* DIÁLOGO DE CONFIRMAÇÃO DE EXCLUSÃO DE MATERIAL                */}
       {/* ============================================================ */}
       {materialToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <Card className="max-w-md w-full p-6 space-y-4 rounded-3xl bg-card border-border shadow-2xl">
             <div className="space-y-1">
               <h4 className="text-lg font-black text-foreground">Excluir material da marca?</h4>

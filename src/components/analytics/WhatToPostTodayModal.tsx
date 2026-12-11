@@ -144,7 +144,7 @@ export function WhatToPostTodayModal({
         <DialogHeader className="pb-3 border-b border-border/80">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-600/15 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-purple-600/15 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold shadow-sm">
                 <Sparkles className="w-5 h-5 text-purple-600" />
               </div>
               <div>
@@ -208,7 +208,7 @@ export function WhatToPostTodayModal({
                     onClick={() => setSelectedFormatFilter(f.key)}
                     className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
                       active
-                        ? 'bg-purple-600 text-white shadow-xs'
+                        ? 'bg-purple-600 text-white shadow-sm'
                         : 'bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted'
                     }`}
                   >
@@ -721,7 +721,7 @@ export function WhatToPostTodayModal({
                     <Button
                       size="sm"
                       onClick={() => handleUseIdea(idea)}
-                      className="bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs h-8 px-3 rounded-xl gap-1.5 shadow-xs"
+                      className="bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs h-8 px-3 rounded-xl gap-1.5 shadow-sm"
                     >
                       Usar esta Ideia no Post <ArrowRight className="w-3.5 h-3.5" />
                     </Button>

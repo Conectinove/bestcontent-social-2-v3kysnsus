@@ -176,7 +176,7 @@ export const StudioInspirationGallery: React.FC<StudioInspirationGalleryProps> =
                 onSelectCreation(item.raw as StudioCreationRecord)
               }
             }}
-            className="rounded-2xl overflow-hidden bg-card border border-border/80 hover:border-purple-500/50 shadow-xs hover:shadow-xl transition-all cursor-pointer group flex flex-col justify-between"
+            className="rounded-2xl overflow-hidden bg-card border border-border/80 hover:border-purple-500/50 shadow-sm hover:shadow-xl transition-all cursor-pointer group flex flex-col justify-between"
           >
             <div className="relative aspect-video bg-neutral-900 overflow-hidden">
               <img

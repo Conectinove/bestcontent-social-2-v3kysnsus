@@ -1516,7 +1516,7 @@ export default function Library() {
           <Select value={selectedPlatform} onValueChange={setSelectedPlatform}>
             <SelectTrigger
               aria-label="Filtrar por Rede Social"
-              className="h-10 text-xs rounded-xl bg-card border-border/80 shadow-xs"
+              className="h-10 text-xs rounded-xl bg-card border-border/80 shadow-sm"
             >
               <SelectValue placeholder="Rede Social" />
             </SelectTrigger>
@@ -1548,7 +1548,7 @@ export default function Library() {
           >
             <SelectTrigger
               aria-label="Filtrar por Campanha"
-              className="h-10 text-xs rounded-xl bg-card border-border/80 shadow-xs text-purple-700 dark:text-purple-300 font-semibold"
+              className="h-10 text-xs rounded-xl bg-card border-border/80 shadow-sm text-purple-700 dark:text-purple-300 font-semibold"
             >
               <div className="flex items-center gap-1.5 truncate">
                 <Megaphone className="w-3.5 h-3.5 text-purple-600" />
@@ -1608,7 +1608,7 @@ export default function Library() {
         <div className="p-4 rounded-2xl bg-gradient-to-r from-purple-500/15 via-purple-500/10 to-indigo-500/10 border border-purple-500/30 space-y-3 text-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-xs">
+              <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-sm">
                 <Megaphone className="w-4 h-4" />
               </div>
               <div>
@@ -1638,7 +1638,7 @@ export default function Library() {
                   setSelectedCampaignForReport(currCamp)
                   setCampaignReportModalOpen(true)
                 }}
-                className="text-xs bg-purple-600/15 hover:bg-purple-600/25 border-purple-500/40 text-purple-800 dark:text-purple-200 h-8 gap-1.5 font-bold shadow-xs"
+                className="text-xs bg-purple-600/15 hover:bg-purple-600/25 border-purple-500/40 text-purple-800 dark:text-purple-200 h-8 gap-1.5 font-bold shadow-sm"
               >
                 <BarChart3 className="w-3.5 h-3.5 text-purple-600" />
                 <span>Relatório da Campanha</span>
@@ -1753,7 +1753,7 @@ export default function Library() {
         </div>
       ) : filteredPosts.length === 0 ? (
         <Card className="p-12 text-center space-y-4 bg-muted/20 border-dashed border-border/80 rounded-2xl">
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shadow-xs">
+          <div className="mx-auto w-14 h-14 rounded-2xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shadow-sm">
             <Sparkles className="w-7 h-7" />
           </div>
           <div className="space-y-1 max-w-md mx-auto">
@@ -1783,7 +1783,7 @@ export default function Library() {
             <Button
               size="sm"
               onClick={() => navigate('/app/content/new')}
-              className="bg-purple-600 hover:bg-purple-700 text-white text-xs gap-1.5 rounded-xl shadow-xs"
+              className="bg-purple-600 hover:bg-purple-700 text-white text-xs gap-1.5 rounded-xl shadow-sm"
             >
               <PenTool className="w-3.5 h-3.5" /> Criar Novo Conteúdo
             </Button>
@@ -1832,7 +1832,7 @@ export default function Library() {
                     }}
                     title={selectedIds.includes(post.id) ? 'Desmarcar seleção' : 'Selecionar post'}
                     className={cn(
-                      'absolute top-3 left-3 z-10 w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all shadow-md backdrop-blur-xs',
+                      'absolute top-3 left-3 z-10 w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all shadow-md backdrop-blur-sm',
                       selectedIds.includes(post.id)
                         ? 'bg-purple-600 border-purple-600 text-white'
                         : 'bg-black/60 border-white/40 text-transparent hover:border-white hover:bg-black/80',
@@ -1848,7 +1848,7 @@ export default function Library() {
                       type="button"
                       onClick={(e) => handleToggleFavorite(post, e)}
                       title={post.isFavorite ? 'Remover dos favoritos' : 'Favoritar'}
-                      className="p-1.5 rounded-md bg-black/60 hover:bg-black/90 backdrop-blur-xs text-white transition-all shadow-xs"
+                      className="p-1.5 rounded-md bg-black/60 hover:bg-black/90 backdrop-blur-sm text-white transition-all shadow-sm"
                     >
                       <Star
                         className={`w-3.5 h-3.5 ${
@@ -1856,7 +1856,7 @@ export default function Library() {
                         }`}
                       />
                     </button>
-                    <span className="inline-flex items-center gap-1 bg-white/95 text-slate-900 text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs uppercase tracking-wider backdrop-blur-xs">
+                    <span className="inline-flex items-center gap-1 bg-white/95 text-slate-900 text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm uppercase tracking-wider backdrop-blur-sm">
                       {isVideo && <Film className="w-3 h-3 text-slate-900" />}
                       {typeLabel}
                     </span>
@@ -1893,22 +1893,22 @@ export default function Library() {
                       {ratio}
                     </span>
                     {(post.origin === 'studio' || post._raw?.origin === 'studio') && (
-                      <span className="bg-gradient-to-r from-purple-600 to-pink-600 text-white text-[10px] px-2 py-0.5 rounded-md font-black tracking-wider uppercase shadow-xs flex items-center gap-1">
+                      <span className="bg-gradient-to-r from-purple-600 to-pink-600 text-white text-[10px] px-2 py-0.5 rounded-md font-black tracking-wider uppercase shadow-sm flex items-center gap-1">
                         <Sparkles className="w-2.5 h-2.5" /> Studio
                       </span>
                     )}
                     {(post.aiSynced || post._raw?.ai_synced) && (
-                      <span className="bg-emerald-600/90 text-white text-[10px] px-2 py-0.5 rounded-md font-bold shadow-xs flex items-center gap-1">
+                      <span className="bg-emerald-600/90 text-white text-[10px] px-2 py-0.5 rounded-md font-bold shadow-sm flex items-center gap-1">
                         <Check className="w-2.5 h-2.5" /> IA
                       </span>
                     )}
                     {(post.templateId || post._raw?.template_id) && (
-                      <span className="bg-purple-600/90 backdrop-blur-md text-white text-[10px] px-2 py-0.5 rounded-md font-bold shadow-xs flex items-center gap-1">
+                      <span className="bg-purple-600/90 backdrop-blur-md text-white text-[10px] px-2 py-0.5 rounded-md font-bold shadow-sm flex items-center gap-1">
                         <Layers className="w-2.5 h-2.5" /> Template
                       </span>
                     )}
                     {badgeUser && (
-                      <span className="w-5 h-5 rounded-full bg-white/90 text-slate-900 text-[10px] font-bold flex items-center justify-center shadow-xs">
+                      <span className="w-5 h-5 rounded-full bg-white/90 text-slate-900 text-[10px] font-bold flex items-center justify-center shadow-sm">
                         {badgeUser}
                       </span>
                     )}
@@ -1924,7 +1924,7 @@ export default function Library() {
                         title={
                           post.isReviewed ? 'Marcar como não revisado' : 'Marcar como revisado'
                         }
-                        className={`text-[9px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 transition-all backdrop-blur-xs shadow-xs ${
+                        className={`text-[9px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 transition-all backdrop-blur-sm shadow-sm ${
                           post.isReviewed
                             ? 'bg-emerald-600/90 text-white hover:bg-emerald-700'
                             : 'bg-amber-500/90 text-white hover:bg-amber-600'
@@ -1935,7 +1935,7 @@ export default function Library() {
                       </button>
                     )}
                     <Badge
-                      className={`${statusConfig.badgeClass} text-[10px] font-bold px-2 py-0.5 gap-1 shadow-xs backdrop-blur-xs`}
+                      className={`${statusConfig.badgeClass} text-[10px] font-bold px-2 py-0.5 gap-1 shadow-sm backdrop-blur-sm`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${statusConfig.dotClass}`} />
                       {statusConfig.label}
@@ -2003,7 +2003,7 @@ export default function Library() {
                       {post.tags.slice(0, 3).map((tag, tIdx) => (
                         <span
                           key={tIdx}
-                          className="text-[9px] bg-purple-500/10 text-purple-600 dark:text-purple-400 font-medium px-1.5 py-0.2 rounded-md"
+                          className="text-[9px] bg-purple-500/10 text-purple-600 dark:text-purple-400 font-medium px-1.5 py-0.5 rounded-md"
                         >
                           #{tag}
                         </span>
@@ -2614,7 +2614,7 @@ export default function Library() {
                           setViewPost(null)
                           navigate(`/app/editor/${id}`)
                         }}
-                        className="bg-purple-600 hover:bg-purple-700 text-white text-xs gap-1.5 rounded-xl font-semibold shadow-xs"
+                        className="bg-purple-600 hover:bg-purple-700 text-white text-xs gap-1.5 rounded-xl font-semibold shadow-sm"
                         title="Editar com IA e customização avançada"
                       >
                         <Sparkles className="w-3.5 h-3.5" /> Editar com IA
@@ -2912,7 +2912,7 @@ export default function Library() {
                     setSavingDrawer(false)
                   }
                 }}
-                className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-semibold shadow-xs"
+                className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-semibold shadow-sm"
               >
                 Salvar Alterações
               </Button>
@@ -2985,7 +2985,7 @@ export default function Library() {
                     setBulkActionLoading(false)
                   }
                 }}
-                className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl shadow-xs"
+                className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl shadow-sm"
               >
                 Confirmar e Excluir Todos
               </Button>
@@ -3028,7 +3028,7 @@ export default function Library() {
               <Button
                 size="sm"
                 onClick={handleConfirmDelete}
-                className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl shadow-xs"
+                className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl shadow-sm"
               >
                 Confirmar e Excluir
               </Button>

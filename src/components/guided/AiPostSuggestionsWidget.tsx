@@ -130,7 +130,7 @@ export const AiPostSuggestionsWidget: React.FC<AiPostSuggestionsWidgetProps> = (
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center ring-1 ring-primary/20 shadow-xs shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center ring-1 ring-primary/20 shadow-sm shrink-0">
             <Sparkles className="w-4 h-4 text-primary" />
           </div>
           <div className="min-w-0">
@@ -185,7 +185,7 @@ export const AiPostSuggestionsWidget: React.FC<AiPostSuggestionsWidgetProps> = (
             onClick={() => setSelectedObjective(obj)}
             className={`h-7 text-[11px] rounded-lg font-bold ${
               selectedObjective === obj
-                ? 'bg-primary text-primary-foreground shadow-xs'
+                ? 'bg-primary text-primary-foreground shadow-sm'
                 : 'text-muted-foreground border-border/60 hover:text-foreground'
             }`}
           >

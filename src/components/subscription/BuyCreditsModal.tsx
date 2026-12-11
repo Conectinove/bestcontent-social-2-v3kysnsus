@@ -189,7 +189,7 @@ function CoinIllustration({
         )}
 
         {coinsCount === 3 && (
-          <div className="relative w-18 h-14">
+          <div className="relative w-20 h-14">
             <div className="absolute left-0 bottom-0 w-11 h-11 rounded-full bg-gradient-to-br from-amber-300 to-amber-600 shadow-md border-2 border-amber-200 flex items-center justify-center">
               <span className="text-amber-950 font-bold text-[9px]">BC</span>
             </div>
@@ -203,7 +203,7 @@ function CoinIllustration({
         )}
 
         {coinsCount === 4 && (
-          <div className="relative w-18 h-14 flex flex-col items-center">
+          <div className="relative w-20 h-14 flex flex-col items-center">
             {/* Stack of 4 */}
             <div className="space-y-[-18px] flex flex-col items-center">
               <div className="w-12 h-4 rounded-[50%] bg-gradient-to-r from-amber-600 via-yellow-300 to-amber-500 shadow-sm border border-amber-200" />
@@ -328,7 +328,7 @@ export function BuyCreditsModal({ open, onOpenChange, onBuyCredits }: BuyCredits
                       ? 'border-purple-500 shadow-md ring-1 ring-purple-500/30'
                       : isKing
                         ? 'border-amber-400/90 shadow-md ring-1 ring-amber-400/30'
-                        : 'border-border/80 hover:border-primary/40 shadow-xs'
+                        : 'border-border/80 hover:border-primary/40 shadow-sm'
                   }`}
                 >
                   {/* Top Badge (Mais Barato / Mais Popular / Rei dos Créditos) */}
@@ -400,7 +400,7 @@ export function BuyCreditsModal({ open, onOpenChange, onBuyCredits }: BuyCredits
                     <Button
                       size="sm"
                       onClick={() => handleBuy(pkg)}
-                      className={`font-bold text-xs h-9 px-4 rounded-xl shadow-xs transition-all ${
+                      className={`font-bold text-xs h-9 px-4 rounded-xl shadow-sm transition-all ${
                         isKing
                           ? 'bg-amber-500 hover:bg-amber-600 text-amber-950 font-black'
                           : isPopular

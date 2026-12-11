@@ -321,7 +321,7 @@ export function CrmContactDrawer({
                     <span className="absolute -left-6 top-1 w-5 h-5 rounded-full bg-background border-2 border-primary flex items-center justify-center text-primary">
                       <Icon className="w-2.5 h-2.5" />
                     </span>
-                    <div className="p-3 rounded-xl bg-card border border-border/70 shadow-xs space-y-1">
+                    <div className="p-3 rounded-xl bg-card border border-border/70 shadow-sm space-y-1">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-foreground">{inter.title}</span>
                         <span className="text-[10px] text-muted-foreground">

@@ -100,7 +100,7 @@ export const StudioHeroCarousel: React.FC<StudioHeroCarouselProps> = ({
             onClick={() => onSelectHeroTab(tab.id)}
             className={`px-3.5 py-1.5 rounded-full transition-all whitespace-nowrap text-xs sm:text-sm ${
               activeHeroTab === tab.id
-                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 font-bold shadow-xs'
+                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 font-bold shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
             }`}
           >
@@ -163,7 +163,7 @@ export const StudioHeroCarousel: React.FC<StudioHeroCarouselProps> = ({
             <button
               type="button"
               onClick={() => onApplyPrompt(currentSlide.promptSuggestion, currentSlide.mediaType)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-neutral-900 hover:bg-neutral-100 font-bold text-xs sm:text-sm shadow-xl transition-transform active:scale-98"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-neutral-900 hover:bg-neutral-100 font-bold text-xs sm:text-sm shadow-xl transition-transform active:scale-95"
             >
               <span>{currentSlide.ctaText}</span>
             </button>

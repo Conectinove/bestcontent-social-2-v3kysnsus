@@ -1066,7 +1066,7 @@ Plataforma MidiaViva — Inteligência e Produção de Conteúdo`
             <Button
               onClick={handleExportPDF}
               disabled={isGeneratingPdf}
-              className="flex-1 sm:flex-initial rounded-xl text-xs h-10 px-4 gap-2 bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-xs min-h-[40px]"
+              className="flex-1 sm:flex-initial rounded-xl text-xs h-10 px-4 gap-2 bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-sm min-h-[40px]"
               title="Gerar visualização para impressão ou salvar em PDF"
             >
               {isGeneratingPdf ? (

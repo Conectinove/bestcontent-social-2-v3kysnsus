@@ -441,7 +441,7 @@ export function ImageBankModal({
                   <span>{cat.label}</span>
                   {typeof count === 'number' && count > 0 && (
                     <span
-                      className={`text-[9px] px-1.5 py-0.2 rounded-full font-bold ${
+                      className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold ${
                         selectedCat === cat.id
                           ? 'bg-purple-700/80 text-white'
                           : 'bg-muted text-muted-foreground'

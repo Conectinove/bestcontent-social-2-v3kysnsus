@@ -99,7 +99,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
       {/* Topo: Título / Logo */}
       <div className="p-4 pb-3 flex items-center justify-between border-b border-border/40">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 flex items-center justify-center font-black text-xs shadow-xs">
+          <div className="w-7 h-7 rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 flex items-center justify-center font-black text-xs shadow-sm">
             MV
           </div>
           <span className="font-extrabold text-sm tracking-tight text-foreground font-heading">

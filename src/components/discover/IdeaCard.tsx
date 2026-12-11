@@ -159,7 +159,7 @@ export function IdeaCard({
                   onClick={() => onToggleTag(tag)}
                   className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     isSelected
-                      ? 'bg-purple-600 text-white shadow-xs'
+                      ? 'bg-purple-600 text-white shadow-sm'
                       : 'border border-border/60 bg-muted/70 text-muted-foreground hover:border-purple-500/30 hover:bg-purple-500/15 hover:text-purple-600 dark:hover:text-purple-300'
                   }`}
                 >
@@ -202,7 +202,7 @@ export function IdeaCard({
             type="button"
             size="sm"
             onClick={onUse}
-            className="gap-1 bg-primary text-xs font-bold text-primary-foreground shadow-xs hover:bg-primary/90"
+            className="gap-1 bg-primary text-xs font-bold text-primary-foreground shadow-sm hover:bg-primary/90"
           >
             <Wand2 className="h-3.5 w-3.5" aria-hidden />
             <span>Usar ideia</span>

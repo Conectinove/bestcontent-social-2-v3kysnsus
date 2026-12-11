@@ -125,7 +125,7 @@ export function PortalImportDialog({ open, onOpenChange, onImported }: PortalImp
             className={cn(
               'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors',
               tab === 'url'
-                ? 'bg-background text-foreground shadow-xs border border-border/60'
+                ? 'bg-background text-foreground shadow-sm border border-border/60'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -141,7 +141,7 @@ export function PortalImportDialog({ open, onOpenChange, onImported }: PortalImp
             className={cn(
               'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors',
               tab === 'text'
-                ? 'bg-background text-foreground shadow-xs border border-border/60'
+                ? 'bg-background text-foreground shadow-sm border border-border/60'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >

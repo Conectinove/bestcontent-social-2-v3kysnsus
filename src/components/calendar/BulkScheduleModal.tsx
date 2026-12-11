@@ -333,7 +333,7 @@ export function BulkScheduleModal({
             type="button"
             onClick={handleBulkSchedule}
             disabled={loading || posts.length === 0}
-            className="rounded-xl text-xs h-9 bg-purple-600 hover:bg-purple-700 text-white font-bold gap-1.5 shadow-xs"
+            className="rounded-xl text-xs h-9 bg-purple-600 hover:bg-purple-700 text-white font-bold gap-1.5 shadow-sm"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             <span>Agendar {posts.length} Posts em Lote</span>

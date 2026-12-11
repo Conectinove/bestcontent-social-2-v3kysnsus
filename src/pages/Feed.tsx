@@ -1731,7 +1731,7 @@ export default function Feed() {
                       disabled={catCount === 0}
                       className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border transition-all shrink-0 inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed ${
                         isActive
-                          ? 'bg-primary text-primary-foreground border-primary shadow-2xs font-bold'
+                          ? 'bg-primary text-primary-foreground border-primary shadow-sm font-bold'
                           : 'border-border/70 text-muted-foreground hover:text-foreground hover:bg-muted/60'
                       }`}
                     >
@@ -2617,7 +2617,7 @@ export default function Feed() {
           </Card>
 
           {/* 3. Comunidade Top Highlights */}
-          <Card className="rounded-2xl border border-border/70 bg-card shadow-xs">
+          <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
             <CardContent className="p-4 space-y-3.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -2696,7 +2696,7 @@ export default function Feed() {
           </Button>
 
           {/* 5. Card "Próximas Datas" */}
-          <Card className="rounded-2xl border border-border/70 bg-card shadow-xs">
+          <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
             <CardContent className="p-5 space-y-3 text-center">
               <div className="flex items-center justify-start gap-2 text-left">
                 <Calendar className="w-4 h-4 text-muted-foreground" />
@@ -2725,7 +2725,7 @@ export default function Feed() {
           </Card>
 
           {/* 6. Card "DICA RÁPIDA" */}
-          <Card className="rounded-2xl border border-border/70 bg-card shadow-xs">
+          <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
             <CardContent className="p-4 sm:p-5 space-y-2">
               <div className="flex items-center gap-2">
                 <Lightbulb className="w-4 h-4 text-amber-500" />

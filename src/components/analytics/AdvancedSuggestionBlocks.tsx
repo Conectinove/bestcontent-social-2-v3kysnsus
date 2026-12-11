@@ -250,7 +250,7 @@ export function AdvancedSuggestionBlocks({
                     <span className="font-bold text-foreground flex items-center gap-1">
                       {net.network}
                       {net.isRecommendedPriority && (
-                        <span className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 px-1.5 py-0.2 rounded">
+                        <span className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 px-1.5 py-0.5 rounded">
                           ★ Recomendada
                         </span>
                       )}

@@ -92,7 +92,7 @@ export function CaptionWidget({
                 onClick={() => handleSelectTone(t.id)}
                 className={`text-[9px] px-2 py-0.5 rounded-full font-semibold shrink-0 transition-all ${
                   active
-                    ? 'bg-purple-600 text-white shadow-xs'
+                    ? 'bg-purple-600 text-white shadow-sm'
                     : 'bg-muted/70 text-muted-foreground hover:text-foreground'
                 }`}
               >

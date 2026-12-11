@@ -200,7 +200,7 @@ export const IMAGE_FORMATS: ImageFormatOption[] = [
     width: 1080,
     height: 1080,
     aspectRatioLabel: '1:1',
-    aspectRatioClass: 'w-18 h-18 rounded-2xl',
+    aspectRatioClass: 'w-20 h-20 rounded-2xl',
     previewAspectRatio: '1/1',
     gradient: 'from-[#3b82f6] via-[#8b5cf6] to-[#ec4899]',
     mainNetwork: 'instagram',
@@ -216,7 +216,7 @@ export const IMAGE_FORMATS: ImageFormatOption[] = [
     width: 1080,
     height: 1080,
     aspectRatioLabel: '1:1',
-    aspectRatioClass: 'w-18 h-18 rounded-2xl',
+    aspectRatioClass: 'w-20 h-20 rounded-2xl',
     previewAspectRatio: '1/1',
     gradient: 'from-[#6366f1] via-[#8b5cf6] to-[#d946ef]',
     mainNetwork: 'instagram',
@@ -923,7 +923,7 @@ export default function ImageCreator() {
     <div className="min-h-full flex flex-col justify-between max-w-7xl mx-auto px-2 sm:px-4 py-2 sm:py-4 relative bg-[#f8f8fa] dark:bg-background text-foreground transition-colors duration-200">
       {/* 1. Barra Superior de Contexto — Padronizada com GuidedCreator / CreatePost */}
       <div className="flex items-center justify-center mb-4">
-        <div className="inline-flex items-center gap-3 bg-muted/70 dark:bg-card border border-border/80 rounded-full px-4 py-1.5 shadow-2xs text-xs sm:text-sm">
+        <div className="inline-flex items-center gap-3 bg-muted/70 dark:bg-card border border-border/80 rounded-full px-4 py-1.5 shadow-sm text-xs sm:text-sm">
           <div className="flex items-center gap-1.5 text-foreground">
             <Sparkles className="w-4 h-4 text-purple-600 dark:text-purple-400" />
             <span>
@@ -1096,7 +1096,7 @@ export default function ImageCreator() {
               onClick={() => setActiveFilter('all')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 activeFilter === 'all'
-                  ? 'bg-foreground text-background shadow-xs'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -1115,7 +1115,7 @@ export default function ImageCreator() {
               onClick={() => setActiveFilter('instagram')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 activeFilter === 'instagram'
-                  ? 'bg-foreground text-background shadow-xs'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -1129,7 +1129,7 @@ export default function ImageCreator() {
               onClick={() => setActiveFilter('facebook')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 activeFilter === 'facebook'
-                  ? 'bg-foreground text-background shadow-xs'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -1143,7 +1143,7 @@ export default function ImageCreator() {
               onClick={() => setActiveFilter('linkedin')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 activeFilter === 'linkedin'
-                  ? 'bg-foreground text-background shadow-xs'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -1157,7 +1157,7 @@ export default function ImageCreator() {
               onClick={() => setActiveFilter('whatsapp')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 activeFilter === 'whatsapp'
-                  ? 'bg-foreground text-background shadow-xs'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -1171,7 +1171,7 @@ export default function ImageCreator() {
               onClick={() => setActiveFilter('tiktok')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 activeFilter === 'tiktok'
-                  ? 'bg-foreground text-background shadow-xs'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -1185,7 +1185,7 @@ export default function ImageCreator() {
               onClick={() => setActiveFilter('youtube')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 activeFilter === 'youtube'
-                  ? 'bg-foreground text-background shadow-xs'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -1199,7 +1199,7 @@ export default function ImageCreator() {
               onClick={() => setActiveFilter('twitter')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 activeFilter === 'twitter'
-                  ? 'bg-foreground text-background shadow-xs'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -1266,7 +1266,7 @@ export default function ImageCreator() {
 
                       <div className="flex items-center gap-1.5">
                         {fmt.isTop && (
-                          <div className="bg-white/95 text-slate-900 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-xs">
+                          <div className="bg-white/95 text-slate-900 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-sm">
                             <span className="text-amber-500">⚡</span> TOP
                           </div>
                         )}
@@ -1297,7 +1297,7 @@ export default function ImageCreator() {
                     {/* Center: Retângulo Arredondado Translúcido Proporção */}
                     <div className="flex items-center justify-center my-auto w-full">
                       <div
-                        className={`${fmt.aspectRatioClass} border-2 border-white/70 bg-white/15 backdrop-blur-xs shadow-inner flex items-center justify-center relative transition-transform duration-300`}
+                        className={`${fmt.aspectRatioClass} border-2 border-white/70 bg-white/15 backdrop-blur-sm shadow-inner flex items-center justify-center relative transition-transform duration-300`}
                       >
                         {isSelected && (
                           <div className="w-7 h-7 rounded-full bg-white text-purple-700 flex items-center justify-center shadow-md animate-in zoom-in-75">
@@ -1310,7 +1310,7 @@ export default function ImageCreator() {
                     {/* Bottom: Info, Dimensões e Redes Compatíveis */}
                     <div className="text-white space-y-1 w-full">
                       <div className="flex items-center justify-between gap-1.5">
-                        <h3 className="font-bold text-base leading-snug tracking-tight drop-shadow-xs">
+                        <h3 className="font-bold text-base leading-snug tracking-tight drop-shadow-sm">
                           {fmt.name}
                         </h3>
                         <span
@@ -1440,7 +1440,7 @@ export default function ImageCreator() {
               <button
                 type="button"
                 onClick={() => setObjective('engajar')}
-                className={`bg-white dark:bg-card rounded-[22px] p-6 sm:p-7 border transition-all duration-200 cursor-pointer flex flex-col justify-between text-left shadow-xs hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`bg-white dark:bg-card rounded-[22px] p-6 sm:p-7 border transition-all duration-200 cursor-pointer flex flex-col justify-between text-left shadow-sm hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   objective === 'engajar'
                     ? 'border-purple-600 border-2 ring-4 ring-purple-600/10 shadow-sm'
                     : 'border-border/80 hover:border-border'
@@ -1466,7 +1466,7 @@ export default function ImageCreator() {
               <button
                 type="button"
                 onClick={() => setObjective('vender')}
-                className={`bg-white dark:bg-card rounded-[22px] p-6 sm:p-7 border transition-all duration-200 cursor-pointer flex flex-col justify-between text-left shadow-xs hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`bg-white dark:bg-card rounded-[22px] p-6 sm:p-7 border transition-all duration-200 cursor-pointer flex flex-col justify-between text-left shadow-sm hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   objective === 'vender'
                     ? 'border-purple-600 border-2 ring-4 ring-purple-600/10 shadow-sm'
                     : 'border-border/80 hover:border-border'
@@ -1516,7 +1516,7 @@ export default function ImageCreator() {
               <button
                 type="button"
                 onClick={() => setApproach(approach === 'oferta' ? '' : 'oferta')}
-                className={`bg-white dark:bg-card rounded-2xl p-3.5 sm:p-4 border transition-all duration-200 cursor-pointer flex flex-col items-center justify-center text-center shadow-2xs hover:shadow-sm min-h-[82px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`bg-white dark:bg-card rounded-2xl p-3.5 sm:p-4 border transition-all duration-200 cursor-pointer flex flex-col items-center justify-center text-center shadow-sm hover:shadow-sm min-h-[82px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   approach === 'oferta'
                     ? 'border-purple-600 border-2 ring-2 ring-purple-600/20 bg-purple-50/30 dark:bg-purple-950/20'
                     : 'border-border/80 hover:border-border'
@@ -1530,7 +1530,7 @@ export default function ImageCreator() {
               <button
                 type="button"
                 onClick={() => setApproach(approach === 'storytelling' ? '' : 'storytelling')}
-                className={`bg-white dark:bg-card rounded-2xl p-3.5 sm:p-4 border transition-all duration-200 cursor-pointer flex flex-col items-center justify-center text-center shadow-2xs hover:shadow-sm min-h-[82px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`bg-white dark:bg-card rounded-2xl p-3.5 sm:p-4 border transition-all duration-200 cursor-pointer flex flex-col items-center justify-center text-center shadow-sm hover:shadow-sm min-h-[82px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   approach === 'storytelling'
                     ? 'border-purple-600 border-2 ring-2 ring-purple-600/20 bg-purple-50/30 dark:bg-purple-950/20'
                     : 'border-border/80 hover:border-border'
@@ -1544,7 +1544,7 @@ export default function ImageCreator() {
               <button
                 type="button"
                 onClick={() => setApproach(approach === 'prova_social' ? '' : 'prova_social')}
-                className={`bg-white dark:bg-card rounded-2xl p-3.5 sm:p-4 border transition-all duration-200 cursor-pointer flex flex-col items-center justify-center text-center shadow-2xs hover:shadow-sm min-h-[82px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`bg-white dark:bg-card rounded-2xl p-3.5 sm:p-4 border transition-all duration-200 cursor-pointer flex flex-col items-center justify-center text-center shadow-sm hover:shadow-sm min-h-[82px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   approach === 'prova_social'
                     ? 'border-purple-600 border-2 ring-2 ring-purple-600/20 bg-purple-50/30 dark:bg-purple-950/20'
                     : 'border-border/80 hover:border-border'
@@ -1558,7 +1558,7 @@ export default function ImageCreator() {
               <button
                 type="button"
                 onClick={() => setShowMoreApproaches((prev) => !prev)}
-                className={`bg-white dark:bg-card rounded-2xl p-3.5 sm:p-4 border border-border/80 hover:border-border transition-all duration-200 cursor-pointer flex flex-col items-center justify-center text-center shadow-2xs hover:shadow-sm min-h-[82px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`bg-white dark:bg-card rounded-2xl p-3.5 sm:p-4 border border-border/80 hover:border-border transition-all duration-200 cursor-pointer flex flex-col items-center justify-center text-center shadow-sm hover:shadow-sm min-h-[82px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   showMoreApproaches
                     ? 'border-purple-600/70 bg-purple-50/20 text-purple-600 dark:text-purple-400'
                     : 'text-muted-foreground hover:text-foreground'
@@ -1585,7 +1585,7 @@ export default function ImageCreator() {
                 <button
                   type="button"
                   onClick={() => setApproach(approach === 'viral' ? '' : 'viral')}
-                  className={`bg-white dark:bg-card rounded-2xl p-3.5 sm:p-4 border transition-all duration-200 cursor-pointer flex flex-col items-center justify-center text-center shadow-2xs hover:shadow-sm min-h-[82px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  className={`bg-white dark:bg-card rounded-2xl p-3.5 sm:p-4 border transition-all duration-200 cursor-pointer flex flex-col items-center justify-center text-center shadow-sm hover:shadow-sm min-h-[82px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     approach === 'viral'
                       ? 'border-purple-600 border-2 ring-2 ring-purple-600/20 bg-purple-50/30 dark:bg-purple-950/20'
                       : 'border-border/80 hover:border-border'
@@ -1599,7 +1599,7 @@ export default function ImageCreator() {
                 <button
                   type="button"
                   onClick={() => setApproach(approach === 'educativo' ? '' : 'educativo')}
-                  className={`bg-white dark:bg-card rounded-2xl p-3.5 sm:p-4 border transition-all duration-200 cursor-pointer flex flex-col items-center justify-center text-center shadow-2xs hover:shadow-sm min-h-[82px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  className={`bg-white dark:bg-card rounded-2xl p-3.5 sm:p-4 border transition-all duration-200 cursor-pointer flex flex-col items-center justify-center text-center shadow-sm hover:shadow-sm min-h-[82px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     approach === 'educativo'
                       ? 'border-purple-600 border-2 ring-2 ring-purple-600/20 bg-purple-50/30 dark:bg-purple-950/20'
                       : 'border-border/80 hover:border-border'
@@ -1613,7 +1613,7 @@ export default function ImageCreator() {
                 <button
                   type="button"
                   onClick={() => setApproach(approach === 'comunidade' ? '' : 'comunidade')}
-                  className={`bg-white dark:bg-card rounded-2xl p-3.5 sm:p-4 border transition-all duration-200 cursor-pointer flex flex-col items-center justify-center text-center shadow-2xs hover:shadow-sm min-h-[82px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  className={`bg-white dark:bg-card rounded-2xl p-3.5 sm:p-4 border transition-all duration-200 cursor-pointer flex flex-col items-center justify-center text-center shadow-sm hover:shadow-sm min-h-[82px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     approach === 'comunidade'
                       ? 'border-purple-600 border-2 ring-2 ring-purple-600/20 bg-purple-50/30 dark:bg-purple-950/20'
                       : 'border-border/80 hover:border-border'
@@ -1675,7 +1675,7 @@ export default function ImageCreator() {
               <button
                 type="button"
                 onClick={() => setCreateMethod('zero')}
-                className={`bg-white dark:bg-card rounded-[22px] p-6 border transition-all duration-200 cursor-pointer flex flex-col justify-between text-left shadow-xs hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`bg-white dark:bg-card rounded-[22px] p-6 border transition-all duration-200 cursor-pointer flex flex-col justify-between text-left shadow-sm hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   createMethod === 'zero'
                     ? 'border-purple-600 border-2 ring-4 ring-purple-600/10 shadow-sm'
                     : 'border-border/80 hover:border-border'
@@ -1696,7 +1696,7 @@ export default function ImageCreator() {
               <button
                 type="button"
                 onClick={() => setCreateMethod('link')}
-                className={`bg-white dark:bg-card rounded-[22px] p-6 border transition-all duration-200 cursor-pointer flex flex-col justify-between text-left shadow-xs hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`bg-white dark:bg-card rounded-[22px] p-6 border transition-all duration-200 cursor-pointer flex flex-col justify-between text-left shadow-sm hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   createMethod === 'link'
                     ? 'border-purple-600 border-2 ring-4 ring-purple-600/10 shadow-sm'
                     : 'border-border/80 hover:border-border'
@@ -1717,7 +1717,7 @@ export default function ImageCreator() {
               <button
                 type="button"
                 onClick={() => setCreateMethod('inspiracoes')}
-                className={`bg-white dark:bg-card rounded-[22px] p-6 border transition-all duration-200 cursor-pointer flex flex-col justify-between text-left shadow-xs hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`bg-white dark:bg-card rounded-[22px] p-6 border transition-all duration-200 cursor-pointer flex flex-col justify-between text-left shadow-sm hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   createMethod === 'inspiracoes'
                     ? 'border-purple-600 border-2 ring-4 ring-purple-600/10 shadow-sm'
                     : 'border-border/80 hover:border-border'
@@ -1737,7 +1737,7 @@ export default function ImageCreator() {
 
             {/* Sub-inputs específicos de cada método */}
             {createMethod === 'zero' && (
-              <div className="bg-white dark:bg-card border border-border/80 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-2 mt-4 animate-in fade-in-50 duration-200">
+              <div className="bg-white dark:bg-card border border-border/80 rounded-2xl p-4 sm:p-5 shadow-sm space-y-2 mt-4 animate-in fade-in-50 duration-200">
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="prompt-idea-input"
@@ -1761,7 +1761,7 @@ export default function ImageCreator() {
             )}
 
             {createMethod === 'link' && (
-              <div className="bg-white dark:bg-card border border-border/80 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-2 mt-4 animate-in fade-in-50 duration-200">
+              <div className="bg-white dark:bg-card border border-border/80 rounded-2xl p-4 sm:p-5 shadow-sm space-y-2 mt-4 animate-in fade-in-50 duration-200">
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="source-url-input"
@@ -1790,7 +1790,7 @@ export default function ImageCreator() {
             )}
 
             {createMethod === 'inspiracoes' && (
-              <div className="bg-white dark:bg-card border border-border/80 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3 mt-4 animate-in fade-in-50 duration-200">
+              <div className="bg-white dark:bg-card border border-border/80 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3 mt-4 animate-in fade-in-50 duration-200">
                 <div className="flex items-center justify-between">
                   <div>
                     <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
@@ -1839,7 +1839,7 @@ export default function ImageCreator() {
 
             {/* Controle de slides caso seja carrossel & IA de Diretrizes de Estilo */}
             {selectedFormat.isCarousel && (
-              <div className="bg-white dark:bg-card border border-border/80 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4 mt-4 animate-in fade-in-50 duration-200">
+              <div className="bg-white dark:bg-card border border-border/80 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4 mt-4 animate-in fade-in-50 duration-200">
                 <div className="flex items-center justify-between">
                   <div>
                     <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
@@ -1863,7 +1863,7 @@ export default function ImageCreator() {
                       onClick={() => setSlidesCount(num)}
                       className={`w-9 h-9 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                         slidesCount === num
-                          ? 'bg-purple-600 text-white shadow-xs'
+                          ? 'bg-purple-600 text-white shadow-sm'
                           : 'bg-muted text-muted-foreground hover:bg-muted/80'
                       }`}
                     >
@@ -1954,7 +1954,7 @@ export default function ImageCreator() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Visual Preview / Canvas Interativo (5 colunas) */}
-            <div className="lg:col-span-5 bg-card border border-border rounded-3xl p-5 shadow-xs flex flex-col items-center sticky top-4">
+            <div className="lg:col-span-5 bg-card border border-border rounded-3xl p-5 shadow-sm flex flex-col items-center sticky top-4">
               <div className="flex items-center justify-between w-full mb-3 text-xs text-muted-foreground">
                 <Badge variant="outline" className="font-semibold flex items-center gap-1">
                   {renderNetworkMiniIcon(selectedFormat.mainNetwork, 'w-3 h-3')}
@@ -2023,7 +2023,7 @@ export default function ImageCreator() {
                     <h3 className="text-base sm:text-lg font-black leading-tight drop-shadow-md line-clamp-3">
                       {headline || currentTemplate.name}
                     </h3>
-                    <p className="text-[11px] opacity-90 line-clamp-2 drop-shadow-xs">
+                    <p className="text-[11px] opacity-90 line-clamp-2 drop-shadow-sm">
                       {currentTemplate.subtitle}
                     </p>
                   </div>
@@ -2054,7 +2054,7 @@ export default function ImageCreator() {
 
                 {/* Indicador de carregamento se IA estiver gerando a arte */}
                 {aiGeneratingArt && (
-                  <div className="absolute inset-0 bg-black/80 backdrop-blur-xs flex flex-col items-center justify-center gap-2 z-20 text-white animate-in fade-in">
+                  <div className="absolute inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center gap-2 z-20 text-white animate-in fade-in">
                     <Loader2 className="w-8 h-8 animate-spin text-purple-400" />
                     <p className="text-xs font-bold">Renderizando arte com IA...</p>
                     <span className="text-[10px] text-white/70">Ajustando paleta e proporções</span>
@@ -2134,7 +2134,7 @@ export default function ImageCreator() {
                             }}
                             className={`text-[10px] px-2.5 py-1 rounded-full font-semibold shrink-0 transition-all ${
                               active
-                                ? 'bg-purple-600 text-white shadow-xs'
+                                ? 'bg-purple-600 text-white shadow-sm'
                                 : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
                             }`}
                           >

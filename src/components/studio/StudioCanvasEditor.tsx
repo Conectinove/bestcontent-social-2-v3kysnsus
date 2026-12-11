@@ -468,7 +468,7 @@ export const StudioCanvasEditor: React.FC<StudioCanvasEditorProps> = ({
                             type="button"
                             aria-label="Redimensionar elemento"
                             className={cn(
-                              'absolute w-3 h-3 rounded-full bg-white border-2 border-primary shadow-xs cursor-nwse-resize',
+                              'absolute w-3 h-3 rounded-full bg-white border-2 border-primary shadow-sm cursor-nwse-resize',
                               h.style,
                             )}
                             style={{ zIndex: z + 1 }}
@@ -479,7 +479,7 @@ export const StudioCanvasEditor: React.FC<StudioCanvasEditorProps> = ({
                         <button
                           type="button"
                           aria-label="Rodar elemento"
-                          className="absolute -top-6 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-primary border-2 border-white shadow-xs cursor-grab"
+                          className="absolute -top-6 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-primary border-2 border-white shadow-sm cursor-grab"
                           style={{ zIndex: z + 1 }}
                           onPointerDown={(ev) => startDrag(ev, el, 'rotate')}
                         />
@@ -616,7 +616,7 @@ export const StudioCanvasEditor: React.FC<StudioCanvasEditorProps> = ({
                           aria-label={`Cor ${c}`}
                           onClick={() => updateElement(selected.id, { color: c })}
                           className={cn(
-                            'w-6 h-6 rounded-full border-2 shadow-xs',
+                            'w-6 h-6 rounded-full border-2 shadow-sm',
                             selected.color === c ? 'border-primary scale-110' : 'border-border',
                           )}
                           style={{ background: c }}

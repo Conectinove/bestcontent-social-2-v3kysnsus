@@ -62,8 +62,8 @@ function CountChip({ label, count, active, onClick, tone = 'primary' }: CountChi
         'whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         active
           ? tone === 'primary'
-            ? 'border-primary bg-primary text-primary-foreground shadow-xs'
-            : 'border-sky-500/50 bg-sky-500/15 text-sky-700 shadow-xs dark:text-sky-300'
+            ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+            : 'border-sky-500/50 bg-sky-500/15 text-sky-700 shadow-sm dark:text-sky-300'
           : 'border-border/60 bg-card text-muted-foreground hover:border-border hover:bg-muted/60 hover:text-foreground',
       )}
     >
@@ -115,7 +115,7 @@ export function DiscoverFilterBar(props: DiscoverFilterBarProps) {
   } = props
 
   return (
-    <div className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-4 shadow-xs sm:p-5">
+    <div className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-4 shadow-sm sm:p-5">
       {/* Campo de busca */}
       <div className="relative w-full">
         <Search

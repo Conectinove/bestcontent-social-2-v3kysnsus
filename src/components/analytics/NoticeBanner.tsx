@@ -36,7 +36,7 @@ export function NoticeBanner({ onOpenAdvancedDemo }: NoticeBannerProps) {
         onClick={onOpenAdvancedDemo}
         size="sm"
         variant="outline"
-        className="shrink-0 bg-white dark:bg-slate-900 border-amber-300 hover:bg-amber-50 text-amber-900 dark:text-amber-200 gap-2 text-xs font-semibold rounded-xl shadow-xs"
+        className="shrink-0 bg-white dark:bg-slate-900 border-amber-300 hover:bg-amber-50 text-amber-900 dark:text-amber-200 gap-2 text-xs font-semibold rounded-xl shadow-sm"
       >
         <Sparkles className="w-3.5 h-3.5 text-amber-500" />
         Ver demonstração

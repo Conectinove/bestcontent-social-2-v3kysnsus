@@ -116,7 +116,7 @@ export function ReviewPendenciesPanel({ onChanged }: { onChanged?: () => void })
     )
 
   return (
-    <Card className="border-border bg-card shadow-xs">
+    <Card className="border-border bg-card shadow-sm">
       <CardHeader className="pb-3 border-b border-border/60">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">

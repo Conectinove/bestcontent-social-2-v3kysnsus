@@ -292,7 +292,7 @@ export function StudioGallery({
           {filtered.map((c) => (
             <div
               key={c.id}
-              className="group rounded-2xl overflow-hidden border border-border/80 bg-card hover:border-primary/50 shadow-xs hover:shadow-lg transition-all flex flex-col"
+              className="group rounded-2xl overflow-hidden border border-border/80 bg-card hover:border-primary/50 shadow-sm hover:shadow-lg transition-all flex flex-col"
             >
               <button
                 type="button"

@@ -71,7 +71,7 @@ export function TopPostsGallery({ platform, posts }: TopPostsGalleryProps) {
   const filtered = platform === 'all' ? list : list.filter((p) => p.platform === platform)
 
   return (
-    <div className="bg-card border border-border/80 rounded-2xl p-5 space-y-4 shadow-xs">
+    <div className="bg-card border border-border/80 rounded-2xl p-5 space-y-4 shadow-sm">
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-base font-bold tracking-tight">
