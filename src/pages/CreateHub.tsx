@@ -109,7 +109,7 @@ const CREATE_CARDS: Array<{
     icons: [
       { key: 'pr', node: <Printer className="w-4 h-4" /> },
       { key: 'ft', node: <FileText className="w-4 h-4" /> },
-      { key: 'ls', node: <div className="w-3.5 h-3.5 border border-current rounded-xs" /> },
+      { key: 'ls', node: <div className="w-3.5 h-3.5 border border-current rounded-sm" /> },
       { key: 'sm', node: <Smartphone className="w-4 h-4" /> },
     ],
   },
@@ -119,7 +119,7 @@ const CREATE_CARDS: Array<{
 function MidiaVivaMark() {
   return (
     <div className="flex items-center gap-2">
-      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-xs">
+      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-subtle">
         <span className="font-black text-sm leading-none">M</span>
       </div>
       <div className="flex items-center gap-1 font-bold text-xl tracking-tight">
@@ -183,11 +183,11 @@ export default function CreateHub() {
             <button
               type="button"
               onClick={() => navigate(card.href)}
-              className="text-left group relative bg-white dark:bg-card border border-border/80 hover:border-primary/60 rounded-3xl p-5 shadow-xs hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="text-left group relative bg-white dark:bg-card border border-border/80 hover:border-primary/60 rounded-3xl p-5 shadow-subtle hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               {card.beta && (
                 <div className="absolute top-7 right-7 z-10">
-                  <Badge className="bg-[#7c3aed] hover:bg-[#6d28d9] text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs uppercase tracking-wider flex items-center gap-1">
+                  <Badge className="bg-[#7c3aed] hover:bg-[#6d28d9] text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-subtle uppercase tracking-wider flex items-center gap-1">
                     <Sparkles className="w-2.5 h-2.5" /> BETA
                   </Badge>
                 </div>
@@ -250,7 +250,7 @@ export default function CreateHub() {
             </div>
           </div>
           <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-            <span className="text-xs font-bold text-white group-hover:translate-x-1 transition-transform flex items-center gap-1.5 bg-white/10 px-4 py-2 rounded-xl backdrop-blur-xs border border-white/20">
+            <span className="text-xs font-bold text-white group-hover:translate-x-1 transition-transform flex items-center gap-1.5 bg-white/10 px-4 py-2 rounded-xl backdrop-blur-sm border border-white/20">
               <span>Iniciar agora</span>
               <ArrowRight className="w-4 h-4" />
             </span>
