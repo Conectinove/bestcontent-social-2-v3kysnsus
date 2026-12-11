@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T19:19:59.684Z",
+  "generatedAt": "2026-12-11T19:42:06.789Z",
   "collections": [
     {
       "name": "users",
@@ -250,6 +250,18 @@
         {
           "name": "notify_new_content",
           "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "notify_email_digest",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "notify_digest_last_sent",
+          "type": "date",
           "required": false,
           "system": false
         }
@@ -4477,6 +4489,12 @@
             "blocked_domain_activated",
             "labs_reminder"
           ]
+        },
+        {
+          "name": "network",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [

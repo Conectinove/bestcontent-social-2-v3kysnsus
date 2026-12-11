@@ -172,6 +172,10 @@ export default function Settings() {
   const [savingWhatsapp, setSavingWhatsapp] = useState(false)
   const [notifyNewContent, setNotifyNewContent] = useState(user?.notify_new_content ?? true)
   const [savingNewContent, setSavingNewContent] = useState(false)
+  // Resumo diário por e-mail (migration 0281): em vez de e-mail a cada conteúdo,
+  // um único digest por dia. Ausente = desligado (comportamento atual).
+  const [notifyEmailDigest, setNotifyEmailDigest] = useState(user?.notify_email_digest ?? false)
+  const [savingEmailDigest, setSavingEmailDigest] = useState(false)
 
   // Integrations state
   const [integrations, setIntegrations] = useState<
@@ -553,6 +557,7 @@ export default function Settings() {
     try {
       const res = await updateProfile({ notify_new_content: checked })
       if (res?.error) throw new Error(res.error)
+      if (!checked) setNotifyEmailDigest(false) // digest depende dos alertas ativados
       toast({
         title: 'Preferência salva',
         description: checked
@@ -568,6 +573,42 @@ export default function Settings() {
       })
     } finally {
       setSavingNewContent(false)
+    }
+  }
+
+  // Digest diário (migration 0281): escolhe entre e-mail instantâneo e resumo.
+  // Mesmo padrão do handleToggleNewContent (rollback otimista + toast pt-BR).
+  const handleToggleEmailDigest = async (checked: boolean) => {
+    if (!user) return
+    if (!notifyNewContent) {
+      toast({
+        title: 'Ative os alertas primeiro',
+        description: 'O resumo diário depende de "Alertas de novos conteúdos" estar ativado.',
+        variant: 'destructive',
+      })
+      return
+    }
+    const previous = notifyEmailDigest
+    setNotifyEmailDigest(checked)
+    setSavingEmailDigest(true)
+    try {
+      const res = await updateProfile({ notify_email_digest: checked })
+      if (res?.error) throw new Error(res.error)
+      toast({
+        title: 'Preferência salva',
+        description: checked
+          ? 'Você receberá um resumo diário por e-mail (por volta das 11h).'
+          : 'Você voltará a receber um e-mail a cada novo conteúdo.',
+      })
+    } catch (err: any) {
+      setNotifyEmailDigest(previous)
+      toast({
+        title: 'Erro ao salvar preferência',
+        description: err?.message || 'Tente novamente em instantes.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSavingEmailDigest(false)
     }
   }
 
@@ -916,6 +957,20 @@ export default function Settings() {
                           onCheckedChange={handleToggleNewContent}
                           disabled={savingNewContent}
                           aria-label="Alertas de novos conteúdos"
+                        />
+                      </div>
+                      <div className="flex items-center justify-between py-2">
+                        <div>
+                          <p className="text-sm font-medium">Resumo diário por e-mail</p>
+                          <p className="text-xs text-muted-foreground">
+                            Em vez de um e-mail por conteúdo, um resumo do dia (por volta das 11h)
+                          </p>
+                        </div>
+                        <Switch
+                          checked={notifyEmailDigest}
+                          onCheckedChange={handleToggleEmailDigest}
+                          disabled={savingEmailDigest || !notifyNewContent}
+                          aria-label="Resumo diário por e-mail"
                         />
                       </div>
                     </div>

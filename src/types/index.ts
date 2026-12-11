@@ -140,6 +140,8 @@ export interface UserProfile {
   notif_push?: boolean
   notify_whatsapp?: boolean
   notify_new_content?: boolean
+  notify_email_digest?: boolean
+  notify_digest_last_sent?: string
   referral_code?: string
   onboarding_completed?: boolean
   reminder_daily_post?: boolean

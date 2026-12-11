@@ -19,6 +19,7 @@ export interface AppNotification {
   message?: string
   actor_name?: string
   is_read?: boolean
+  network?: string
   created?: string
   updated?: string
   expand?: {
@@ -137,6 +138,32 @@ export async function markAllNotificationsRead(userId?: string): Promise<boolean
   } catch (err) {
     console.warn('Falha ao marcar todas as notificações como lidas:', err)
     return false
+  }
+}
+
+/** Rótulo da rede guardada em notifications.network (migration 0281). */
+export function notificationNetworkLabel(network?: string): string {
+  switch (network) {
+    case 'instagram':
+      return 'Instagram'
+    case 'tiktok':
+      return 'TikTok'
+    case 'facebook':
+      return 'Facebook'
+    case 'linkedin':
+      return 'LinkedIn'
+    case 'x':
+      return 'X / Twitter'
+    case 'whatsapp':
+      return 'WhatsApp'
+    case 'youtube':
+      return 'YouTube'
+    case 'threads':
+      return 'Threads'
+    case 'pinterest':
+      return 'Pinterest'
+    default:
+      return ''
   }
 }
 

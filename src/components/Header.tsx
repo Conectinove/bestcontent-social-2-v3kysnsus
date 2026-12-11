@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   Menu,
@@ -45,6 +45,7 @@ import {
   getUnreadNotificationsCount,
   markNotificationRead,
   markAllNotificationsRead as markAllPersistentRead,
+  notificationNetworkLabel,
   notificationTypeLabel,
   type AppNotification,
 } from '@/services/notifications'
@@ -80,6 +81,8 @@ export function Header({ onOpenMobileMenu, onOpenEditProfile }: HeaderProps) {
   // Notificações persistidas do fluxo de aprovação (migration 0073)
   const [appNotifications, setAppNotifications] = useState<AppNotification[]>([])
   const [unreadNotifications, setUnreadNotifications] = useState(0)
+  // Filtro por rede social no sino (client-side sobre a lista carregada, migration 0281)
+  const [notifNetworkFilter, setNotifNetworkFilter] = useState('all')
 
   useEffect(() => {
     if (!user?.id) return
@@ -163,6 +166,20 @@ export function Header({ onOpenMobileMenu, onOpenEditProfile }: HeaderProps) {
   const unreadCount = unreadNotifications
   const notificationsLabel = notifications.length // contexto mock — mantido para compat
   void notificationsLabel
+  const filteredAppNotifications = useMemo(
+    () =>
+      notifNetworkFilter === 'all'
+        ? appNotifications
+        : appNotifications.filter((n) => n.network === notifNetworkFilter),
+    [appNotifications, notifNetworkFilter],
+  )
+  const filteredUnreadCount = useMemo(
+    () =>
+      notifNetworkFilter === 'all'
+        ? unreadNotifications
+        : filteredAppNotifications.filter((n) => !n.is_read).length,
+    [filteredAppNotifications, notifNetworkFilter, unreadNotifications],
+  )
 
   const handlePublish = async () => {
     setPublishLoading(true)
@@ -342,6 +359,7 @@ export function Header({ onOpenMobileMenu, onOpenEditProfile }: HeaderProps) {
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
+              {/* filtro fixado a "todas" mantém o badge global — nada muda aqui */}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80 p-0">
@@ -354,7 +372,7 @@ export function Header({ onOpenMobileMenu, onOpenEditProfile }: HeaderProps) {
                   </Badge>
                 )}
               </div>
-              {unreadCount > 0 && (
+              {filteredUnreadCount > 0 && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -365,6 +383,37 @@ export function Header({ onOpenMobileMenu, onOpenEditProfile }: HeaderProps) {
                 </Button>
               )}
             </div>
+            <div className="px-3 py-2 border-b border-border flex items-center gap-2">
+              <label
+                htmlFor="notif-network-filter"
+                className="text-[10px] font-semibold text-muted-foreground whitespace-nowrap"
+              >
+                Rede
+              </label>
+              <select
+                id="notif-network-filter"
+                value={notifNetworkFilter}
+                onChange={(e) => setNotifNetworkFilter(e.target.value)}
+                className="text-xs font-medium bg-background text-foreground border border-border rounded-lg px-2 py-1 flex-1 min-w-0"
+              >
+                <option value="all">Todas as redes</option>
+                {[
+                  'instagram',
+                  'tiktok',
+                  'facebook',
+                  'linkedin',
+                  'x',
+                  'whatsapp',
+                  'youtube',
+                  'threads',
+                  'pinterest',
+                ].map((net) => (
+                  <option key={net} value={net}>
+                    {notificationNetworkLabel(net) || net}
+                  </option>
+                ))}
+              </select>
+            </div>
             <div className="max-h-64 overflow-y-auto divide-y divide-border">
               <Link
                 to="/app/notificacoes"
@@ -372,10 +421,14 @@ export function Header({ onOpenMobileMenu, onOpenEditProfile }: HeaderProps) {
               >
                 Ver todas as notificações →
               </Link>
-              {appNotifications.length === 0 ? (
-                <p className="p-4 text-center text-xs text-muted-foreground">Sem notificações</p>
+              {filteredAppNotifications.length === 0 ? (
+                <p className="p-4 text-center text-xs text-muted-foreground">
+                  {notifNetworkFilter === 'all'
+                    ? 'Sem notificações'
+                    : `Sem notificações de ${notificationNetworkLabel(notifNetworkFilter)}`}
+                </p>
               ) : (
-                appNotifications.map((item) => {
+                filteredAppNotifications.map((item) => {
                   const postTitle = item.expand?.post?.caption || item.expand?.post?.content || ''
                   const timeLabel = item.created
                     ? new Date(item.created).toLocaleDateString('pt-BR', {

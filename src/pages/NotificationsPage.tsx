@@ -7,6 +7,7 @@ import {
   CheckCheck,
   ChevronLeft,
   ChevronRight,
+  Filter,
   Loader2,
   MessageCircle,
   Newspaper,
@@ -25,11 +26,25 @@ import {
   getUnreadNotificationsCount,
   markAllNotificationsRead,
   markNotificationRead,
+  notificationNetworkLabel,
 } from '@/services/notifications'
 import { cn } from '@/lib/utils'
 import type { AppNotification } from '@/services/notifications'
 
 const PER_PAGE = 20
+
+/** Redes sociais que o filtro da central de notificações oferece (migration 0281). */
+const NETWORK_FILTERS = [
+  { value: 'instagram', label: 'Instagram' },
+  { value: 'tiktok', label: 'TikTok' },
+  { value: 'facebook', label: 'Facebook' },
+  { value: 'linkedin', label: 'LinkedIn' },
+  { value: 'x', label: 'X / Twitter' },
+  { value: 'whatsapp', label: 'WhatsApp' },
+  { value: 'youtube', label: 'YouTube' },
+  { value: 'threads', label: 'Threads' },
+  { value: 'pinterest', label: 'Pinterest' },
+] as const
 
 /** Rótulo e ícone por tipo de notificação (schema: ~10 valores em notifications.type). */
 function typeMeta(type: string): { label: string; Icon: typeof Bell } {
@@ -72,12 +87,18 @@ export default function NotificationsPage() {
   const [totalItems, setTotalItems] = useState(0)
   const [page, setPage] = useState(1)
   const [onlyUnread, setOnlyUnread] = useState(false)
+  // Filtro por rede social (client-side sobre a lista carregada, pedido 3)
+  const [networkFilter, setNetworkFilter] = useState<string>('all')
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [markingAll, setMarkingAll] = useState(false)
 
   const userId = user?.id
   const unreadCount = useMemo(() => items.filter((n) => !n.is_read).length, [items])
+  const filteredItems = useMemo(
+    () => (networkFilter === 'all' ? items : items.filter((n) => n.network === networkFilter)),
+    [items, networkFilter],
+  )
 
   const load = useCallback(
     async (targetPage: number) => {
@@ -160,19 +181,46 @@ export default function NotificationsPage() {
           </Button>
         </div>
 
-        {/* Filtro: só não lidas */}
-        <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2">
-          <Label htmlFor="only-unread" className="text-xs font-semibold text-foreground">
-            Mostrar apenas não lidas
-          </Label>
-          <Switch
-            id="only-unread"
-            checked={onlyUnread}
-            onCheckedChange={(v) => {
-              setOnlyUnread(v)
-              setPage(1)
-            }}
-          />
+        {/* Filtro: só não lidas + rede social (migration 0281) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2">
+          <div className="flex items-center gap-2">
+            <Label htmlFor="only-unread" className="text-xs font-semibold text-foreground">
+              Mostrar apenas não lidas
+            </Label>
+            <Switch
+              id="only-unread"
+              checked={onlyUnread}
+              onCheckedChange={(v) => {
+                setOnlyUnread(v)
+                setPage(1)
+              }}
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <Filter className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+            <Label
+              htmlFor="network-filter"
+              className="text-xs font-semibold text-foreground whitespace-nowrap"
+            >
+              Rede
+            </Label>
+            <select
+              id="network-filter"
+              value={networkFilter}
+              onChange={(e) => {
+                setNetworkFilter(e.target.value)
+                setPage(1)
+              }}
+              className="text-xs font-medium bg-background text-foreground border border-border rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary"
+            >
+              <option value="all">Todas as redes</option>
+              {NETWORK_FILTERS.map((n) => (
+                <option key={n.value} value={n.value}>
+                  {n.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {/* Lista */}
@@ -180,14 +228,16 @@ export default function NotificationsPage() {
           <div className="flex items-center justify-center py-16 text-muted-foreground">
             <Loader2 className="w-5 h-5 animate-spin" aria-label="Carregando notificações" />
           </div>
-        ) : items.length === 0 ? (
+        ) : filteredItems.length === 0 ? (
           <div
             className="flex flex-col items-center gap-2 py-16 text-center"
             data-testid="notifications-empty"
           >
             <BellOff className="w-8 h-8 text-muted-foreground" aria-hidden="true" />
             <p className="text-sm font-semibold text-foreground">
-              {onlyUnread ? 'Nenhuma notificação não lida' : 'Nenhuma notificação por aqui'}
+              {onlyUnread || networkFilter !== 'all'
+                ? 'Nenhuma notificação para este filtro'
+                : 'Nenhuma notificação por aqui'}
             </p>
             <p className="text-xs text-muted-foreground">
               Comentários, seguidores e alertas aparecem nesta lista.
@@ -195,9 +245,10 @@ export default function NotificationsPage() {
           </div>
         ) : (
           <ul className="space-y-2" aria-label="Lista de notificações">
-            {items.map((n) => {
+            {filteredItems.map((n) => {
               const meta = typeMeta(n.type || '')
               const Icon = meta.Icon
+              const networkLabel = notificationNetworkLabel(n.network)
               return (
                 <li
                   key={n.id}
@@ -222,6 +273,11 @@ export default function NotificationsPage() {
                       <span className="text-[10px] font-bold uppercase text-muted-foreground">
                         {meta.label}
                       </span>
+                      {networkLabel && (
+                        <span className="text-[10px] font-semibold text-primary/80 rounded-full bg-primary/10 px-1.5 py-0.5">
+                          {networkLabel}
+                        </span>
+                      )}
                       {!n.is_read && (
                         <span
                           className="w-1.5 h-1.5 rounded-full bg-primary shrink-0"
