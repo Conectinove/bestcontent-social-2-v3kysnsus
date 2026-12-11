@@ -796,7 +796,7 @@ export default function PerformanceDashboard() {
           <Button
             size="sm"
             onClick={() => setAiPanelOpen(true)}
-            className="rounded-xl text-xs h-9 px-3.5 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-bold shadow-xs gap-1.5 min-h-[36px]"
+            className="rounded-xl text-xs h-9 px-3.5 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-bold shadow-sm gap-1.5 min-h-[36px]"
           >
             <Bot className="w-4 h-4" />
             <span>Analisar com IA</span>
@@ -805,7 +805,7 @@ export default function PerformanceDashboard() {
           <Button
             size="sm"
             onClick={() => setIsCreateModalOpen(true)}
-            className="rounded-xl text-xs h-9 px-3.5 bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-xs gap-1.5 min-h-[36px]"
+            className="rounded-xl text-xs h-9 px-3.5 bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-sm gap-1.5 min-h-[36px]"
           >
             <Plus className="w-4 h-4" />
             <span>Novo Relatório</span>
@@ -1011,7 +1011,7 @@ export default function PerformanceDashboard() {
                   onClick={() => setTablePeriodFilter(per)}
                   className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
                     tablePeriodFilter === per
-                      ? 'bg-purple-600 text-white shadow-xs'
+                      ? 'bg-purple-600 text-white shadow-sm'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
@@ -1232,7 +1232,7 @@ export default function PerformanceDashboard() {
       {/* ============================================================
           BLOCO UNIFICADO: Resumo de Audiência Multi-Rede
           ============================================================ */}
-      <Card className="p-6 rounded-3xl border border-border/80 bg-gradient-to-br from-purple-950/10 via-background to-pink-950/10 shadow-xs space-y-4">
+      <Card className="p-6 rounded-3xl border border-border/80 bg-gradient-to-br from-purple-950/10 via-background to-pink-950/10 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border/60">
           <div>
             <h3 className="text-lg font-black text-foreground flex items-center gap-2">

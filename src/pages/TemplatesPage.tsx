@@ -100,7 +100,7 @@ export default function TemplatesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/80 pb-5">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-purple-600/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shadow-xs">
+          <div className="w-11 h-11 rounded-2xl bg-purple-600/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shadow-sm">
             <Layout className="w-6 h-6" />
           </div>
           <div>
@@ -142,7 +142,7 @@ export default function TemplatesPage() {
                 setSelectedReportCampaign(campaignsList[0])
                 setCampaignReportOpen(true)
               }}
-              className="rounded-xl bg-purple-600/15 border border-purple-500/40 text-purple-800 dark:text-purple-200 hover:bg-purple-600/25 font-bold text-xs h-10 px-3 sm:px-3.5 gap-1.5 sm:gap-2 transition-all shadow-2xs flex-1 sm:flex-initial justify-center"
+              className="rounded-xl bg-purple-600/15 border border-purple-500/40 text-purple-800 dark:text-purple-200 hover:bg-purple-600/25 font-bold text-xs h-10 px-3 sm:px-3.5 gap-1.5 sm:gap-2 transition-all shadow-sm flex-1 sm:flex-initial justify-center"
               title="Abrir relatório analítico de campanha com IA"
             >
               <BarChart3 className="w-4 h-4 text-purple-600 shrink-0" />
@@ -167,7 +167,7 @@ export default function TemplatesPage() {
 
           <Button
             onClick={() => setWhatToPostOpen(true)}
-            className="rounded-xl bg-purple-600/10 border border-purple-500/40 text-purple-700 dark:text-purple-300 hover:bg-purple-600/20 font-bold text-xs h-10 px-3 sm:px-3.5 gap-1.5 sm:gap-2 transition-all shadow-2xs flex-1 sm:flex-initial justify-center"
+            className="rounded-xl bg-purple-600/10 border border-purple-500/40 text-purple-700 dark:text-purple-300 hover:bg-purple-600/20 font-bold text-xs h-10 px-3 sm:px-3.5 gap-1.5 sm:gap-2 transition-all shadow-sm flex-1 sm:flex-initial justify-center"
           >
             <Sparkles className="w-4 h-4 text-purple-600 shrink-0" />
             <span className="truncate">O que postar hoje?</span>

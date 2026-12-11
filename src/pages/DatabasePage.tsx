@@ -322,7 +322,7 @@ export default function DatabasePage() {
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-600 bg-purple-500/10 px-2.5 py-0.5 rounded-full border border-purple-500/20">
               Infraestrutura & Persistência
             </span>
-            <Badge className="bg-emerald-600 text-white font-black text-[9px] uppercase px-2 py-0.5 shadow-xs">
+            <Badge className="bg-emerald-600 text-white font-black text-[9px] uppercase px-2 py-0.5 shadow-sm">
               Conectado
             </Badge>
           </div>
@@ -352,7 +352,7 @@ export default function DatabasePage() {
 
       {/* Grid de Métricas do Banco (1 col < 400px, 3 col sm) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-purple-500/10 via-card to-card space-y-1 shadow-xs">
+        <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-purple-500/10 via-card to-card space-y-1 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
               Coleções Ativas
@@ -365,7 +365,7 @@ export default function DatabasePage() {
           <p className="text-[11px] text-muted-foreground">Tabelas mapeadas e indexadas</p>
         </Card>
 
-        <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-blue-500/10 via-card to-card space-y-1 shadow-xs">
+        <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-blue-500/10 via-card to-card space-y-1 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
               Registros Totais
@@ -380,7 +380,7 @@ export default function DatabasePage() {
           <p className="text-[11px] text-muted-foreground">Volume de dados no Skip Cloud</p>
         </Card>
 
-        <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-emerald-500/10 via-card to-card space-y-1 shadow-xs">
+        <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-emerald-500/10 via-card to-card space-y-1 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
               Segurança & RLS
@@ -441,7 +441,7 @@ export default function DatabasePage() {
           {collections.map((col) => (
             <Card
               key={col.name}
-              className="rounded-2xl border-border bg-card shadow-xs hover:border-purple-500/40 transition-all flex flex-col justify-between"
+              className="rounded-2xl border-border bg-card shadow-sm hover:border-purple-500/40 transition-all flex flex-col justify-between"
             >
               <CardContent className="p-5 space-y-3">
                 <div className="flex items-start justify-between gap-2">
@@ -634,7 +634,7 @@ export default function DatabasePage() {
                     onChange={(e) =>
                       setStudentForm({ ...studentForm, status: e.target.value as any })
                     }
-                    className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+                    className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                   >
                     <option value="ativo">Ativo</option>
                     <option value="concluido">Concluído</option>
@@ -710,7 +710,7 @@ export default function DatabasePage() {
                   <select
                     value={dealForm.stage}
                     onChange={(e) => setDealForm({ ...dealForm, stage: e.target.value as any })}
-                    className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+                    className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                   >
                     {FUNNEL_STAGES.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -724,7 +724,7 @@ export default function DatabasePage() {
                   <select
                     value={dealForm.source}
                     onChange={(e) => setDealForm({ ...dealForm, source: e.target.value as any })}
-                    className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+                    className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                   >
                     {SOURCES_OPTIONS.map((src) => (
                       <option key={src} value={src}>
@@ -765,7 +765,7 @@ export default function DatabasePage() {
                   <select
                     value={postForm.platform}
                     onChange={(e) => setPostForm({ ...postForm, platform: e.target.value })}
-                    className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+                    className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                   >
                     <option value="instagram">Instagram</option>
                     <option value="tiktok">TikTok</option>
@@ -780,7 +780,7 @@ export default function DatabasePage() {
                   <select
                     value={postForm.status}
                     onChange={(e) => setPostForm({ ...postForm, status: e.target.value as any })}
-                    className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+                    className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                   >
                     <option value="draft">Rascunho</option>
                     <option value="published">Publicado</option>

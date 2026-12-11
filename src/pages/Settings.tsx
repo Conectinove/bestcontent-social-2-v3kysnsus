@@ -1222,14 +1222,14 @@ export default function Settings() {
                           className={cn(
                             'flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border transition-all duration-200',
                             isConnected
-                              ? 'bg-card border-border hover:border-emerald-500/40 shadow-xs'
+                              ? 'bg-card border-border hover:border-emerald-500/40 shadow-sm'
                               : 'bg-muted/30 border-border/70 hover:border-border hover:bg-muted/50',
                           )}
                         >
                           <div className="flex items-center gap-3.5 min-w-0">
                             <div
                               className={cn(
-                                'w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 shadow-xs',
+                                'w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 shadow-sm',
                                 item.iconBg,
                               )}
                             >
@@ -1266,7 +1266,7 @@ export default function Settings() {
                                     variant="outline"
                                     size="sm"
                                     disabled={isActionLoading}
-                                    className="h-8 px-3 rounded-lg text-xs font-semibold border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 gap-1.5 shadow-xs"
+                                    className="h-8 px-3 rounded-lg text-xs font-semibold border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 gap-1.5 shadow-sm"
                                   >
                                     {isActionLoading ? (
                                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1309,7 +1309,7 @@ export default function Settings() {
                                 size="sm"
                                 disabled={isActionLoading}
                                 onClick={() => handleConnectIntegration(item.network, item.name)}
-                                className="h-8 px-3.5 rounded-lg text-xs font-semibold border-border hover:border-primary/50 hover:bg-primary/5 transition-all shadow-xs gap-1.5"
+                                className="h-8 px-3.5 rounded-lg text-xs font-semibold border-border hover:border-primary/50 hover:bg-primary/5 transition-all shadow-sm gap-1.5"
                               >
                                 {isActionLoading ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

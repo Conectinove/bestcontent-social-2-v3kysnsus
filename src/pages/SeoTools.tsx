@@ -288,7 +288,7 @@ Crie um gancho magnético e específico na 1ª linha antes do corte de '...mais'
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Coluna Esquerda: Editor de Legenda */}
             <div className="lg:col-span-7 space-y-4">
-              <Card className="p-5 rounded-3xl border-border bg-card space-y-4 shadow-xs">
+              <Card className="p-5 rounded-3xl border-border bg-card space-y-4 shadow-sm">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-foreground">Rede Alvo:</span>
@@ -309,7 +309,7 @@ Crie um gancho magnético e específico na 1ª linha antes do corte de '...mais'
                           onClick={() => setSelectedNetwork(net)}
                           className={`px-2.5 py-1 rounded-xl text-xs font-semibold capitalize transition-all ${
                             selectedNetwork === net
-                              ? 'bg-primary text-primary-foreground shadow-xs'
+                              ? 'bg-primary text-primary-foreground shadow-sm'
                               : 'bg-muted/60 hover:bg-muted text-muted-foreground'
                           }`}
                         >
@@ -402,7 +402,7 @@ Crie um gancho magnético e específico na 1ª linha antes do corte de '...mais'
                       type="button"
                       onClick={handleApplyAiOptimization}
                       disabled={improvingWithAi || !captionInput.trim()}
-                      className="rounded-xl text-xs h-9 px-3 bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-1.5 shadow-xs"
+                      className="rounded-xl text-xs h-9 px-3 bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-1.5 shadow-sm"
                     >
                       {improvingWithAi ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -428,7 +428,7 @@ Crie um gancho magnético e específico na 1ª linha antes do corte de '...mais'
 
             {/* Coluna Direita: Diagnóstico & Score */}
             <div className="lg:col-span-5 space-y-4">
-              <Card className="p-5 rounded-3xl border-border bg-card space-y-4 shadow-xs">
+              <Card className="p-5 rounded-3xl border-border bg-card space-y-4 shadow-sm">
                 <div className="flex items-center justify-between pb-3 border-b border-border/80">
                   <div>
                     <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
@@ -612,7 +612,7 @@ Crie um gancho magnético e específico na 1ª linha antes do corte de '...mais'
         {/* TAB 2: PALAVRAS-CHAVE EM CAMADAS & BOTÃO COMBINAR MIX */}
         <TabsContent value="keywords" className="space-y-6">
           {/* Card Superior: Motor em 3 Camadas & Botão Combinar */}
-          <Card className="p-6 rounded-3xl border-primary/30 bg-primary/5 space-y-5 shadow-xs">
+          <Card className="p-6 rounded-3xl border-primary/30 bg-primary/5 space-y-5 shadow-sm">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -808,7 +808,7 @@ Crie um gancho magnético e específico na 1ª linha antes do corte de '...mais'
           </div>
 
           {/* Busca Manual Adicional & Termos de Autocomplete */}
-          <Card className="p-6 rounded-3xl border-border bg-card space-y-5 shadow-xs">
+          <Card className="p-6 rounded-3xl border-border bg-card space-y-5 shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h3 className="text-base font-black text-foreground">
@@ -900,7 +900,7 @@ Crie um gancho magnético e específico na 1ª linha antes do corte de '...mais'
 
         {/* TAB 3: CHECKLIST DE OTIMIZAÇÃO POR REDE */}
         <TabsContent value="checklists" className="space-y-6">
-          <Card className="p-6 rounded-3xl border-border bg-card space-y-5 shadow-xs">
+          <Card className="p-6 rounded-3xl border-border bg-card space-y-5 shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-black text-foreground">{activeChecklist.title}</h3>
@@ -926,7 +926,7 @@ Crie um gancho magnético e específico na 1ª linha antes do corte de '...mais'
                     onClick={() => setSelectedNetwork(net)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold capitalize transition-all ${
                       selectedNetwork === net
-                        ? 'bg-primary text-primary-foreground shadow-xs'
+                        ? 'bg-primary text-primary-foreground shadow-sm'
                         : 'bg-muted/60 hover:bg-muted text-muted-foreground'
                     }`}
                   >

@@ -248,7 +248,7 @@ export default function VisaoGeral() {
           ESTADO DE PRIMEIROS PASSOS (Guia rápido para novos usuários)
           ========================================================================= */}
       {isNewUserEmptyState && (
-        <div className="p-6 rounded-2xl bg-gradient-to-r from-primary/10 via-purple-500/5 to-card border border-primary/20 shadow-xs space-y-4">
+        <div className="p-6 rounded-2xl bg-gradient-to-r from-primary/10 via-purple-500/5 to-card border border-primary/20 shadow-sm space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
               <span className="hi-kicker text-primary bg-primary/15 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5">
@@ -324,7 +324,7 @@ export default function VisaoGeral() {
         <div className="space-y-1">
           <div className="flex items-center gap-2.5 flex-wrap">
             {/* Ícone de grid em quadrado lilás arredondado */}
-            <div className="w-9 h-9 rounded-xl bg-[#ede9fe] text-[#7c3aed] flex items-center justify-center shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-[#ede9fe] text-[#7c3aed] flex items-center justify-center shadow-sm">
               <div className="grid grid-cols-2 gap-0.5 w-4 h-4">
                 <div className="bg-current rounded-[1.5px]" />
                 <div className="bg-current rounded-[1.5px]" />
@@ -394,7 +394,7 @@ export default function VisaoGeral() {
                 description: 'Download do arquivo CSV concluído com sucesso.',
               })
             }}
-            className="rounded-xl border-border bg-card hover:bg-muted font-medium text-xs sm:text-sm h-10 px-3 sm:px-3.5 gap-1.5 sm:gap-2 shadow-xs flex-1 sm:flex-initial justify-center"
+            className="rounded-xl border-border bg-card hover:bg-muted font-medium text-xs sm:text-sm h-10 px-3 sm:px-3.5 gap-1.5 sm:gap-2 shadow-sm flex-1 sm:flex-initial justify-center"
             title="Exportar métricas da Central Operacional em CSV"
           >
             <Sparkles className="w-4 h-4 text-primary shrink-0" />
@@ -404,7 +404,7 @@ export default function VisaoGeral() {
           <Button
             variant="outline"
             onClick={() => navigate('/app/calendar')}
-            className="rounded-xl border-border bg-card hover:bg-muted font-medium text-xs sm:text-sm h-10 px-3 sm:px-4 gap-1.5 sm:gap-2 shadow-xs flex-1 sm:flex-initial justify-center"
+            className="rounded-xl border-border bg-card hover:bg-muted font-medium text-xs sm:text-sm h-10 px-3 sm:px-4 gap-1.5 sm:gap-2 shadow-sm flex-1 sm:flex-initial justify-center"
           >
             <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
             <span className="truncate">Calendário geral</span>
@@ -454,7 +454,7 @@ export default function VisaoGeral() {
             <div
               key={item.id}
               onClick={() => navigate('/app/criar')}
-              className="shrink-0 w-[240px] sm:w-[260px] bg-card border border-border/70 rounded-2xl p-3.5 shadow-xs hover:shadow-md hover:border-primary/40 transition-all cursor-pointer group flex items-start gap-3"
+              className="shrink-0 w-[240px] sm:w-[260px] bg-card border border-border/70 rounded-2xl p-3.5 shadow-sm hover:shadow-md hover:border-primary/40 transition-all cursor-pointer group flex items-start gap-3"
             >
               {/* Ícone de alerta circular laranja claro */}
               <div className="w-7 h-7 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
@@ -490,7 +490,7 @@ export default function VisaoGeral() {
         </Card>
 
         {/* Card 2: Publicados (7d) */}
-        <Card className="rounded-2xl border border-border/70 bg-card shadow-xs">
+        <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
           <CardContent className="p-5 flex flex-col justify-between h-[124px]">
             <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
@@ -501,7 +501,7 @@ export default function VisaoGeral() {
         </Card>
 
         {/* Card 3: Rascunhos */}
-        <Card className="rounded-2xl border border-border/70 bg-card shadow-xs">
+        <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
           <CardContent className="p-5 flex flex-col justify-between h-[124px]">
             <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
               <PenTool className="w-4 h-4 text-purple-500" />
@@ -512,7 +512,7 @@ export default function VisaoGeral() {
         </Card>
 
         {/* Card 4: Marcas ativas */}
-        <Card className="rounded-2xl border border-border/70 bg-card shadow-xs">
+        <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
           <CardContent className="p-5 flex flex-col justify-between h-[124px]">
             <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
               <Sparkles className="w-4 h-4 text-purple-500" />
@@ -576,7 +576,7 @@ export default function VisaoGeral() {
               <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
                 <div className="relative shrink-0">
                   <div
-                    className={`w-10 h-10 rounded-xl ${brand.avatarBg} text-white flex items-center justify-center font-black text-sm shadow-xs`}
+                    className={`w-10 h-10 rounded-xl ${brand.avatarBg} text-white flex items-center justify-center font-black text-sm shadow-sm`}
                   >
                     {brand.avatarText}
                   </div>

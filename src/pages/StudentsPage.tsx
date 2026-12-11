@@ -290,7 +290,7 @@ export default function StudentsPage() {
         <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
           <Button
             onClick={handleOpenCreate}
-            className="rounded-xl text-xs h-9 px-4 bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-xs gap-1.5 flex-1 sm:flex-initial justify-center"
+            className="rounded-xl text-xs h-9 px-4 bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-sm gap-1.5 flex-1 sm:flex-initial justify-center"
           >
             <Plus className="w-4 h-4 shrink-0" />
             <span>Matricular Aluno</span>
@@ -309,7 +309,7 @@ export default function StudentsPage() {
 
       {/* Grid de 4 KPIs Principais (1 coluna no mobile 360px, 2 colunas sm, 4 colunas lg) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-purple-500/10 via-card to-card space-y-1 shadow-xs">
+        <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-purple-500/10 via-card to-card space-y-1 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
               Total Matriculados
@@ -325,7 +325,7 @@ export default function StudentsPage() {
           </div>
         </Card>
 
-        <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-emerald-500/10 via-card to-card space-y-1 shadow-xs">
+        <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-emerald-500/10 via-card to-card space-y-1 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
               Ativos nos Últimos 30d
@@ -345,7 +345,7 @@ export default function StudentsPage() {
           </div>
         </Card>
 
-        <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-blue-500/10 via-card to-card space-y-1 shadow-xs">
+        <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-blue-500/10 via-card to-card space-y-1 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
               Novos no Período
@@ -360,7 +360,7 @@ export default function StudentsPage() {
           </div>
         </Card>
 
-        <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-amber-500/10 via-card to-card space-y-1 shadow-xs">
+        <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-amber-500/10 via-card to-card space-y-1 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
               Taxa de Conclusão
@@ -380,7 +380,7 @@ export default function StudentsPage() {
       {/* Gráfico de Evolução e Distribuição por Curso */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Gráfico de barras de evolução temporal de matrículas */}
-        <Card className="lg:col-span-7 p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-xs">
+        <Card className="lg:col-span-7 p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-sm">
           <div className="flex items-center justify-between pb-3 border-b border-border/60">
             <div>
               <h3 className="text-base font-black text-foreground flex items-center gap-2">
@@ -448,7 +448,7 @@ export default function StudentsPage() {
         </Card>
 
         {/* Distribuição por Turma / Curso */}
-        <Card className="lg:col-span-5 p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-xs">
+        <Card className="lg:col-span-5 p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-sm">
           <div className="flex items-center justify-between pb-3 border-b border-border/60">
             <div>
               <h3 className="text-base font-black text-foreground flex items-center gap-2">
@@ -496,7 +496,7 @@ export default function StudentsPage() {
       </div>
 
       {/* Tabela de Alunos com Busca e Filtros */}
-      <Card className="p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-xs">
+      <Card className="p-5 sm:p-6 rounded-3xl border border-border/80 bg-card space-y-4 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/60">
           <div>
             <h3 className="text-lg font-black text-foreground flex items-center gap-2">

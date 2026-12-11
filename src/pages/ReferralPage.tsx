@@ -112,7 +112,7 @@ export default function ReferralPage() {
 
       {/* Hero Header */}
       <div className="text-center space-y-3">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-purple-100 dark:bg-purple-950/50 text-purple-600 shadow-xs mb-1">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-purple-100 dark:bg-purple-950/50 text-purple-600 shadow-sm mb-1">
           <Gift className="w-7 h-7" />
         </div>
         <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
@@ -143,7 +143,7 @@ export default function ReferralPage() {
         </p>
 
         {/* Inner White Box: Seu código */}
-        <div className="p-4 rounded-2xl bg-card border border-border/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-2xl bg-card border border-border/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <span className="text-[11px] font-medium text-muted-foreground block mb-0.5">
               Seu código
@@ -157,7 +157,7 @@ export default function ReferralPage() {
             type="button"
             variant="outline"
             onClick={handleCopyLink}
-            className="h-10 rounded-xl border-border hover:bg-muted font-bold text-xs gap-2 shrink-0 px-4 shadow-2xs"
+            className="h-10 rounded-xl border-border hover:bg-muted font-bold text-xs gap-2 shrink-0 px-4 shadow-sm"
           >
             {copied ? (
               <>
@@ -186,7 +186,7 @@ export default function ReferralPage() {
       </div>
 
       {/* Card Seus Indicados (Empty state faithful to mockup) */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-card border border-border shadow-xs space-y-6">
+      <div className="p-6 sm:p-7 rounded-3xl bg-card border border-border shadow-sm space-y-6">
         <div className="flex items-center gap-2">
           <Users className="w-5 h-5 text-purple-600" />
           <h2 className="text-base font-bold text-foreground">Seus Indicados</h2>
@@ -206,7 +206,7 @@ export default function ReferralPage() {
       </div>
 
       {/* Como funciona - 3 passos numerados */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-card border border-border shadow-xs space-y-6">
+      <div className="p-6 sm:p-7 rounded-3xl bg-card border border-border shadow-sm space-y-6">
         <div className="flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-purple-600" />
           <h2 className="text-base font-bold text-foreground">Como funciona</h2>
@@ -250,7 +250,7 @@ export default function ReferralPage() {
       </div>
 
       {/* Como divulgar meu link? Dicas em cards */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-card border border-border shadow-xs space-y-5">
+      <div className="p-6 sm:p-7 rounded-3xl bg-card border border-border shadow-sm space-y-5">
         <div className="flex items-center gap-2">
           <Share2 className="w-5 h-5 text-purple-600" />
           <h2 className="text-base font-bold text-foreground">Como divulgar meu link?</h2>
@@ -347,7 +347,7 @@ export default function ReferralPage() {
       </div>
 
       {/* Seção Perguntas Frequentes (Accordion) */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-card border border-border shadow-xs space-y-4">
+      <div className="p-6 sm:p-7 rounded-3xl bg-card border border-border shadow-sm space-y-4">
         <div className="flex items-center gap-2">
           <HelpCircle className="w-5 h-5 text-purple-600" />
           <h2 className="text-base font-bold text-foreground">Perguntas Frequentes</h2>

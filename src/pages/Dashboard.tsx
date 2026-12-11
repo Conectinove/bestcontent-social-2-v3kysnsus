@@ -110,7 +110,7 @@ export default function Dashboard() {
           onClick={() => setActiveDashboardTab('report')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
             activeDashboardTab === 'report'
-              ? 'bg-purple-600 text-white shadow-xs'
+              ? 'bg-purple-600 text-white shadow-sm'
               : 'bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted'
           }`}
         >
@@ -123,7 +123,7 @@ export default function Dashboard() {
           onClick={() => setActiveDashboardTab('ab_tests')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
             activeDashboardTab === 'ab_tests'
-              ? 'bg-purple-600 text-white shadow-xs'
+              ? 'bg-purple-600 text-white shadow-sm'
               : 'bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted'
           }`}
         >

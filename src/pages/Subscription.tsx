@@ -346,7 +346,7 @@ export default function Subscription() {
                 variant="outline"
                 size="sm"
                 onClick={() => setIsModalOpen(true)}
-                className="h-8 px-3 rounded-lg text-xs font-bold border-border/80 hover:border-primary/50 text-foreground flex items-center gap-1.5 shadow-2xs"
+                className="h-8 px-3 rounded-lg text-xs font-bold border-border/80 hover:border-primary/50 text-foreground flex items-center gap-1.5 shadow-sm"
               >
                 <Plus className="w-3.5 h-3.5 text-primary" />
                 <span>Recarregar</span>
@@ -564,7 +564,7 @@ export default function Subscription() {
               onClick={() => setBillingCycle('monthly')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 billingCycle === 'monthly'
-                  ? 'bg-card text-foreground shadow-2xs'
+                  ? 'bg-card text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -575,7 +575,7 @@ export default function Subscription() {
               onClick={() => setBillingCycle('annual')}
               className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 billingCycle === 'annual'
-                  ? 'bg-card text-foreground shadow-2xs'
+                  ? 'bg-card text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >

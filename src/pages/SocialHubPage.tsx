@@ -77,7 +77,7 @@ export function SocialHubPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/80 pb-6">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-black tracking-widest uppercase bg-gradient-to-r from-purple-600 to-pink-600 text-white px-2.5 py-1 rounded-md shadow-xs">
+            <span className="text-xs font-black tracking-widest uppercase bg-gradient-to-r from-purple-600 to-pink-600 text-white px-2.5 py-1 rounded-md shadow-sm">
               Hub Omnichannel
             </span>
             <Badge
@@ -130,7 +130,7 @@ export function SocialHubPage() {
           onClick={() => setActiveTab('overview')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap min-h-[44px] ${
             activeTab === 'overview'
-              ? 'bg-purple-600 text-white shadow-xs'
+              ? 'bg-purple-600 text-white shadow-sm'
               : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
           }`}
         >
@@ -143,7 +143,7 @@ export function SocialHubPage() {
           onClick={() => setActiveTab('comments-ig')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap min-h-[44px] ${
             activeTab === 'comments-ig'
-              ? 'bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-xs'
+              ? 'bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-sm'
               : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
           }`}
         >
@@ -157,7 +157,7 @@ export function SocialHubPage() {
           onClick={() => setActiveTab('comments-fb')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap min-h-[44px] ${
             activeTab === 'comments-fb'
-              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-xs'
+              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm'
               : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
           }`}
         >
@@ -173,7 +173,7 @@ export function SocialHubPage() {
           onClick={() => setActiveTab('comments-x')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap min-h-[44px] ${
             activeTab === 'comments-x'
-              ? 'bg-gradient-to-r from-zinc-800 to-black text-white shadow-xs ring-1 ring-zinc-700'
+              ? 'bg-gradient-to-r from-zinc-800 to-black text-white shadow-sm ring-1 ring-zinc-700'
               : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
           }`}
         >
@@ -193,7 +193,7 @@ export function SocialHubPage() {
           onClick={() => setActiveTab('response-templates')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap min-h-[44px] ${
             activeTab === 'response-templates'
-              ? 'bg-gradient-to-r from-teal-600 to-cyan-600 text-white shadow-xs'
+              ? 'bg-gradient-to-r from-teal-600 to-cyan-600 text-white shadow-sm'
               : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
           }`}
         >
@@ -255,7 +255,7 @@ export function SocialHubPage() {
 
           {/* Consolidated Key KPIs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="rounded-2xl border-border/80 shadow-xs hover:border-purple-500/40 transition-all bg-card/60 backdrop-blur-sm">
+            <Card className="rounded-2xl border-border/80 shadow-sm hover:border-purple-500/40 transition-all bg-card/60 backdrop-blur-sm">
               <CardContent className="p-5 flex items-center justify-between">
                 <div className="space-y-1">
                   <span className="text-xs font-medium text-muted-foreground">
@@ -275,7 +275,7 @@ export function SocialHubPage() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl border-border/80 shadow-xs hover:border-purple-500/40 transition-all bg-card/60 backdrop-blur-sm">
+            <Card className="rounded-2xl border-border/80 shadow-sm hover:border-purple-500/40 transition-all bg-card/60 backdrop-blur-sm">
               <CardContent className="p-5 flex items-center justify-between">
                 <div className="space-y-1">
                   <span className="text-xs font-medium text-muted-foreground">
@@ -294,7 +294,7 @@ export function SocialHubPage() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl border-border/80 shadow-xs hover:border-purple-500/40 transition-all bg-card/60 backdrop-blur-sm">
+            <Card className="rounded-2xl border-border/80 shadow-sm hover:border-purple-500/40 transition-all bg-card/60 backdrop-blur-sm">
               <CardContent className="p-5 flex items-center justify-between">
                 <div className="space-y-1">
                   <span className="text-xs font-medium text-muted-foreground">
@@ -313,7 +313,7 @@ export function SocialHubPage() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl border-border/80 shadow-xs hover:border-purple-500/40 transition-all bg-card/60 backdrop-blur-sm">
+            <Card className="rounded-2xl border-border/80 shadow-sm hover:border-purple-500/40 transition-all bg-card/60 backdrop-blur-sm">
               <CardContent className="p-5 flex items-center justify-between">
                 <div className="space-y-1">
                   <span className="text-xs font-medium text-muted-foreground">
@@ -1127,7 +1127,7 @@ export function SocialHubPage() {
                       onClick={() => setSelectedCategory(c.key)}
                       className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                         selectedCategory === c.key
-                          ? 'bg-purple-600 text-white shadow-xs'
+                          ? 'bg-purple-600 text-white shadow-sm'
                           : 'bg-muted/60 text-muted-foreground hover:text-foreground'
                       }`}
                     >
@@ -1153,7 +1153,7 @@ export function SocialHubPage() {
                   <div className="flex items-start justify-between gap-2 pt-1">
                     <div className="flex items-center gap-2.5">
                       <div
-                        className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-white text-xs shadow-xs shrink-0"
+                        className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-white text-xs shadow-sm shrink-0"
                         style={{ backgroundColor: channel.color }}
                       >
                         {channel.network.slice(0, 2).toUpperCase()}
