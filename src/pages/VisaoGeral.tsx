@@ -28,6 +28,7 @@ import { toast } from '@/hooks/use-toast'
 import { useSocial } from '@/context/SocialContext'
 import { useAuth } from '@/context/AuthContext'
 import { ReviewPendenciesPanel } from '@/components/review/ReviewPendenciesPanel'
+import { SocialMetricsCard } from '@/components/dashboard/SocialMetricsCard'
 
 interface AlertItem {
   id: string
