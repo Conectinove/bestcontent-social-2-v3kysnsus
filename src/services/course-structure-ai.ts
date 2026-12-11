@@ -165,29 +165,37 @@ export async function generateCourseStructure(
   }
 }
 
+/**
+ * Converte UM módulo gerado pela IA nos blocos de aula do editor MagicAuthor
+ * (cada aula = bloco título com metadata.lesson; 1ª aula já vem publicada).
+ */
+export function generatedModuleToBlocks(mod: GeneratedModule): SecondBrainBlock[] {
+  const now = Date.now()
+  return mod.lessons.map((lesson, lIdx): SecondBrainBlock => {
+    const lessonMeta = {
+      ...DEFAULT_LESSON_META,
+      status: lIdx === 0 ? ('publicada' as const) : ('rascunho' as const),
+      duration_min: lesson.duration_min,
+    }
+    return {
+      id: `gen-les-${now}-${lIdx}`,
+      type: 'title' as const,
+      level: 2 as const,
+      content: lesson.title,
+      caption: lesson.description,
+      metadata: { lesson: lessonMeta },
+      aiGenerated: true,
+    }
+  })
+}
+
 /** Converte a estrutura gerada em módulos/blocos editáveis do editor. */
 export function generatedToModules(result: CourseGenerationResult): SecondBrainModule[] {
-  const now = Date.now()
   return result.modules.map((mod, mIdx) => ({
-    id: `gen-mod-${now}-${mIdx}`,
+    id: `gen-mod-${Date.now()}-${mIdx}`,
     title: mod.title,
     description: mod.description,
-    blocks: mod.lessons.map((lesson, lIdx): SecondBrainBlock => {
-      const lessonMeta = {
-        ...DEFAULT_LESSON_META,
-        status: lIdx === 0 ? ('publicada' as const) : ('rascunho' as const),
-        duration_min: lesson.duration_min,
-      }
-      return {
-        id: `gen-les-${now}-${mIdx}-${lIdx}`,
-        type: 'title' as const,
-        level: 2 as const,
-        content: lesson.title,
-        caption: lesson.description,
-        metadata: { lesson: lessonMeta },
-        aiGenerated: true,
-      }
-    }),
+    blocks: generatedModuleToBlocks(mod),
   }))
 }
 

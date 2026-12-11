@@ -21,6 +21,7 @@ import { loadStudentProfile, type StudentCourseEnrollment } from '@/services/stu
 import { CertificateDialog, formatCertificateDate } from '@/components/courses/CertificateView'
 import type { CourseCertificate } from '@/services/course-certificates'
 import type { CtLabsCourse } from '@/services/ctlabs-courses'
+import { COURSE_CATEGORIES } from '@/services/ctlabs-courses'
 import type { CourseProgress } from '@/services/course-progress'
 import {
   MyCourseCard,
@@ -60,6 +61,11 @@ function normalizeText(text: string): string {
     .replace(/[\u0300-\u036f]/g, '')
 }
 
+/** Rótulo legível da categoria do curso (Design, Marketing, Vídeo, IA, Geral…). */
+function courseCategoryLabel(value?: string): string {
+  return COURSE_CATEGORIES.find((c) => c.value === value)?.label || value || 'Sem categoria'
+}
+
 export default function MyCoursesPage() {
   const { user, isAuthenticated } = useAuth()
   const [loading, setLoading] = useState(true)
@@ -68,8 +74,9 @@ export default function MyCoursesPage() {
   const [activeCert, setActiveCert] = useState<CourseCertificate | null>(null)
   /** Id do curso com o detalhe por aula expandido (null = todos recolhidos). */
   const [expanded, setExpanded] = useState<string | null>(null)
-  /** Filtro por situação + busca por título. */
+  /** Filtro por situação + categoria + busca por título (combináveis). */
   const [situation, setSituation] = useState<SituationFilter>('all')
+  const [categoryFilter, setCategoryFilter] = useState<string>('all')
   const [query, setQuery] = useState('')
   /** Prazos futuros (course_deadlines) para "Próximas atividades". */
   const [activities, setActivities] = useState<UpcomingActivity[]>([])
@@ -201,16 +208,29 @@ export default function MyCoursesPage() {
 
   const certificates = useMemo(() => rows.filter((r) => r.certificate), [rows])
 
+  /** Categorias realmente presentes nos cursos matriculados (chips dinâmicos). */
+  const availableCategories = useMemo(() => {
+    const set = new Set<string>()
+    for (const r of rows) {
+      const cat = (r.course?.category || '').trim()
+      if (cat) set.add(cat)
+    }
+    return Array.from(set).sort((a, b) =>
+      courseCategoryLabel(a).localeCompare(courseCategoryLabel(b)),
+    )
+  }, [rows])
+
   const filteredRows = useMemo(() => {
     const q = normalizeText(query.trim())
     return rows.filter((r) => {
       if (situation !== 'all' && getCourseSituation(r) !== situation) return false
+      if (categoryFilter !== 'all' && (r.course?.category || '') !== categoryFilter) return false
       if (!q) return true
       const title = normalizeText(r.course?.title || '')
       const instrutor = normalizeText(r.course?.instrutor || '')
       return title.includes(q) || instrutor.includes(q)
     })
-  }, [rows, situation, query])
+  }, [rows, situation, categoryFilter, query])
 
   if (!isAuthenticated || !user) {
     return (
@@ -374,6 +394,48 @@ export default function MyCoursesPage() {
             />
           </div>
         </div>
+
+        {/* Filtro por categoria (ctlabs_courses.category) — combinável com situação e busca */}
+        {!loading && availableCategories.length > 0 && (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por categoria">
+            <button
+              key="cat-all"
+              type="button"
+              aria-pressed={categoryFilter === 'all'}
+              onClick={() => setCategoryFilter('all')}
+              className={cn(
+                'rounded-full border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                categoryFilter === 'all'
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-card text-muted-foreground hover:bg-muted/60',
+              )}
+            >
+              Todas
+              <span className="ml-1 tabular-nums opacity-70">{rows.length}</span>
+            </button>
+            {availableCategories.map((cat) => {
+              const active = categoryFilter === cat
+              const count = rows.filter((r) => (r.course?.category || '') === cat).length
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setCategoryFilter(active ? 'all' : cat)}
+                  className={cn(
+                    'rounded-full border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    active
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-card text-muted-foreground hover:bg-muted/60',
+                  )}
+                >
+                  {courseCategoryLabel(cat)}
+                  <span className="ml-1 tabular-nums opacity-70">{count}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
 
         {loading ? (
           <div className="space-y-2">
