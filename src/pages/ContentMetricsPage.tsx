@@ -15,6 +15,7 @@ import {
   type ContentMetrics as ContentMetricsData,
 } from '@/services/content-metrics'
 import { cn } from '@/lib/utils'
+import { ContentMetricsCharts } from '@/components/content-metrics/ContentMetricsCharts'
 
 const NETWORK_META: Record<string, { label: string; icon: typeof Instagram; tint: string }> = {
   instagram: { label: 'Instagram', icon: Instagram, tint: 'text-pink-500' },
@@ -56,7 +57,6 @@ export default function ContentMetricsPage() {
 
   const totals = metrics?.totals || { total: 0, published: 0, scheduled: 0, draft: 0 }
   const evolution = metrics?.evolution || []
-  const maxMonth = Math.max(1, ...evolution.map((p) => p.posts + p.published))
 
   return (
     <div className="space-y-6 animate-fade-in p-4 sm:p-6">
@@ -149,6 +149,13 @@ export default function ContentMetricsPage() {
         </CardContent>
       </Card>
 
+      {/* Gráficos: evolução temporal e comparação por rede */}
+      <ContentMetricsCharts
+        evolution={evolution}
+        byNetwork={metrics?.byNetwork || []}
+        loading={loading}
+      />
+
       {/* Evolução mensal (últimos 6 meses) */}
       <Card>
         <CardHeader className="pb-2">
@@ -157,30 +164,17 @@ export default function ContentMetricsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div
-            className="flex items-end gap-3 h-40"
-            role="img"
-            aria-label="Gráfico de evolução mensal de posts"
-          >
-            {evolution.map((p) => {
-              const h = Math.round(((p.posts + p.published) / maxMonth) * 100)
-              return (
-                <div key={p.label} className="flex-1 flex flex-col items-center gap-1 min-w-0">
-                  <div className="w-full flex-1 flex items-end">
-                    <div
-                      className="w-full rounded-t-lg bg-primary/80 transition-all"
-                      style={{ height: `${Math.max(h, 2)}%` }}
-                      title={`${p.posts + p.published} posts em ${p.label}`}
-                    />
-                  </div>
-                  <span className="text-[10px] text-muted-foreground truncate">{p.label}</span>
-                  <span className="text-[10px] font-bold">{p.posts + p.published}</span>
-                </div>
-              )
-            })}
+          <div className="grid grid-cols-6 gap-2">
+            {evolution.map((p) => (
+              <div key={p.label} className="flex flex-col items-center gap-1 min-w-0">
+                <span className="text-[10px] text-muted-foreground truncate">{p.label}</span>
+                <span className="text-sm font-bold">{p.posts + p.published}</span>
+                <span className="text-[10px] text-muted-foreground">{p.published} publ.</span>
+              </div>
+            ))}
           </div>
           <p className="text-[11px] text-muted-foreground mt-2">
-            Barras = posts criados no mês (publicados + agendados + rascunhos).
+            Total = posts criados no mês (publicados + agendados + rascunhos).
           </p>
         </CardContent>
       </Card>

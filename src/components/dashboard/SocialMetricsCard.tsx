@@ -16,6 +16,7 @@ import {
   FileText,
   Loader2,
   ArrowRight,
+  GitCompare,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -27,6 +28,7 @@ import {
 } from '@/services/content-metrics'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
+import { NetworkCompareTable } from '@/components/dashboard/NetworkCompareTable'
 
 const NETWORK_META: Record<string, { label: string; icon: typeof Instagram; tint: string }> = {
   instagram: { label: 'Instagram', icon: Instagram, tint: 'text-pink-500' },
@@ -50,6 +52,8 @@ export function SocialMetricsCard() {
   const { user } = useAuth()
   const [metrics, setMetrics] = useState<ContentMetricsData | null>(null)
   const [loading, setLoading] = useState(true)
+  const [comparing, setComparing] = useState(false)
+  const [compareNets, setCompareNets] = useState<string[]>([])
 
   const load = useCallback(async () => {
     if (!user?.id) return
@@ -222,6 +226,74 @@ td:first-child{font-weight:bold}
               </div>
             )
           })
+        )}
+
+        {!loading && byNetwork.length >= 2 && (
+          <div className="space-y-2 pt-2 border-t border-border/60">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-pressed={comparing}
+                onClick={() => setComparing((v) => !v)}
+                className="rounded-xl text-xs font-bold gap-1.5"
+              >
+                <GitCompare className="w-3.5 h-3.5" />
+                {comparing ? 'Fechar comparação' : 'Comparar redes'}
+              </Button>
+            </div>
+            {comparing && (
+              <div className="space-y-2">
+                <p id="compare-networks-hint" className="text-[11px] text-muted-foreground">
+                  Selecione 2 ou mais redes para comparar lado a lado.
+                </p>
+                <div
+                  role="group"
+                  aria-describedby="compare-networks-hint"
+                  aria-label="Redes para comparar"
+                  className="flex flex-wrap gap-1.5"
+                >
+                  {byNetwork.map((n) => {
+                    const selected = compareNets.includes(n.network)
+                    return (
+                      <button
+                        key={n.network}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() =>
+                          setCompareNets((prev) =>
+                            prev.includes(n.network)
+                              ? prev.filter((k) => k !== n.network)
+                              : [...prev, n.network],
+                          )
+                        }
+                        className={cn(
+                          'rounded-full border px-3 py-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                          selected
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'border-border/70 text-foreground',
+                        )}
+                      >
+                        {networkMeta(n.network).label}
+                      </button>
+                    )
+                  })}
+                </div>
+                {compareNets.length >= 2 ? (
+                  <NetworkCompareTable
+                    rows={byNetwork
+                      .filter((n) => compareNets.includes(n.network))
+                      .map((n) => ({ label: networkMeta(n.network).label, data: n }))}
+                  />
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Escolha pelo menos duas redes para ver a comparação.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
         )}
 
         {!loading && byNetwork.length > 0 && (

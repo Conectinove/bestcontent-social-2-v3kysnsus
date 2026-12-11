@@ -110,6 +110,15 @@ import {
 } from '@/services/community'
 import { normalizeDiscoverText } from '@/components/discover/discover-types'
 import ReplyTree, { type ReplySortMode } from '@/components/feed/ReplyTree'
+import { FeedFavoriteFilters } from '@/components/feed/FeedFavoriteFilters'
+import {
+  DEFAULT_FEED_COMBO,
+  FEED_PLATFORMS,
+  detectTopicPlatforms,
+  loadFeedFavorites,
+  type FeedFavoriteFilter,
+  type FeedFilterCombo,
+} from '@/lib/feed-filter-favorites'
 import { listOrgMembers } from '@/services/org-members'
 import type { MentionCandidate } from '@/lib/comment-mentions'
 
@@ -304,6 +313,11 @@ export default function Feed() {
   )
   const [searchQuery, setSearchQuery] = useState('')
   // Filtros avançados combináveis: autor/criador, período de publicação e ordenação
+  const [feedFavorites, setFeedFavorites] = useState<FeedFavoriteFilter[]>([])
+  const [platformFilter, setPlatformFilter] = useState<string>(DEFAULT_FEED_COMBO.platform)
+  useEffect(() => {
+    setFeedFavorites(loadFeedFavorites(user?.id || ''))
+  }, [user?.id])
   const [authorFilter, setAuthorFilter] = useState<string>('todos')
   const [periodFilter, setPeriodFilter] = useState<'todos' | 'hoje' | 'semana' | 'mes'>('todos')
   const [sortOption, setSortOption] = useState<'recentes' | 'populares' | 'comentados' | 'antigos'>(
@@ -1063,6 +1077,11 @@ export default function Feed() {
       list = list.filter((t) => t.expand?.user?.id === authorFilter || t.user === authorFilter)
     }
 
+    // 4b. Filtro por plataforma (rede citada no título, conteúdo ou tags)
+    if (platformFilter !== 'todas') {
+      list = list.filter((t) => detectTopicPlatforms(t).includes(platformFilter))
+    }
+
     // 5. Filtro por Período (data de criação/publicação do post)
     if (periodFilter !== 'todos') {
       const now = Date.now()
@@ -1130,6 +1149,7 @@ export default function Feed() {
     authorFilter,
     periodFilter,
     sortOption,
+    platformFilter,
   ])
 
   // Counts for filters badges (sempre sobre o acervo carregado, padrão "Meus cursos")
@@ -1165,7 +1185,32 @@ export default function Feed() {
 
   // Há filtros avançados ativos? (para contador + botão limpar no painel)
   const hasAdvancedFilters =
-    authorFilter !== 'todos' || periodFilter !== 'todos' || sortOption !== 'recentes'
+    authorFilter !== 'todos' ||
+    periodFilter !== 'todos' ||
+    sortOption !== 'recentes' ||
+    platformFilter !== 'todas'
+
+  // Combinação atual dos filtros avançados (o que um favorito salva e reaplica)
+  const currentFeedCombo: FeedFilterCombo = {
+    author: authorFilter,
+    period: periodFilter,
+    sort: sortOption,
+    platform: platformFilter,
+  }
+  const activeFavoriteId =
+    feedFavorites.find(
+      (f) =>
+        f.combo.author === currentFeedCombo.author &&
+        f.combo.period === currentFeedCombo.period &&
+        f.combo.sort === currentFeedCombo.sort &&
+        f.combo.platform === currentFeedCombo.platform,
+    )?.id ?? null
+  const applyFeedFavorite = (f: FeedFavoriteFilter) => {
+    setAuthorFilter(f.combo.author)
+    setPeriodFilter(f.combo.period)
+    setSortOption(f.combo.sort)
+    setPlatformFilter(f.combo.platform)
+  }
 
   // Há filtros ativos? (para o estado vazio "nada encontrado" com botão limpar)
   const hasActiveFilters =
@@ -1183,6 +1228,7 @@ export default function Feed() {
     setAuthorFilter('todos')
     setPeriodFilter('todos')
     setSortOption('recentes')
+    setPlatformFilter('todas')
   }
 
   // Métricas visuais do feed: engajamento consolidado, média e top itens da semana
@@ -1858,6 +1904,23 @@ export default function Feed() {
                     <option value="comentados">Mais comentados</option>
                     <option value="antigos">Mais antigos</option>
                   </select>
+
+                  <span className="text-[11px] font-semibold text-muted-foreground inline-flex items-center gap-1 ml-1">
+                    Plataforma:
+                  </span>
+                  <select
+                    aria-label="Filtrar por plataforma"
+                    value={platformFilter}
+                    onChange={(e) => setPlatformFilter(e.target.value)}
+                    className="h-8 rounded-lg text-[11px] font-semibold bg-background border border-border/70 px-2 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="todas">Todas as redes</option>
+                    {FEED_PLATFORMS.map((p) => (
+                      <option key={p.key} value={p.key}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
@@ -1872,6 +1935,7 @@ export default function Feed() {
                         setAuthorFilter('todos')
                         setPeriodFilter('todos')
                         setSortOption('recentes')
+                        setPlatformFilter('todas')
                       }}
                       className="text-[11px] font-bold text-primary hover:text-primary/80 inline-flex items-center gap-1 py-1"
                     >
@@ -1880,6 +1944,15 @@ export default function Feed() {
                   )}
                 </div>
               </div>
+
+              <FeedFavoriteFilters
+                userId={user?.id || ''}
+                favorites={feedFavorites}
+                onFavoritesChange={setFeedFavorites}
+                currentCombo={currentFeedCombo}
+                activeFavoriteId={activeFavoriteId}
+                onApply={applyFeedFavorite}
+              />
             </div>
 
             {/* Barra de Seleção em Lote e Importação para Biblioteca */}
