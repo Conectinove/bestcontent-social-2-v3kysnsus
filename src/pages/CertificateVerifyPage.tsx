@@ -2,7 +2,8 @@
 // /verificar-certificado/:codigo e /verificar-certificado?name=... Sem login:
 // busca via hooks públicos (/backend/v1/certificates/verify/{code} e
 // /verify-by-name?name=) e mostra o MESMO visual do certificado imprimível
-// do app (CertificateView/CertificateDialog).
+// do app (CertificateView/CertificateDialog) — com o layout personalizado
+// salvo nos Labs (certificate_layout, 0287): cores, logo, textos, assinatura.
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
@@ -19,11 +20,16 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatCertificateDate } from '@/components/courses/CertificateView'
 import {
+  CERTIFICATE_LAYOUT_DEFAULTS,
+  certificateLayoutColors,
+  type CertificateLayout,
+} from '@/services/certificate-layout'
+import {
   certificateVerifyUrl,
   verifyCertificateByCode,
   verifyCertificatesByName,
 } from '@/services/certificate-verify'
-import type { PublicCertificate } from '@/services/certificate-verify'
+import type { PublicCertificate, PublicVerifyResponse } from '@/services/certificate-verify'
 
 const CODE_PLACEHOLDER = 'LEGC-XXXX-XXXX'
 
@@ -159,8 +165,18 @@ function VerifySearchForm({
 
 /** Cartão de resultado "encontrado" — reusa o layout imprimível do app.
  *  Quando o certificado está revogado, o selo verde dá lugar ao vermelho. */
-function ValidResult({ cert, onPrint }: { cert: PublicCertificate; onPrint: () => void }) {
+function ValidResult({
+  cert,
+  layout,
+  onPrint,
+}: {
+  cert: PublicCertificate
+  layout: CertificateLayout | null
+  onPrint: () => void
+}) {
   const revoked = !!cert.revoked
+  const l: CertificateLayout = layout || CERTIFICATE_LAYOUT_DEFAULTS
+  const { primary, accent } = certificateLayoutColors(l)
   return (
     <div className="space-y-6" role="status">
       {revoked ? (
@@ -193,26 +209,56 @@ function ValidResult({ cert, onPrint }: { cert: PublicCertificate; onPrint: () =
         </div>
       )}
 
-      {/* Mesmo layout imprimível do CertificateView (borda dupla, selo, tipografia). */}
+      {/* Mesmo layout imprimível do CertificateView (borda dupla, selo, tipografia),
+          agora com o layout personalizado (certificate_layout, 0287). */}
       <div
-        className={`relative overflow-hidden rounded-xl border-4 border-double ${
-          revoked
-            ? 'border-destructive/40 bg-gradient-to-br from-background via-destructive/5 to-background'
-            : 'border-primary/40 bg-gradient-to-br from-background via-primary/5 to-background'
-        } p-6 text-center shadow-lg sm:p-8`}
+        className="relative overflow-hidden rounded-xl border-4 border-double p-6 text-center shadow-lg sm:p-8"
+        style={{
+          borderColor: revoked ? undefined : primary,
+          backgroundImage: revoked
+            ? undefined
+            : `linear-gradient(135deg, ${primary}08, ${accent}14)`,
+        }}
       >
-        <div className="pointer-events-none absolute inset-3 rounded-lg border border-primary/20" />
+        {!revoked && (
+          <div
+            className="pointer-events-none absolute inset-3 rounded-lg"
+            style={{ border: `1px solid ${accent}55` }}
+          />
+        )}
         <div className="relative space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-            <ShieldCheck className="h-8 w-8 text-primary" aria-hidden />
-          </div>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary">
-            Certificado de Conclusão
+          {revoked ? (
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10">
+              <ShieldCheck className="h-8 w-8 text-destructive" aria-hidden />
+            </div>
+          ) : l.logo_url ? (
+            <img
+              src={l.logo_url}
+              alt="Logo da organização"
+              width={220}
+              height={56}
+              className="mx-auto h-14 w-auto object-contain"
+            />
+          ) : (
+            <div
+              className="mx-auto flex h-14 w-14 items-center justify-center rounded-full"
+              style={{ background: `${primary}1a` }}
+            >
+              <ShieldCheck className="h-8 w-8" style={{ color: primary }} aria-hidden />
+            </div>
+          )}
+          <p
+            className="text-xs font-semibold uppercase tracking-[0.3em]"
+            style={{ color: revoked ? undefined : primary }}
+          >
+            {l.title || 'Certificado de Conclusão'}
           </p>
-          <p className="text-sm text-muted-foreground">Certificamos que</p>
+          {l.opening_text && <p className="text-sm text-muted-foreground">{l.opening_text}</p>}
           <p className="text-2xl font-bold text-foreground">{cert.user_name || 'Aluno(a)'}</p>
           <p className="text-sm text-muted-foreground">concluiu com sucesso o curso</p>
-          <p className="text-xl font-semibold text-primary">{cert.course_title || 'Curso'}</p>
+          <p className="text-xl font-semibold" style={{ color: revoked ? undefined : primary }}>
+            {cert.course_title || 'Curso'}
+          </p>
           <p className="text-sm text-muted-foreground">
             emitido em{' '}
             <span className="font-medium text-foreground">
@@ -225,6 +271,24 @@ function ValidResult({ cert, onPrint }: { cert: PublicCertificate; onPrint: () =
             </p>
             <p className="font-mono text-sm font-semibold text-foreground">{cert.code || '—'}</p>
           </div>
+          {!revoked && Boolean(l.signer_name || l.signer_role || l.signature_url) && (
+            <div className="mx-auto mt-6 w-64 border-t pt-2" style={{ borderColor: `${accent}88` }}>
+              {l.signature_url && (
+                <img
+                  src={l.signature_url}
+                  alt={`Assinatura de ${l.signer_name || 'responsável'}`}
+                  width={220}
+                  height={48}
+                  className="mx-auto mb-1 h-12 w-auto object-contain"
+                />
+              )}
+              {l.signer_name && (
+                <p className="text-sm font-semibold text-foreground">{l.signer_name}</p>
+              )}
+              {l.signer_role && <p className="text-xs text-muted-foreground">{l.signer_role}</p>}
+            </div>
+          )}
+          {l.footer_text && <p className="mt-4 text-xs text-muted-foreground">{l.footer_text}</p>}
         </div>
       </div>
 
@@ -347,6 +411,7 @@ export default function CertificateVerifyPage() {
   const nameQuery = searchParams.get('name') || ''
 
   const [cert, setCert] = useState<PublicCertificate | null>(null)
+  const [layout, setLayout] = useState<CertificateLayout | null>(null)
   const [results, setResults] = useState<PublicCertificate[] | null>(null)
   const [notFound, setNotFound] = useState<'code' | 'name' | null>(null)
   const [busy, setBusy] = useState(false)
@@ -357,9 +422,19 @@ export default function CertificateVerifyPage() {
     setCert(null)
     setResults(null)
     try {
-      const res = await verifyCertificateByCode(code)
-      if (res) setCert(res)
-      else setNotFound('code')
+      const res: PublicVerifyResponse | null = await verifyCertificateByCode(code)
+      if (res) {
+        // Layout personalizado vindo do hook público (0287); {} -> null e a
+        // página usa os padrões do código (layout clássico).
+        setCert(res.certificate ?? null)
+        setLayout(
+          res.layout && Object.keys(res.layout).length > 0
+            ? normalizeCertificateLayout(res.layout)
+            : null,
+        )
+      } else {
+        setNotFound('code')
+      }
     } finally {
       setBusy(false)
     }
@@ -371,9 +446,18 @@ export default function CertificateVerifyPage() {
     setCert(null)
     setResults(null)
     try {
-      const list = await verifyCertificatesByName(name)
-      if (list.length > 0) setResults(list)
-      else setNotFound('name')
+      const res = await verifyCertificatesByName(name)
+      const list = res?.results || []
+      if (res && list.length > 0) {
+        setResults(list)
+        setLayout(
+          res.layout && Object.keys(res.layout).length > 0
+            ? normalizeCertificateLayout(res.layout)
+            : null,
+        )
+      } else {
+        setNotFound('name')
+      }
     } finally {
       setBusy(false)
     }
@@ -417,40 +501,65 @@ export default function CertificateVerifyPage() {
     else setSearchParams({}, { replace: true })
   }, [codigo, navigate, setSearchParams])
 
+  // Impressão pública — MESMO markup do CertificateDialog (CertificateView),
+  // com o layout personalizado (cores, logo, textos, assinatura).
   const handlePrint = () => {
     if (!cert) return
+    const l: CertificateLayout = layout || CERTIFICATE_LAYOUT_DEFAULTS
+    const { primary, accent } = certificateLayoutColors(l)
     const esc = (s: string) =>
       s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    const revoked = !!cert.revoked
+    const hasSignature = Boolean(l.signer_name || l.signer_role || l.signature_url)
+    const logoBlock = revoked
+      ? `<div class="seal" style="background:rgba(220,38,38,.12)">🛡</div>`
+      : l.logo_url
+        ? `<img class="logo" src="${esc(l.logo_url)}" alt="Logo da organização">`
+        : `<div class="seal" style="background:${primary}1a">🛡</div>`
+    const signatureBlock =
+      !revoked && hasSignature
+        ? `<div class="signer" style="border-top:1px solid ${accent}88">
+        ${l.signature_url ? `<img class="sign-img" src="${esc(l.signature_url)}" alt="Assinatura de ${esc(l.signer_name || 'responsável')}">` : ''}
+        ${l.signer_name ? `<p class="sign-name">${esc(l.signer_name)}</p>` : ''}
+        ${l.signer_role ? `<p class="sign-role">${esc(l.signer_role)}</p>` : ''}
+      </div>`
+        : ''
+    const footerBlock = l.footer_text ? `<p class="footer">${esc(l.footer_text)}</p>` : ''
     const w = window.open('', '_blank', 'width=860,height=640')
     if (!w) return
-    w.document
-      .write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Certificado — ${esc(
-      cert.course_title || 'Curso',
-    )}</title><style>
+    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(
+      l.title || 'Certificado',
+    )} — ${esc(cert.course_title || 'Curso')}</title><style>
       *{box-sizing:border-box;margin:0;padding:0}
       body{font-family:Georgia,'Times New Roman',serif;background:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}
-      .cert{width:760px;max-width:100%;padding:56px 48px;text-align:center;border:6px double #7c3aed;border-radius:12px;position:relative}
-      .cert:before{content:'';position:absolute;inset:12px;border:1px solid rgba(124,58,237,.35);border-radius:8px}
-      .seal{width:64px;height:64px;margin:0 auto 16px;border-radius:50%;background:rgba(124,58,237,.12);display:flex;align-items:center;justify-content:center;font-size:32px}
-      .eyebrow{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#7c3aed;font-weight:700}
+      .cert{width:760px;max-width:100%;padding:56px 48px;text-align:center;border:6px double ${primary};border-radius:12px;position:relative;background:linear-gradient(135deg,${primary}08,${accent}14)}
+      .cert:before{content:'';position:absolute;inset:12px;border:1px solid ${accent}88;border-radius:8px}
+      .logo{max-height:64px;max-width:220px;margin:0 auto 16px;display:block}
+      .seal{width:64px;height:64px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px}
+      .eyebrow{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:${primary};font-weight:700}
       .label{color:#666;font-size:14px;margin-top:14px}
       .name{font-size:32px;font-weight:700;color:#111;margin-top:6px}
-      .course{font-size:22px;color:#7c3aed;font-weight:600;margin-top:6px}
+      .course{font-size:22px;color:${primary};font-weight:600;margin-top:6px}
       .date{color:#555;font-size:14px;margin-top:12px}
       .code{display:inline-block;margin-top:22px;padding:10px 18px;border:1px dashed #bbb;border-radius:6px;background:#fafafa}
       .code b{font-family:'Courier New',monospace;font-size:14px;color:#111}
       .verify{margin-top:14px;font-size:12px;color:#666;word-break:break-all}
-      .verify a{color:#7c3aed}
+      .verify a{color:${primary}}
+      .signer{margin:26px auto 0;width:280px;padding-top:8px}
+      .sign-img{max-height:56px;max-width:220px;margin:0 auto;display:block}
+      .sign-name{font-size:15px;font-weight:700;color:#111}
+      .sign-role{font-size:12px;color:#555}
+      .footer{margin-top:18px;font-size:12px;color:#777}
     </style></head><body><div class="cert">
-      <div class="seal">🏅</div>
-      <p class="eyebrow">Certificado de Conclusão</p>
-      <p class="label">Certificamos que</p>
+      ${logoBlock}
+      <p class="eyebrow">${esc(l.title || 'Certificado de Conclusão')}</p>
+      ${l.opening_text ? `<p class="label">${esc(l.opening_text)}</p>` : ''}
       <p class="name">${esc(cert.user_name || 'Aluno(a)')}</p>
       <p class="label">concluiu com sucesso o curso</p>
       <p class="course">${esc(cert.course_title || 'Curso')}</p>
       <p class="date">emitido em ${esc(formatCertificateDate(cert.issued_at))}</p>
       ${
-        cert.revoked
+        revoked
           ? `<div style="margin-top:20px;padding:12px 18px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2">
               <p style="font-size:14px;font-weight:700;letter-spacing:.2em;color:#dc2626;text-transform:uppercase">Certificado revogado</p>
               ${
@@ -466,7 +575,11 @@ export default function CertificateVerifyPage() {
       <div class="code"><span style="font-size:10px;letter-spacing:.1em;color:#888">CÓDIGO DE VERIFICAÇÃO</span><br><b>${esc(
         cert.code || '—',
       )}</b></div>
-      <p class="verify">Verifique em ${esc(certificateVerifyUrl(cert.code))}</p>
+      ${signatureBlock}
+      ${footerBlock}
+      <p class="verify">Verifique em <a href="${esc(certificateVerifyUrl(cert.code))}">${esc(
+        certificateVerifyUrl(cert.code),
+      )}</a></p>
     </div><script>window.onload=function(){window.print()}</script></body></html>`)
     w.document.close()
   }
@@ -510,7 +623,7 @@ export default function CertificateVerifyPage() {
 
           {!busy && cert && (
             <div className="mt-6">
-              <ValidResult cert={cert} onPrint={handlePrint} />
+              <ValidResult cert={cert} layout={layout} onPrint={handlePrint} />
             </div>
           )}
 

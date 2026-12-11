@@ -38,6 +38,11 @@ export async function loadCertificateLayout(force = false): Promise<CertificateL
   return layoutCache
 }
 
+/** Sobrescreve o cache de sessão (ex.: layout vindo do hook público). */
+export function setCachedCertificateLayout(l: CertificateLayout | null): void {
+  layoutCache = l
+}
+
 /** Hook simples p/ consumir o layout em qualquer tela que exiba certificado. */
 export function useCertificateLayout(): CertificateLayout | null {
   const [layout, setLayout] = useState<CertificateLayout | null>(layoutCache)

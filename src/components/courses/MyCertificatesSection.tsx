@@ -5,7 +5,11 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { CertificateDialog, formatCertificateDate } from '@/components/courses/CertificateView'
+import {
+  CertificateDialog,
+  formatCertificateDate,
+  useCertificateLayout,
+} from '@/components/courses/CertificateView'
 import type { CourseCertificate } from '@/services/course-certificates'
 
 interface MyCertificatesSectionProps {
@@ -19,12 +23,17 @@ interface MyCertificatesSectionProps {
  * MyCertificatesSection — seção "Meus certificados" do perfil do aluno
  * (/app/meu-perfil). Lista os registros de course_certificates do usuário
  * (nome do curso, data de emissão e código de verificação) e abre o mesmo
- * diálogo imprimível da página do curso (CertificateView). Estado vazio
- * amigável quando o aluno ainda não concluiu nenhum curso.
+ * diálogo imprimível da página do curso (CertificateView), com o LAYOUT
+ * PERSONALIZADO dos Labs (certificate_layout, 0287): cores, logo, textos e
+ * assinatura — tanto na tela quanto no PDF impresso. Estado vazio amigável
+ * quando o aluno ainda não concluiu nenhum curso.
  */
 export function MyCertificatesSection({ loading, certificates }: MyCertificatesSectionProps) {
   const [certOpen, setCertOpen] = useState(false)
   const [activeCert, setActiveCert] = useState<CourseCertificate | null>(null)
+  // Layout personalizado carregado uma vez (cache de sessão em CertificateView)
+  // e passado ao diálogo — mesma integração de MyCoursesPage/CourseDetailPage.
+  const certificateLayout = useCertificateLayout()
 
   // Garante que o diálogo feche junto com a desmontagem da seção (troca de rota/logout)
   useEffect(() => () => setCertOpen(false), [])
@@ -38,7 +47,7 @@ export function MyCertificatesSection({ loading, certificates }: MyCertificatesS
       {loading ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <Skeleton className="h-20 w-full rounded-xl" />
-          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="mt-4 h-20 w-full rounded-xl sm:mt-0" />
         </div>
       ) : certificates.length === 0 ? (
         <Card className="rounded-2xl p-8 text-center">
@@ -99,7 +108,12 @@ export function MyCertificatesSection({ loading, certificates }: MyCertificatesS
         </ul>
       )}
 
-      <CertificateDialog cert={activeCert} open={certOpen} onOpenChange={setCertOpen} />
+      <CertificateDialog
+        cert={activeCert}
+        open={certOpen}
+        onOpenChange={setCertOpen}
+        layout={certificateLayout}
+      />
     </section>
   )
 }

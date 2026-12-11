@@ -306,7 +306,7 @@ export default function CourseDetailPage() {
         cert={certificate}
         open={certOpen}
         onOpenChange={setCertOpen}
-        layout={certificateLayout}
+        layout={certificateLayout ?? undefined}
       />
     </div>
   )

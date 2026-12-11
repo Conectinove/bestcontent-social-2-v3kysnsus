@@ -13,7 +13,7 @@ import {
   saveCertificateLayout,
   type CertificateLayout,
 } from '@/services/certificate-layout'
-import { CertificateMarkup } from '@/components/courses/CertificateView'
+import { CertificateMarkup, setCachedCertificateLayout } from '@/components/courses/CertificateView'
 
 /**
  * CertificateLayoutSettingsPanel — personalização GLOBAL do layout dos
@@ -66,6 +66,10 @@ export function CertificateLayoutSettingsPanel() {
     try {
       const saved = await saveCertificateLayout(layout)
       setLayout(saved)
+      // O cache de sessão do CertificateView (usado por todos os diálogos do
+      // app) precisa refletir o layout recém-salvo — senão o próximo diálogo
+      // aberto ainda mostraria o layout antigo até um reload da página.
+      setCachedCertificateLayout(saved)
       toast({ title: 'Layout salvo', description: 'Novos certificados já saem neste layout.' })
     } catch (err) {
       console.error('[CertificateLayoutSettingsPanel] Erro ao salvar:', err)

@@ -4,9 +4,10 @@ import pb from '@/lib/client'
  * certificate_layout (migration 0287) — configuração GLOBAL de layout dos
  * certificados do portal (registro único/singleton). Editada pelos admins no
  * Labs, aba Cursos (CertificateLayoutSettingsPanel), e aplicada em todos os
- * pontos de exibição: diálogo imprimível (CertificateView), página do curso
- * e perfil do aluno. Sem registro salvo, CertificateView usa os padrões do
- * código (layout clássico) — nada quebra para quem nunca configurou.
+ * pontos de exibição: diálogo imprimível (CertificateView), página do curso,
+ * perfil do aluno (MyCertificatesSection) e página pública de verificação
+ * (CertificateVerifyPage). Sem registro salvo, CertificateView usa os padrões
+ * do código (layout clássico) — nada quebra para quem nunca configurou.
  */
 
 export interface CertificateLayout {
@@ -36,14 +37,21 @@ export const CERTIFICATE_LAYOUT_DEFAULTS: CertificateLayout = {
 
 const COLLECTION = 'certificate_layout'
 
+/**
+ * Normaliza um registro bruto em CertificateLayout completo (todos os campos
+ * presentes). Aceita objetos parciais (ex.: resposta do hook público).
+ */
+export function normalizeCertificateLayout(
+  raw: Partial<CertificateLayout> | null | undefined,
+): CertificateLayout {
+  return { ...CERTIFICATE_LAYOUT_DEFAULTS, ...(raw || {}) }
+}
+
 /** Carrega o layout salvo; qualquer falha cai nos padrões (nunca quebra). */
 export async function getCertificateLayout(): Promise<CertificateLayout> {
   try {
     const row = await pb.collection(COLLECTION).getFirstListItem('')
-    return {
-      ...CERTIFICATE_LAYOUT_DEFAULTS,
-      ...(row as unknown as Partial<CertificateLayout>),
-    }
+    return normalizeCertificateLayout(row as unknown as Partial<CertificateLayout>)
   } catch {
     return { ...CERTIFICATE_LAYOUT_DEFAULTS }
   }
@@ -65,14 +73,14 @@ export async function saveCertificateLayout(layout: CertificateLayout): Promise<
   try {
     const existing = await pb.collection(COLLECTION).getFirstListItem('')
     const updated = await pb.collection(COLLECTION).update(existing.id, payload)
-    return { ...CERTIFICATE_LAYOUT_DEFAULTS, ...(updated as unknown as CertificateLayout) }
+    return normalizeCertificateLayout(updated as unknown as Partial<CertificateLayout>)
   } catch (err) {
     // 404 = ainda não existe registro — cria o primeiro (createRule admin)
     const status = (err as { status?: number; response?: { code?: number } })?.status
     const code = (err as { response?: { code?: number } })?.response?.code
     if (status === 404 || code === 404) {
       const created = await pb.collection(COLLECTION).create(payload)
-      return { ...CERTIFICATE_LAYOUT_DEFAULTS, ...(created as unknown as CertificateLayout) }
+      return normalizeCertificateLayout(created as unknown as Partial<CertificateLayout>)
     }
     throw err
   }

@@ -7,14 +7,22 @@
 // internos do aluno.
 //
 // GET /backend/v1/certificates/verify/{code} ->
-//   200 { success: true, certificate: { user_name, course_title, code, issued_at } }
+//   200 { success: true, certificate: { user_name, course_title, code, issued_at, revoked... },
+//         layout: { ...layout salvo pelos admins (0287), apenas campos de exibição } }
 //   404 { error: "..." } — mesmo status/mensagem para código inexistente
 //   (não revela se o formato é válido nem lista dados).
 //
 // GET /backend/v1/certificates/verify-by-name?name=Fulano ->
-//   200 { success: true, results: [ { user_name, course_title, code, issued_at } ] }
+//   200 { success: true, results: [ { user_name, course_title, code, issued_at, revoked... } ],
+//         layout: { ...mesmo layout público } }
 //   Match PARCIAL e case-insensitive no user_name, limitado a 25 resultados.
 //   Query vazia/curta -> lista vazia (sem erro, sem vazar dados).
+//
+// O layout (coleção certificate_layout, migration 0287) viaja junto para a
+// página pública renderizar o cartão com a identidade configurada nos Labs
+// (cores, logo, textos, assinatura). Lido via findFirst (singleton) — sem
+// registro salvo, layout vem {} e o app usa os padrões do código. Só campos
+// de EXIBIÇÃO são devolvidos: nunca ids internos, autor ou datas do layout.
 //
 // O LIKE (~) do SQLite só ignora caixa para ASCII, então nomes com acento
 // ("José", "Daiane") não casavam. A coleção é pequena: pré-selecionamos com
@@ -63,6 +71,28 @@ routerAdd('GET', '/backend/v1/certificates/verify/{code}', (e) => {
   // Estado de revogação (0286): revoked + quando/motivo, sem ids internos.
   const revokedAt = cert.getDateTime('revoked_at')
 
+  // Layout público (0287): findFirst pega o singleton se existir; só campos
+  // de exibição. Falha silenciosa -> {} (a página usa os padrões do código).
+  let layout = {}
+  try {
+    const layoutRecord = $app.findFirstRecordByFilter('certificate_layout', 'id != ""')
+    if (layoutRecord) {
+      layout = {
+        title: layoutRecord.getString('title'),
+        opening_text: layoutRecord.getString('opening_text'),
+        footer_text: layoutRecord.getString('footer_text'),
+        primary_color: layoutRecord.getString('primary_color'),
+        accent_color: layoutRecord.getString('accent_color'),
+        logo_url: layoutRecord.getString('logo_url'),
+        signature_url: layoutRecord.getString('signature_url'),
+        signer_name: layoutRecord.getString('signer_name'),
+        signer_role: layoutRecord.getString('signer_role'),
+      }
+    }
+  } catch (_) {
+    layout = {}
+  }
+
   // Só campos públicos — sem e-mail, telefone ou ids internos do aluno.
   return e.json(200, {
     success: true,
@@ -75,6 +105,7 @@ routerAdd('GET', '/backend/v1/certificates/verify/{code}', (e) => {
       revoked_at: revokedAt && !revokedAt.isZero() ? revokedAt.string() : '',
       revoke_reason: cert.getString('revoke_reason'),
     },
+    layout: layout,
   })
 })
 
@@ -128,5 +159,27 @@ routerAdd('GET', '/backend/v1/certificates/verify-by-name', (e) => {
     })
   }
 
-  return e.json(200, { success: true, results: results })
+  // Mesmo layout público da rota por código (a página renderiza os resultados
+  // de busca no cartão com a identidade configurada nos Labs).
+  let layout = {}
+  try {
+    const layoutRecord = $app.findFirstRecordByFilter('certificate_layout', 'id != ""')
+    if (layoutRecord) {
+      layout = {
+        title: layoutRecord.getString('title'),
+        opening_text: layoutRecord.getString('opening_text'),
+        footer_text: layoutRecord.getString('footer_text'),
+        primary_color: layoutRecord.getString('primary_color'),
+        accent_color: layoutRecord.getString('accent_color'),
+        logo_url: layoutRecord.getString('logo_url'),
+        signature_url: layoutRecord.getString('signature_url'),
+        signer_name: layoutRecord.getString('signer_name'),
+        signer_role: layoutRecord.getString('signer_role'),
+      }
+    }
+  } catch (_) {
+    layout = {}
+  }
+
+  return e.json(200, { success: true, results: results, layout: layout })
 })
