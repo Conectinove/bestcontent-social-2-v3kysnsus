@@ -12,8 +12,8 @@
 // INLINE no callback (o JSVM não vê funções top-level nem helpers externos
 // dentro de hooks — v0.0.188); for...of sobre Map proibido — loops indexados;
 // findRecordsByFilter não lança erro quando não acha — devolve lista vazia.
-// O roteamento do sino é feito pelo campo `type` (new_lesson); a coleção
-// notifications NÃO tem campo link.
+// Com o campo `link` (migration 0285) cada notificação grava também
+// /app/cursos/:slug — o cliente navega por `link` quando presente.
 // =========================================================================
 
 onRecordUpdate(async (e) => {
@@ -65,6 +65,9 @@ onRecordUpdate(async (e) => {
     )
     if (enrollments.length === 0) return
 
+    // Link direto para a página do curso (migration 0285).
+    const courseLink = '/app/cursos/' + String(record.get('slug') || courseId)
+
     let sent = 0
     for (let i = 0; i < fresh.length; i++) {
       const key = fresh[i]
@@ -90,6 +93,7 @@ onRecordUpdate(async (e) => {
           n.set('message', message)
           n.set('actor_name', 'Cursos MidiaViva')
           n.set('is_read', false)
+          n.set('link', courseLink)
           $app.save(n)
           sent++
         } catch (err) {

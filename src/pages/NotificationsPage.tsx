@@ -283,9 +283,21 @@ export default function NotificationsPage() {
                         <button
                           type="button"
                           className="text-[10px] font-semibold text-primary hover:underline"
-                          onClick={() => navigate('/app/meus-cursos')}
+                          onClick={() => navigate(n.link || '/app/meus-cursos')}
                         >
                           Ver meu curso →
+                        </button>
+                      )}
+                      {!n.is_read && n.link && (
+                        <button
+                          type="button"
+                          className="text-[10px] font-semibold text-primary hover:underline"
+                          onClick={() => {
+                            if (!n.is_read) void handleMarkRead(n)
+                            navigate(n.link as string)
+                          }}
+                        >
+                          Abrir link →
                         </button>
                       )}
                       {networkLabel && (

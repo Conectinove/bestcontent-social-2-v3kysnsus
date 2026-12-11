@@ -20,6 +20,7 @@ export interface AppNotification {
   actor_name?: string
   is_read?: boolean
   network?: string
+  link?: string
   created?: string
   updated?: string
   expand?: {

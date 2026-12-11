@@ -139,9 +139,12 @@ export function Header({ onOpenMobileMenu, onOpenEditProfile }: HeaderProps) {
     const postId = item.expand?.post?.id || item.post
     if (postId) {
       navigate(`/app/editor/${postId}`)
+    } else if (item.link) {
+      // Link direto gravado pelo hook (migration 0285) — ex. /app/cursos/:slug.
+      navigate(item.link)
     } else if (item.type === 'course_completed') {
-      // Conclusão de curso: sem relação de post — vai para Meus Cursos,
-      // onde o aluno avalia o curso e baixa o certificado.
+      // Fallback (notificações antigas, sem link): Meus Cursos, onde o aluno
+      // avalia o curso e baixa o certificado.
       navigate('/app/meus-cursos')
     } else {
       navigate('/app/library')

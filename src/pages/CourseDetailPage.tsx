@@ -10,6 +10,7 @@ import {
   listRatingStatsByCourse,
   type CtLabsCourse,
 } from '@/services/ctlabs-courses'
+import { getMyCourseProgress } from '@/services/course-progress'
 import { Separator } from '@/components/ui/separator'
 import {
   CourseProgressSection,
@@ -92,7 +93,23 @@ export default function CourseDetailPage() {
       setCertificate(null)
       return
     }
-    setCertificate(await getMyCertificate(course.id, user.id))
+    let cert = await getMyCertificate(course.id, user.id)
+    // Mesma regra do portal (getCourseSituation em MyCourseCard): certificado
+    // OU percent >= 100. Se o progresso já está concluído mas o certificado
+    // nunca foi emitido (fluxo antigo), emite na hora para o card aparecer.
+    if (!cert) {
+      const progress = await getMyCourseProgress(course.id, user.id)
+      if (progress && (progress.percent >= 100 || progress.completed_at)) {
+        cert = await ensureCertificate({
+          courseId: course.id,
+          userId: user.id,
+          userName: user.name || user.email,
+          courseTitle: course.title,
+          completedAt: progress.completed_at || new Date().toISOString(),
+        })
+      }
+    }
+    setCertificate(cert)
   }, [course, isAuthenticated, user])
 
   useEffect(() => {
