@@ -30,6 +30,7 @@ import {
   type CourseSituation,
 } from '@/components/courses/MyCourseCard'
 import { UpcomingActivities, type UpcomingActivity } from '@/components/courses/UpcomingActivities'
+import { StudentProgressPanel } from '@/components/courses/StudentProgressPanel'
 import { listUpcomingDeadlines } from '@/services/course-deadlines'
 import { WeeklyGoalCard } from '@/components/courses/WeeklyGoalCard'
 import { CourseStudyPlanButton } from '@/components/courses/CourseStudyPlanButton'
@@ -262,6 +263,9 @@ export default function MyCoursesPage() {
           Acompanhe seu progresso, certificados e continue de onde parou.
         </p>
       </header>
+
+      {/* Painel de progresso geral do aluno (visão consolidada das matrículas) */}
+      <StudentProgressPanel rows={rows} loading={loading} />
 
       {/* Resumo */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

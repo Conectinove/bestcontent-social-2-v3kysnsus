@@ -13,10 +13,16 @@ import type { StudentCourseEnrollment } from '@/services/student-profile'
  * (course_progress). Regra de percentual idêntica à do lado do aluno
  * (CourseProgressSection): aulas com status 'rascunho' NÃO contam no total nem
  * no percentual; curso sem aulas publicadas mostra estado "sem aulas".
+ * Regra de concluído idêntica à de getCourseSituation (MyCourseCard):
+ * certificado OU percent >= 100.
  * Tolerante a falha: curso sem course carregado entra com 0% sem quebrar.
  */
 
-const XP_PER_LESSON = 50
+const XP_PER_LESSON = 10
+/** Regra de concluído idêntica à de getCourseSituation (MyCourseCard): certificado OU percent >= 100. */
+function isCourseCompleted(row: StudentCourseEnrollment, percent: number): boolean {
+  return !!row.certificate || percent >= 100
+}
 
 interface CourseProgressSummary {
   courseId: string
@@ -42,7 +48,8 @@ function summarize(row: StudentCourseEnrollment): CourseProgressSummary {
   const done = total > 0 ? completedItems.filter((k) => publishedKeys.has(k)).length : 0
   // Sem aulas publicadas: não conta como 100% (estado "sem aulas"), igual ao CourseProgressSection
   const percent = total > 0 ? Math.round((done / total) * 100) : completedItems.length > 0 ? 100 : 0
-  const completed = total > 0 ? percent >= 100 : completedItems.length > 0
+  // Regra de concluído idêntica a getCourseSituation (MyCourseCard): certificado OU percent >= 100
+  const completed = isCourseCompleted(row, percent)
   return {
     courseId: row.courseId,
     title: row.course?.title || 'Curso indisponível',
@@ -103,7 +110,7 @@ export function StudentProgressPanel({
       tone: 'text-primary',
     },
     {
-      label: 'XP de estudo',
+      label: `XP de estudo · aulas × ${XP_PER_LESSON}`,
       value: xp,
       icon: Zap,
       tone: 'text-amber-600 dark:text-amber-400',
