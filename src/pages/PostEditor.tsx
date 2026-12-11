@@ -606,7 +606,7 @@ export default function PostEditor() {
           <div className="space-y-4">
             <div className="flex items-center justify-between p-3 rounded-2xl bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-transparent border border-purple-500/25">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-xs">
+                <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-sm">
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div>
@@ -621,7 +621,7 @@ export default function PostEditor() {
                 size="sm"
                 onClick={handleGenerateFullPackage}
                 disabled={improving}
-                className="text-xs bg-purple-600 hover:bg-purple-700 text-white gap-1.5 h-8 px-3 rounded-xl shadow-xs"
+                className="text-xs bg-purple-600 hover:bg-purple-700 text-white gap-1.5 h-8 px-3 rounded-xl shadow-sm"
               >
                 {improving ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -880,7 +880,7 @@ export default function PostEditor() {
           {status === 'scheduled' && scheduledDate && (
             <Badge
               variant="outline"
-              className="text-[10px] bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30 shrink-0 font-bold flex items-center gap-1 shadow-2xs"
+              className="text-[10px] bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30 shrink-0 font-bold flex items-center gap-1 shadow-sm"
             >
               ⏰ Agendado para{' '}
               {(() => {
@@ -971,7 +971,7 @@ export default function PostEditor() {
                   : aspectRatio === '16:9'
                     ? 'max-w-lg aspect-[16/9] max-h-[320px]'
                     : 'max-w-md aspect-square max-h-[420px]'
-            } rounded-2xl border-2 border-dashed border-border/80 hover:border-purple-500/50 transition-colors overflow-hidden bg-muted/30 shadow-xs`}
+            } rounded-2xl border-2 border-dashed border-border/80 hover:border-purple-500/50 transition-colors overflow-hidden bg-muted/30 shadow-sm`}
           >
             {mediaPreview ? (
               <div className="w-full h-full relative overflow-hidden">
@@ -1081,7 +1081,7 @@ export default function PostEditor() {
             )}
 
             {/* Badge de Indicador de Formato no Canvas */}
-            <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-black/50 backdrop-blur-xs text-white text-[9px] font-mono z-30 pointer-events-none">
+            <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-black/50 backdrop-blur-sm text-white text-[9px] font-mono z-30 pointer-events-none">
               {aspectRatio} •{' '}
               {isCarousel ? `Slide ${currentSlideIndex + 1}/${slides.length}` : 'Post Estático'}
             </div>

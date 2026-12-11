@@ -155,7 +155,7 @@ export default function ClientPortal() {
               b
             </div>
             <span className="font-extrabold text-sm">bestcontent</span>
-            <span className="text-[10px] font-bold text-primary uppercase bg-primary/10 px-1 py-0.2 rounded">
+            <span className="text-[10px] font-bold text-primary uppercase bg-primary/10 px-1 py-0.5 rounded">
               AI
             </span>
           </div>

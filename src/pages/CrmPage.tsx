@@ -726,7 +726,7 @@ export default function CrmPage() {
                     setDraggedContactId(null)
                   }
                 }}
-                className="flex flex-col rounded-xl bg-card/60 border border-border/80 p-3 min-h-[420px] transition-all hover:border-primary/40 shadow-xs"
+                className="flex flex-col rounded-xl bg-card/60 border border-border/80 p-3 min-h-[420px] transition-all hover:border-primary/40 shadow-sm"
               >
                 {/* Cabeçalho da Coluna */}
                 <div className="space-y-1.5 pb-2.5 border-b border-border/60">
@@ -753,7 +753,7 @@ export default function CrmPage() {
                       draggable
                       onDragStart={() => setDraggedContactId(contact.id)}
                       onClick={() => openDetails(contact)}
-                      className="p-3 rounded-lg bg-card border border-border hover:border-primary/50 cursor-pointer shadow-xs transition-all hover:-translate-y-0.5 space-y-2 group"
+                      className="p-3 rounded-lg bg-card border border-border hover:border-primary/50 cursor-pointer shadow-sm transition-all hover:-translate-y-0.5 space-y-2 group"
                     >
                       <div className="flex items-start justify-between gap-1">
                         <div>
@@ -851,7 +851,7 @@ export default function CrmPage() {
         </div>
       ) : (
         /* Visualização em Lista / Tabela */
-        <div className="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
+        <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead className="bg-muted/70 text-muted-foreground font-semibold border-b border-border">

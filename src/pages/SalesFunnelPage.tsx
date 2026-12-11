@@ -832,7 +832,7 @@ export default function SalesFunnelPage() {
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-600 bg-purple-500/10 px-2.5 py-0.5 rounded-full border border-purple-500/20">
               Gestão de Vendas & Pipeline
             </span>
-            <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white font-black text-[9px] uppercase px-2 py-0.5 shadow-xs">
+            <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white font-black text-[9px] uppercase px-2 py-0.5 shadow-sm">
               NOVO
             </Badge>
           </div>
@@ -964,7 +964,7 @@ export default function SalesFunnelPage() {
 
           <Button
             onClick={() => handleOpenCreateModal('lead_captado')}
-            className="rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs h-10 px-4 gap-2 shadow-xs transition-all hover:shadow-purple-500/20 min-h-[44px]"
+            className="rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs h-10 px-4 gap-2 shadow-sm transition-all hover:shadow-purple-500/20 min-h-[44px]"
           >
             <Plus className="w-4 h-4" />
             <span>Nova Oportunidade</span>
@@ -978,7 +978,7 @@ export default function SalesFunnelPage() {
           Array.from({ length: 5 }).map((_, i) => (
             <Card
               key={i}
-              className="p-4 rounded-2xl border-border/80 bg-card space-y-2 animate-pulse shadow-xs"
+              className="p-4 rounded-2xl border-border/80 bg-card space-y-2 animate-pulse shadow-sm"
             >
               <div className="flex items-center justify-between">
                 <div className="h-2.5 w-20 bg-muted rounded" />
@@ -991,7 +991,7 @@ export default function SalesFunnelPage() {
         ) : (
           <>
             {/* KPI 1: Pipeline Total */}
-            <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-purple-500/10 via-card to-card space-y-1 shadow-xs">
+            <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-purple-500/10 via-card to-card space-y-1 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
                   Valor Total Pipeline
@@ -1012,7 +1012,7 @@ export default function SalesFunnelPage() {
             </Card>
 
             {/* KPI 2: Valor em Negociação */}
-            <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-orange-500/10 via-card to-card space-y-1 shadow-xs">
+            <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-orange-500/10 via-card to-card space-y-1 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
                   Em Negociação
@@ -1031,7 +1031,7 @@ export default function SalesFunnelPage() {
             </Card>
 
             {/* KPI 3: Taxa de Conversão */}
-            <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-emerald-500/10 via-card to-card space-y-1 shadow-xs">
+            <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-emerald-500/10 via-card to-card space-y-1 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
                   Taxa de Conversão
@@ -1049,7 +1049,7 @@ export default function SalesFunnelPage() {
             </Card>
 
             {/* KPI 4: Ticket Médio */}
-            <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-blue-500/10 via-card to-card space-y-1 shadow-xs">
+            <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-blue-500/10 via-card to-card space-y-1 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
                   Ticket Médio
@@ -1068,7 +1068,7 @@ export default function SalesFunnelPage() {
             </Card>
 
             {/* KPI 5: Ganhos no Mês */}
-            <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-pink-500/10 via-card to-card space-y-1 shadow-xs min-[420px]:col-span-2 sm:col-span-1">
+            <Card className="p-4 rounded-2xl border-border/80 bg-gradient-to-br from-pink-500/10 via-card to-card space-y-1 shadow-sm min-[420px]:col-span-2 sm:col-span-1">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
                   Ganhos no Mês
@@ -1112,11 +1112,11 @@ export default function SalesFunnelPage() {
       <ChannelComparisonSection deals={deals} />
 
       {/* Caixa de Insights de IA Avançada (BestContent Sales Advisor com Inteligência Comparativa & Preditiva) */}
-      <Card className="p-5 rounded-3xl border-2 border-purple-500/30 bg-gradient-to-br from-purple-950/20 via-background to-pink-950/20 shadow-xs space-y-4">
+      <Card className="p-5 rounded-3xl border-2 border-purple-500/30 bg-gradient-to-br from-purple-950/20 via-background to-pink-950/20 shadow-sm space-y-4">
         {/* Cabeçalho do Advisor */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-border/60">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-600 to-pink-600 text-white flex items-center justify-center shadow-xs shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-600 to-pink-600 text-white flex items-center justify-center shadow-sm shrink-0">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
@@ -1357,7 +1357,7 @@ export default function SalesFunnelPage() {
             onClick={() => setSelectedSource('all')}
             className={`px-3 py-1 text-xs font-bold rounded-xl transition-all whitespace-nowrap min-h-[36px] ${
               selectedSource === 'all'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-purple-600 text-white shadow-sm'
                 : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
             }`}
           >
@@ -1372,7 +1372,7 @@ export default function SalesFunnelPage() {
                 onClick={() => setSelectedSource(src)}
                 className={`px-2.5 py-1 text-xs font-bold rounded-xl transition-all whitespace-nowrap min-h-[36px] ${
                   selectedSource === src
-                    ? 'bg-purple-600 text-white shadow-xs'
+                    ? 'bg-purple-600 text-white shadow-sm'
                     : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
                 }`}
               >
@@ -1525,11 +1525,11 @@ export default function SalesFunnelPage() {
                   }`}
                 >
                   {/* Cabeçalho da Coluna: Contagem e Valor Somado */}
-                  <div className="p-3 border-b border-border/60 space-y-1.5 bg-card/80 backdrop-blur-xs rounded-t-2xl">
+                  <div className="p-3 border-b border-border/60 space-y-1.5 bg-card/80 backdrop-blur-sm rounded-t-2xl">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs"
+                          className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
                           style={{ backgroundColor: stage.color }}
                         />
                         <h4 className="font-bold text-xs text-foreground tracking-tight">
@@ -1594,7 +1594,7 @@ export default function SalesFunnelPage() {
                           className={`p-3 rounded-xl bg-card border transition-all duration-150 cursor-grab active:cursor-grabbing hover:border-purple-500/60 hover:shadow-md space-y-2.5 select-none ${
                             isDragging
                               ? 'opacity-40 scale-95 shadow-inner border-dashed border-purple-400 ring-2 ring-purple-400/20'
-                              : 'opacity-100 shadow-xs'
+                              : 'opacity-100 shadow-sm'
                           }`}
                         >
                           {/* Topo do Card: Origem & Prioridade & Menu */}
@@ -1782,7 +1782,7 @@ export default function SalesFunnelPage() {
                 <select
                   value={formData.stage}
                   onChange={(e) => setFormData({ ...formData, stage: e.target.value as DealStage })}
-                  className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+                  className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                 >
                   {FUNNEL_STAGES.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -1802,7 +1802,7 @@ export default function SalesFunnelPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, source: e.target.value as DealSource })
                   }
-                  className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+                  className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                 >
                   {SOURCES_OPTIONS.map((src) => (
                     <option key={src} value={src}>
@@ -1848,7 +1848,7 @@ export default function SalesFunnelPage() {
                       priority: e.target.value as 'baixa' | 'media' | 'alta',
                     })
                   }
-                  className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+                  className="w-full h-9 rounded-xl border border-input bg-background px-3 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                 >
                   <option value="baixa">Baixa</option>
                   <option value="media">Média</option>
@@ -2250,7 +2250,7 @@ function ChannelComparisonSection({ deals }: { deals: FunnelDeal[] }) {
   }
 
   return (
-    <Card className="p-5 rounded-3xl border border-border/90 bg-card shadow-xs space-y-5">
+    <Card className="p-5 rounded-3xl border border-border/90 bg-card shadow-sm space-y-5">
       {/* Topo do Relatório */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/70">
         <div>

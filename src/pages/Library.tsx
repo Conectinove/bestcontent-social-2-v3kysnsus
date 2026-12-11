@@ -1032,7 +1032,7 @@ export default function Library() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-border/80 pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-purple-600/10 dark:bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-purple-600/10 dark:bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center shadow-sm">
               <BookOpen className="w-5 h-5" />
             </div>
             <div>
@@ -1073,7 +1073,7 @@ export default function Library() {
             size="sm"
             onClick={handleSyncDatabase}
             disabled={syncingDatabase}
-            className="rounded-xl border-border bg-card hover:bg-muted text-xs font-semibold h-9 px-2.5 sm:px-3 gap-1.5 shadow-xs flex-1 sm:flex-initial justify-center"
+            className="rounded-xl border-border bg-card hover:bg-muted text-xs font-semibold h-9 px-2.5 sm:px-3 gap-1.5 shadow-sm flex-1 sm:flex-initial justify-center"
             title="Sincroniza e converte todas as imagens geradas para o Banco de Imagens Interno do PocketBase"
           >
             <RefreshCw
@@ -1114,7 +1114,7 @@ export default function Library() {
             size="sm"
             disabled={importingTemplate}
             onClick={handleTriggerImport}
-            className="rounded-xl border-purple-500/30 bg-purple-50/50 dark:bg-purple-950/20 hover:bg-purple-100/80 dark:hover:bg-purple-900/30 text-purple-600 dark:text-purple-400 text-xs font-semibold h-9 px-2.5 sm:px-3.5 gap-1.5 sm:gap-2 shadow-xs flex-1 sm:flex-initial justify-center"
+            className="rounded-xl border-purple-500/30 bg-purple-50/50 dark:bg-purple-950/20 hover:bg-purple-100/80 dark:hover:bg-purple-900/30 text-purple-600 dark:text-purple-400 text-xs font-semibold h-9 px-2.5 sm:px-3.5 gap-1.5 sm:gap-2 shadow-sm flex-1 sm:flex-initial justify-center"
             title="Importar modelo gráfico (PNG, JPEG ou SVG)"
           >
             {importingTemplate ? (
@@ -1129,7 +1129,7 @@ export default function Library() {
             variant="outline"
             size="sm"
             onClick={() => setImageBankOpen(true)}
-            className="rounded-xl border-border bg-card hover:bg-muted text-xs font-semibold h-9 px-2.5 sm:px-3.5 gap-1.5 sm:gap-2 shadow-xs flex-1 sm:flex-initial justify-center"
+            className="rounded-xl border-border bg-card hover:bg-muted text-xs font-semibold h-9 px-2.5 sm:px-3.5 gap-1.5 sm:gap-2 shadow-sm flex-1 sm:flex-initial justify-center"
           >
             <ImageIcon className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
             <span className="truncate">Banco de Mídias</span>
@@ -1138,7 +1138,7 @@ export default function Library() {
           <Button
             size="sm"
             onClick={() => setCampaignModalOpen(true)}
-            className="rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-semibold text-xs h-9 px-2.5 sm:px-3.5 gap-1.5 sm:gap-2 shadow-xs transition-all flex-1 sm:flex-initial justify-center"
+            className="rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-semibold text-xs h-9 px-2.5 sm:px-3.5 gap-1.5 sm:gap-2 shadow-sm transition-all flex-1 sm:flex-initial justify-center"
           >
             <Megaphone className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Nova Campanha</span>
@@ -1165,14 +1165,14 @@ export default function Library() {
             onClick={() => setActiveTab('all')}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-full font-semibold transition-all whitespace-nowrap ${
               activeTab === 'all'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-purple-600 text-white shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
             <span>Todos</span>
             <span
-              className={`text-[11px] px-1.5 py-0.2 rounded-full font-bold ${
+              className={`text-[11px] px-1.5 py-0.5 rounded-full font-bold ${
                 activeTab === 'all' ? 'bg-white/20 text-white' : 'bg-muted text-muted-foreground'
               }`}
             >
@@ -1185,14 +1185,14 @@ export default function Library() {
             onClick={() => setActiveTab('published')}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-full font-semibold transition-all whitespace-nowrap ${
               activeTab === 'published'
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'bg-emerald-600 text-white shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
             }`}
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>Publicados</span>
             <span
-              className={`text-[11px] px-1.5 py-0.2 rounded-full font-bold ${
+              className={`text-[11px] px-1.5 py-0.5 rounded-full font-bold ${
                 activeTab === 'published'
                   ? 'bg-white/20 text-white'
                   : 'bg-muted text-muted-foreground'
@@ -1207,14 +1207,14 @@ export default function Library() {
             onClick={() => setActiveTab('scheduled')}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-full font-semibold transition-all whitespace-nowrap ${
               activeTab === 'scheduled'
-                ? 'bg-blue-600 text-white shadow-xs'
+                ? 'bg-blue-600 text-white shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
             <span>Agendados</span>
             <span
-              className={`text-[11px] px-1.5 py-0.2 rounded-full font-bold ${
+              className={`text-[11px] px-1.5 py-0.5 rounded-full font-bold ${
                 activeTab === 'scheduled'
                   ? 'bg-white/20 text-white'
                   : 'bg-muted text-muted-foreground'
@@ -1229,14 +1229,14 @@ export default function Library() {
             onClick={() => setActiveTab('drafts')}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-full font-semibold transition-all whitespace-nowrap ${
               activeTab === 'drafts'
-                ? 'bg-amber-600 text-white shadow-xs'
+                ? 'bg-amber-600 text-white shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
             <span>Rascunhos</span>
             <span
-              className={`text-[11px] px-1.5 py-0.2 rounded-full font-bold ${
+              className={`text-[11px] px-1.5 py-0.5 rounded-full font-bold ${
                 activeTab === 'drafts' ? 'bg-white/20 text-white' : 'bg-muted text-muted-foreground'
               }`}
             >
@@ -1249,14 +1249,14 @@ export default function Library() {
             onClick={() => setActiveTab('approved')}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-full font-semibold transition-all whitespace-nowrap ${
               activeTab === 'approved'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-purple-600 text-white shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
             }`}
           >
             <Check className="w-3.5 h-3.5" />
             <span>Aprovados</span>
             <span
-              className={`text-[11px] px-1.5 py-0.2 rounded-full font-bold ${
+              className={`text-[11px] px-1.5 py-0.5 rounded-full font-bold ${
                 activeTab === 'approved'
                   ? 'bg-white/20 text-white'
                   : 'bg-muted text-muted-foreground'
@@ -1271,14 +1271,14 @@ export default function Library() {
             onClick={() => setOnlyFavorites((prev) => !prev)}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-full font-semibold transition-all whitespace-nowrap ${
               onlyFavorites
-                ? 'bg-amber-500 text-white shadow-xs'
+                ? 'bg-amber-500 text-white shadow-sm'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
             }`}
           >
             <Star className={`w-3.5 h-3.5 ${onlyFavorites ? 'fill-white' : ''}`} />
             <span>Favoritos</span>
             <span
-              className={`text-[11px] px-1.5 py-0.2 rounded-full font-bold ${
+              className={`text-[11px] px-1.5 py-0.5 rounded-full font-bold ${
                 onlyFavorites ? 'bg-white/20 text-white' : 'bg-muted text-muted-foreground'
               }`}
             >
@@ -1322,7 +1322,7 @@ export default function Library() {
           BARRA DE AÇÕES EM LOTE (SELEÇÃO MÚLTIPLA)
           ========================================================================= */}
       {selectedIds.length > 0 && (
-        <div className="p-3.5 px-4 rounded-2xl bg-purple-600/10 border border-purple-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in shadow-xs">
+        <div className="p-3.5 px-4 rounded-2xl bg-purple-600/10 border border-purple-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in shadow-sm">
           <div className="flex items-center gap-2.5">
             <Badge className="bg-purple-600 text-white font-bold text-xs px-2.5 py-0.5 rounded-full">
               {selectedIds.length} selecionado{selectedIds.length > 1 ? 's' : ''}
@@ -1371,7 +1371,7 @@ export default function Library() {
               size="sm"
               disabled={bulkActionLoading}
               onClick={() => setBulkScheduleOpen(true)}
-              className="h-8 text-xs font-bold rounded-xl gap-1.5 bg-purple-600 hover:bg-purple-700 text-white shadow-xs"
+              className="h-8 text-xs font-bold rounded-xl gap-1.5 bg-purple-600 hover:bg-purple-700 text-white shadow-sm"
               title="Agendar todos os posts selecionados em lote com data inicial e intervalo"
             >
               <Calendar className="w-3.5 h-3.5" />
@@ -1447,7 +1447,7 @@ export default function Library() {
               size="sm"
               disabled={bulkActionLoading}
               onClick={() => setBulkDeleteOpen(true)}
-              className="h-8 text-xs font-semibold rounded-xl gap-1.5 shadow-xs"
+              className="h-8 text-xs font-semibold rounded-xl gap-1.5 shadow-sm"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Excluir</span>
@@ -1476,7 +1476,7 @@ export default function Library() {
             placeholder="Buscar por título, legenda, formato ou marca..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-10 h-10 bg-card border-border/80 rounded-xl text-xs sm:text-sm focus:border-purple-500 shadow-xs"
+            className="pl-10 h-10 bg-card border-border/80 rounded-xl text-xs sm:text-sm focus:border-purple-500 shadow-sm"
           />
           {search && (
             <button
@@ -1493,7 +1493,7 @@ export default function Library() {
           <Select value={selectedBrandFilter} onValueChange={setSelectedBrandFilter}>
             <SelectTrigger
               aria-label="Filtrar por Marca"
-              className="h-10 text-xs rounded-xl bg-card border-border/80 shadow-xs"
+              className="h-10 text-xs rounded-xl bg-card border-border/80 shadow-sm"
             >
               <SelectValue placeholder="Marca" />
             </SelectTrigger>

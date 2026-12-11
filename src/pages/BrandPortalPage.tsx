@@ -117,7 +117,7 @@ function PortalContactForm({
   }
 
   const inputClass =
-    'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-hidden focus-visible:ring-2'
+    'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2'
   const labelClass = 'block text-xs font-semibold mb-1'
 
   return (
@@ -756,7 +756,7 @@ export default function BrandPortalPage() {
                 id="portal-page-nav"
                 value={activeSlug || ''}
                 onChange={(e) => setActiveSlug(e.target.value || null)}
-                className="w-full rounded-xl bg-white/15 px-3 py-2 text-xs font-bold text-white outline-hidden"
+                className="w-full rounded-xl bg-white/15 px-3 py-2 text-xs font-bold text-white outline-none"
                 style={{ color: '#fff' }}
               >
                 <option value="" style={{ color: '#111' }}>

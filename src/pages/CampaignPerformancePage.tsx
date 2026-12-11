@@ -56,7 +56,7 @@ export default function CampaignPerformancePage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/80 pb-5">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-black tracking-widest uppercase bg-gradient-to-r from-purple-600 via-purple-700 to-pink-600 text-white px-2.5 py-1 rounded-md shadow-xs">
+            <span className="text-xs font-black tracking-widest uppercase bg-gradient-to-r from-purple-600 via-purple-700 to-pink-600 text-white px-2.5 py-1 rounded-md shadow-sm">
               PERF
             </span>
             <h1 className="font-black text-xl sm:text-2xl tracking-tight uppercase font-[Archivo_Black]">
@@ -113,7 +113,7 @@ export default function CampaignPerformancePage() {
               cls: 'text-pink-600',
             },
           ].map((k) => (
-            <Card key={k.label} className="shadow-xs rounded-2xl">
+            <Card key={k.label} className="shadow-sm rounded-2xl">
               <CardContent className="p-4">
                 <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                   <k.icon className={`w-3.5 h-3.5 ${k.cls}`} />
@@ -133,7 +133,7 @@ export default function CampaignPerformancePage() {
           <Skeleton className="h-48 rounded-2xl" />
         </div>
       ) : data.length === 0 ? (
-        <Card className="shadow-xs rounded-2xl border-dashed">
+        <Card className="shadow-sm rounded-2xl border-dashed">
           <CardContent className="py-14 text-center space-y-3">
             <Megaphone className="w-10 h-10 mx-auto text-muted-foreground/50" />
             <p className="font-bold text-foreground">Nenhuma campanha ainda</p>
@@ -153,7 +153,7 @@ export default function CampaignPerformancePage() {
       ) : (
         <div className="space-y-4">
           {data.map((camp) => (
-            <Card key={camp.id} className="shadow-xs rounded-2xl">
+            <Card key={camp.id} className="shadow-sm rounded-2xl">
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div className="min-w-0">

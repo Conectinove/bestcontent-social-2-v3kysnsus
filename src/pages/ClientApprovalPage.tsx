@@ -274,7 +274,7 @@ export default function ClientApprovalPage() {
             size="sm"
             onClick={handleApproveAll}
             disabled={batchApproved || pendingCount === 0}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl gap-1.5 h-9 shadow-md shadow-emerald-600/20 active:scale-98 transition-transform"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl gap-1.5 h-9 shadow-md shadow-emerald-600/20 active:scale-95 transition-transform"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>Aprovar Calendário Todo</span>

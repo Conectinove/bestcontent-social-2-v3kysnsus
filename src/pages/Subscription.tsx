@@ -255,7 +255,7 @@ export default function Subscription() {
     <div className="animate-fade-in space-y-8 max-w-6xl mx-auto pb-12">
       {/* Page Header */}
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 shadow-xs">
+        <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 shadow-sm">
           <CreditCard className="w-5 h-5" />
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
@@ -266,7 +266,7 @@ export default function Subscription() {
       {/* Top Section: 2 columns (Seu Plano & Seus Créditos) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Card: Seu Plano (Left) */}
-        <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-xs flex flex-col justify-between">
+        <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm flex flex-col justify-between">
           <div>
             {/* Top row: Label + Max pill */}
             <div className="flex items-center justify-between">
@@ -337,7 +337,7 @@ export default function Subscription() {
         </div>
 
         {/* Card: Seus Créditos (Right) */}
-        <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-xs flex flex-col justify-between">
+        <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm flex flex-col justify-between">
           <div>
             {/* Top row: Label + + Recarregar button */}
             <div className="flex items-center justify-between">
@@ -412,7 +412,7 @@ export default function Subscription() {
       </div>
 
       {/* Seção: Histórico de Pagamentos e Faturas Asaas */}
-      <Card className="rounded-3xl border-border bg-card p-6 shadow-xs space-y-4">
+      <Card className="rounded-3xl border-border bg-card p-6 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/70">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
@@ -580,7 +580,7 @@ export default function Subscription() {
               }`}
             >
               <span>Anual</span>
-              <span className="px-1.5 py-0.2 rounded-md bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 text-[10px] font-extrabold">
+              <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 text-[10px] font-extrabold">
                 -31%
               </span>
             </button>
@@ -600,13 +600,13 @@ export default function Subscription() {
                 className={`relative rounded-3xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-200 border bg-card ${
                   isCurrent
                     ? 'border-purple-500 ring-1 ring-purple-500/40 shadow-lg'
-                    : 'border-border/80 hover:border-border shadow-xs'
+                    : 'border-border/80 hover:border-border shadow-sm'
                 }`}
               >
                 {/* Top Badge: "Seu plano" */}
                 {plan.badge && (
                   <div className="absolute top-6 right-6">
-                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-purple-600 text-white shadow-xs">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-purple-600 text-white shadow-sm">
                       {plan.badge}
                     </span>
                   </div>
@@ -669,7 +669,7 @@ export default function Subscription() {
                       ) : plan.ctaVariant === 'purple' ? (
                         <Button
                           onClick={() => handlePlanAction(plan)}
-                          className="w-full h-11 rounded-xl text-xs sm:text-sm font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-xs"
+                          className="w-full h-11 rounded-xl text-xs sm:text-sm font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-sm"
                         >
                           {plan.ctaText}
                         </Button>
