@@ -36,6 +36,8 @@ import {
   LayoutGrid,
   Users,
   Bot,
+  Wand2,
+  RefreshCw,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -67,6 +69,16 @@ import { AdvancedArtifactEditorModal } from './AdvancedArtifactEditorModal'
 import { useLiveEditCollaboration } from '@/hooks/use-live-edit-collaboration'
 import { StudioEditCommentsPanel } from './StudioEditCommentsPanel'
 import { MarkdownParagraphBlock } from './MarkdownParagraphBlock'
+import { AdvancedCourseGeneratorDialog } from './AdvancedCourseGeneratorDialog'
+import { LessonAdvancedControls, ModuleLessonsSummary } from './LessonAdvancedControls'
+import {
+  isLessonBlock,
+  withLessonMeta,
+  DEFAULT_LESSON_META,
+  getLessonMeta,
+} from './lesson-advanced'
+import { regenerateModule, generatedModuleToBlocks } from '@/services/course-structure-ai'
+import type { CourseGenerationResult } from '@/services/course-structure-ai'
 
 interface MagicAuthorEditorProps {
   doc: SecondBrainDoc
@@ -106,6 +118,8 @@ export const MagicAuthorEditor: React.FC<MagicAuthorEditorProps> = ({
   const [saving, setSaving] = useState(false)
   const [aiGeneratingBlockId, setAiGeneratingBlockId] = useState<string | null>(null)
   const [courseAgentOpen, setCourseAgentOpen] = useState(false)
+  const [generatorOpen, setGeneratorOpen] = useState(false)
+  const [regeneratingModuleId, setRegeneratingModuleId] = useState<string | null>(null)
   const { user } = useAuth()
   // "Edição avançada com IA" (Agente de Cursos): botão visível só para admin —
   // mesma checagem de role usada nas demais áreas admin do projeto.
@@ -245,6 +259,53 @@ export const MagicAuthorEditor: React.FC<MagicAuthorEditorProps> = ({
       return m
     })
     setCurrentDoc({ ...currentDoc, modules: updatedModules })
+  }
+
+  // Frente 2: aplica no editor a estrutura completa gerada pela IA
+  // (módulos + aulas) — entra editável, primeiro módulo selecionado.
+  const handleApplyGenerated = (modules: SecondBrainModule[], result: CourseGenerationResult) => {
+    if (modules.length === 0) return
+    setCurrentDoc((prev) => ({
+      ...prev,
+      title: prev.title && prev.title !== 'Nova Nota' ? prev.title : result.title,
+      modules: [...prev.modules, ...modules],
+    }))
+    setSelectedModuleId(modules[0].id)
+  }
+
+  // Frente 2: regera UM módulo específico isoladamente, mantendo o resto.
+  const handleRegenerateModuleInEditor = async (moduleId: string) => {
+    const target = currentDoc.modules.find((m) => m.id === moduleId)
+    if (!target) return
+    setRegeneratingModuleId(moduleId)
+    try {
+      const fresh = await regenerateModule(
+        target.title,
+        currentDoc.title && currentDoc.title !== 'Nova Nota' ? currentDoc.title : target.title,
+      )
+      const rebuilt: SecondBrainModule = {
+        id: target.id,
+        title: fresh.title,
+        description: fresh.description,
+        blocks: generatedModuleToBlocks(fresh),
+      }
+      setCurrentDoc((prev) => ({
+        ...prev,
+        modules: prev.modules.map((m) => (m.id === moduleId ? rebuilt : m)),
+      }))
+      toast({
+        title: 'Módulo regenerado',
+        description: `"${fresh.title}" agora tem ${fresh.lessons.length} aulas — revise e publique.`,
+      })
+    } catch (err) {
+      toast({
+        title: 'Falha ao regerar o módulo',
+        description: err instanceof Error ? err.message : 'Tente novamente em instantes.',
+        variant: 'destructive',
+      })
+    } finally {
+      setRegeneratingModuleId(null)
+    }
   }
 
   const handleGenerateBlockWithAi = async (block: SecondBrainBlock) => {
@@ -633,6 +694,16 @@ export const MagicAuthorEditor: React.FC<MagicAuthorEditorProps> = ({
         <div className="flex items-center gap-1.5 ml-auto">
           <Button
             size="sm"
+            onClick={() => setGeneratorOpen(true)}
+            title="Gerar estrutura completa de curso com IA"
+            className="h-7 text-[11px] font-bold bg-purple-600 text-white hover:bg-purple-500 gap-1 shadow-sm shadow-purple-600/30"
+          >
+            <Wand2 className="w-3 h-3" />
+            <span className="hidden sm:inline">Geração avançada</span>
+            <span className="sm:hidden">IA</span>
+          </Button>
+          <Button
+            size="sm"
             variant="outline"
             onClick={() => handleAddBlock('title')}
             className="h-7 text-[11px] font-semibold border-purple-500/30 text-purple-300 hover:bg-purple-950/40 gap-1"
@@ -770,6 +841,28 @@ export const MagicAuthorEditor: React.FC<MagicAuthorEditorProps> = ({
                       className="text-2xl sm:text-3xl font-black font-heading tracking-tight bg-transparent border-none p-0 text-white focus-visible:ring-0 focus:outline-none"
                     />
 
+                    {/* Frente 2: regeneração isolada do módulo ativo */}
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={regeneratingModuleId === activeModule.id}
+                        onClick={() => void handleRegenerateModuleInEditor(activeModule.id)}
+                        className="h-7 border-purple-500/40 bg-purple-950/40 text-[11px] font-bold text-purple-200 hover:bg-purple-900/50 hover:text-white gap-1.5"
+                      >
+                        <RefreshCw
+                          className={`w-3 h-3 ${
+                            regeneratingModuleId === activeModule.id ? 'animate-spin' : ''
+                          }`}
+                        />
+                        <span>
+                          {regeneratingModuleId === activeModule.id
+                            ? 'Regerando módulo...'
+                            : 'Regerar módulo com IA'}
+                        </span>
+                      </Button>
+                    </div>
+
                     <Textarea
                       value={activeModule.description || ''}
                       onChange={(e) => {
@@ -788,6 +881,8 @@ export const MagicAuthorEditor: React.FC<MagicAuthorEditorProps> = ({
 
               {/* Lista de Blocos */}
               <div className="space-y-4 max-w-4xl mx-auto">
+                {/* Frente 3: resumo do módulo (X de Y aulas publicadas, duração, travadas) */}
+                <ModuleLessonsSummary blocks={activeModule?.blocks || []} />
                 <div className="flex items-center justify-between text-xs text-slate-400 font-semibold px-1">
                   <span>Blocos do Módulo ({activeModule?.blocks.length || 0})</span>
                   <span>Novo bloco entrará ao final do conteúdo</span>
@@ -855,6 +950,18 @@ export const MagicAuthorEditor: React.FC<MagicAuthorEditorProps> = ({
                         </Button>
                       </div>
                     </div>
+
+                    {/* Frente 3: controle avançado da aula (status, duração, sequência) */}
+                    {block.type === 'title' && (
+                      <LessonAdvancedControls
+                        block={block}
+                        index={bIdx}
+                        total={activeModule?.blocks.length || 0}
+                        onChange={(updated) => handleUpdateBlock(block.id, updated)}
+                        onMove={(direction) => handleMoveBlock(block.id, direction)}
+                        onRemove={() => handleDeleteBlock(block.id)}
+                      />
+                    )}
 
                     {block.type === 'title' && (
                       <div className="flex items-center gap-2 text-xs">
@@ -948,6 +1055,14 @@ export const MagicAuthorEditor: React.FC<MagicAuthorEditorProps> = ({
           </div>
         )}
       </div>
+
+      {/* Frente 2: geração avançada de curso (tema → módulos + aulas via agente nativo) */}
+      <AdvancedCourseGeneratorDialog
+        open={generatorOpen}
+        onOpenChange={setGeneratorOpen}
+        docTitle={currentDoc.title}
+        onApply={handleApplyGenerated}
+      />
 
       {/* Modal de Conectores (Gmail, Google Drive, Google Docs, Google Sheets) */}
       <ConnectorsContextModal
