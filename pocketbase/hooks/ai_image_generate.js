@@ -71,11 +71,15 @@ routerAdd(
     // prompt: nenhuma id/lista de item do dono vem do request.
     let res = null
     try {
-      res = $connectors.executeAsOwner('openai', 'OPENAI_CREATE_IMAGE', {
-        model: 'gpt-image-1',
-        prompt: finalPrompt,
-        n: 1,
-        size: size,
+      res = $connectors.executeAsOwner({
+        toolkit: 'openai',
+        action: 'OPENAI_CREATE_IMAGE',
+        params: {
+          model: 'gpt-image-1',
+          prompt: finalPrompt,
+          n: 1,
+          size: size,
+        },
       })
     } catch (cerr) {
       console.log(
