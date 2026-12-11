@@ -139,6 +139,10 @@ export function Header({ onOpenMobileMenu, onOpenEditProfile }: HeaderProps) {
     const postId = item.expand?.post?.id || item.post
     if (postId) {
       navigate(`/app/editor/${postId}`)
+    } else if (item.type === 'course_completed') {
+      // Conclusão de curso: sem relação de post — vai para Meus Cursos,
+      // onde o aluno avalia o curso e baixa o certificado.
+      navigate('/app/meus-cursos')
     } else {
       navigate('/app/library')
     }

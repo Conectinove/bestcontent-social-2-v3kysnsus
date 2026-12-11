@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T21:48:23.091Z",
+  "generatedAt": "2026-12-11T22:11:48.739Z",
   "collections": [
     {
       "name": "users",
@@ -4511,7 +4511,8 @@
             "user_mention",
             "new_follower",
             "blocked_domain_activated",
-            "labs_reminder"
+            "labs_reminder",
+            "course_completed"
           ]
         },
         {

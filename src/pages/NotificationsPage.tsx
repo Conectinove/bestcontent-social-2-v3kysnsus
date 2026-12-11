@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Filter,
   Loader2,
+  GraduationCap,
   MessageCircle,
   Newspaper,
   ShieldAlert,
@@ -61,6 +62,11 @@ function typeMeta(type: string): { label: string; Icon: typeof Bell } {
       return { label: 'Alerta', Icon: ShieldAlert }
     case 'achievement':
       return { label: 'Conquista', Icon: Star }
+    case 'new_lesson':
+    case 'new_course':
+    case 'course_certificate':
+    case 'course_completed':
+      return { label: 'Cursos', Icon: GraduationCap }
     default:
       return { label: 'Notificação', Icon: Bell }
   }
@@ -273,6 +279,15 @@ export default function NotificationsPage() {
                       <span className="text-[10px] font-bold uppercase text-muted-foreground">
                         {meta.label}
                       </span>
+                      {n.type === 'course_completed' && (
+                        <button
+                          type="button"
+                          className="text-[10px] font-semibold text-primary hover:underline"
+                          onClick={() => navigate('/app/meus-cursos')}
+                        >
+                          Ver meu curso →
+                        </button>
+                      )}
                       {networkLabel && (
                         <span className="text-[10px] font-semibold text-primary/80 rounded-full bg-primary/10 px-1.5 py-0.5">
                           {networkLabel}
