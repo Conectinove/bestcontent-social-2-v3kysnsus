@@ -1,17 +1,19 @@
 // =========================================================================
 // Notificação de NOVA AULA publicada (type new_lesson).
 //
-// onRecordUpdate em ctlabs_courses: compara o JSON de módulos antes/depois
-// (e.original) e, para cada aula que passou de rascunho → publicada, notifica
-// os alunos INSCRITOS (course_enrollments) com type 'new_lesson'.
-// Dedupe fino por (user, type, message) — espelha new_course_notify.js.
-// Não notifica o autor do curso.
+// onRecordUpdate em ctlabs_courses: compara o JSON `items` (lista PLANA de
+// aulas [{key, title, status, prerequisite}]) antes/depois (e.original) e,
+// para cada aula que passou de rascunho → publicada (ou entrou já publicada),
+// notifica os alunos INSCRITOS (course_enrollments) com type 'new_lesson'.
+// Dedupe fino por (user, type, message) — a mensagem contém curso+aula, o que
+// equivale ao dedupe por curso+aula+usuário. Não notifica o autor do curso.
 //
 // Padrão da casa: handler async com await e.next() ANTES da lógica; lógica
 // INLINE no callback (o JSVM não vê funções top-level nem helpers externos
-// dentro de hooks — v0.0.188); findRecordsByFilter não lança erro quando não
-// acha — devolve lista vazia. O roteamento do sino é feito pelo campo `type`
-// (new_lesson); a coleção notifications NÃO tem campo link.
+// dentro de hooks — v0.0.188); for...of sobre Map proibido — loops indexados;
+// findRecordsByFilter não lança erro quando não acha — devolve lista vazia.
+// O roteamento do sino é feito pelo campo `type` (new_lesson); a coleção
+// notifications NÃO tem campo link.
 // =========================================================================
 
 onRecordUpdate(async (e) => {
@@ -27,46 +29,29 @@ onRecordUpdate(async (e) => {
     const courseId = String(record.id || '')
 
     // ---- Helpers INLINE (o JSVM não resolve funções top-level em hooks) ----
-    // Extrai as keys das aulas PUBLICADAS do JSON de módulos de um curso.
-    const extractPublishedKeys = (modulesRaw) => {
-      const keys = []
+    // Mapa key → {title} das aulas PUBLICADAS do JSON `items` do curso.
+    const extractPublished = (itemsRaw) => {
+      const titles = {}
       try {
-        const modules = JSON.parse(modulesRaw || '[]')
-        for (let m = 0; m < modules.length; m++) {
-          const lessons = (modules[m] && modules[m].lessons) || []
-          for (let l = 0; l < lessons.length; l++) {
-            const lesson = lessons[l] || {}
-            if (lesson.status === 'publicada' && lesson.key) keys.push(String(lesson.key))
-          }
+        const items = JSON.parse(itemsRaw || '[]')
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i] || {}
+          if (item.status === 'publicada' && item.key)
+            titles[String(item.key)] = String(item.title || item.key)
         }
       } catch (_) {
         /* json inválido → sem aulas publicadas */
-      }
-      return keys
-    }
-    // Mapa key → título das aulas publicadas do JSON de módulos.
-    const extractLessonTitles = (modulesRaw) => {
-      const titles = {}
-      try {
-        const modules = JSON.parse(modulesRaw || '[]')
-        for (let m = 0; m < modules.length; m++) {
-          const lessons = (modules[m] && modules[m].lessons) || []
-          for (let l = 0; l < lessons.length; l++) {
-            const lesson = lessons[l] || {}
-            if (lesson.status === 'publicada' && lesson.key)
-              titles[String(lesson.key)] = String(lesson.title || lesson.key)
-          }
-        }
-      } catch (_) {
-        /* json inválido */
       }
       return titles
     }
 
     // Aulas publicadas antes (original) e agora (novo JSON).
-    const before = extractPublishedKeys(e.original ? e.original.get('modules') : null)
-    const after = extractPublishedKeys(record.get('modules'))
-    const fresh = after.filter((k) => before.indexOf(k) === -1)
+    const before = extractPublished(e.original ? e.original.get('items') : null)
+    const after = extractPublished(record.get('items'))
+    const fresh = []
+    for (const key in after) {
+      if (!before[key]) fresh.push(key)
+    }
     if (fresh.length === 0) return
 
     // Alunos inscritos (course_enrollments — migration 0166).
@@ -80,13 +65,11 @@ onRecordUpdate(async (e) => {
     )
     if (enrollments.length === 0) return
 
-    // Título da aula: procurar no JSON de módulos pelo item com essa key.
-    const lessons = extractLessonTitles(record.get('modules'))
-
+    let sent = 0
     for (let i = 0; i < fresh.length; i++) {
       const key = fresh[i]
-      const lessonTitle = lessons[key] || key
-      const message = ('Nova aula em "' + courseTitle + '": ' + lessonTitle).slice(0, 600)
+      const lessonTitle = after[key] || key
+      const message = ('Nova aula publicada em "' + courseTitle + '": ' + lessonTitle).slice(0, 600)
 
       for (let j = 0; j < enrollments.length; j++) {
         const userId = String(enrollments[j].get('user') || '')
@@ -108,13 +91,20 @@ onRecordUpdate(async (e) => {
           n.set('actor_name', 'Cursos MidiaViva')
           n.set('is_read', false)
           $app.save(n)
+          sent++
         } catch (err) {
           console.log('new_lesson (item): ' + err)
         }
       }
     }
     console.log(
-      'new_lesson: ' + fresh.length + ' aula(s) nova(s) notificada(s) em "' + courseTitle + '"',
+      'new_lesson: ' +
+        sent +
+        ' notificação(ões) — ' +
+        fresh.length +
+        ' aula(s) nova(s) em "' +
+        courseTitle +
+        '"',
     )
   } catch (err) {
     console.warn('new_lesson (update): ' + err)

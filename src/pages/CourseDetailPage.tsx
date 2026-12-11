@@ -40,6 +40,8 @@ export default function CourseDetailPage() {
   const [certOpen, setCertOpen] = useState(false)
   /** Meta semanal do aluno (course_weekly_goals, 0171) — entra no PDF do plano. */
   const [weeklyGoal, setWeeklyGoal] = useState<number | null>(null)
+  /** Aluno chegou a 100% de conclusão → libera o formulário de avaliação. */
+  const [courseCompleted, setCourseCompleted] = useState(false)
   const { user, isAuthenticated } = useAuth()
 
   useEffect(() => {
@@ -247,12 +249,14 @@ export default function CourseDetailPage() {
         </section>
       )}
 
-      {/* Progresso do aluno (checkbox de aulas + barra de %) — persistido no banco */}
+      {/* Progresso do aluno (checkbox de aulas + barra de %) — persistido no banco.
+          percent recalculado no client filtrando aulas 'rascunho' (invisíveis ao aluno). */}
       <CourseProgressSection
         courseId={course.id}
         courseTitle={course.title}
         courseItems={course.items || []}
         onPercentChange={(percent) => {
+          setCourseCompleted(percent >= 100)
           // Chegou a 100%: garante o certificado e recarrega o estado
           if (percent >= 100 && user && course) {
             void ensureCertificate({
@@ -268,8 +272,13 @@ export default function CourseDetailPage() {
 
       <Separator />
 
-      {/* Avaliações: média geral + formulário do aluno + lista */}
-      <CourseReviewsSection courseId={course.id} onStatsChange={refreshRating} />
+      {/* Avaliações: média geral + formulário do aluno + lista.
+          Formulário liberado quando o aluno concluiu 100% do curso (ou já avaliou). */}
+      <CourseReviewsSection
+        courseId={course.id}
+        courseCompleted={courseCompleted}
+        onStatsChange={refreshRating}
+      />
 
       <CertificateDialog cert={certificate} open={certOpen} onOpenChange={setCertOpen} />
     </div>

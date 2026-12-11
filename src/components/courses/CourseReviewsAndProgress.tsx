@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Star, X } from 'lucide-react'
+import { Lock, Star, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Progress } from '@/components/ui/progress'
@@ -19,8 +19,7 @@ import {
   type CourseProgress,
 } from '@/services/course-progress'
 import type { CourseItem } from '@/services/ctlabs-courses'
-import { CourseLessonComments } from '@/components/courses/CourseLessonComments'
-import { LessonCalendarAction } from '@/components/courses/LessonCalendarAction'
+import { ProgressLessonRow } from '@/components/courses/ProgressLessonRow'
 import { useAuth } from '@/context/AuthContext'
 
 const RATING_LABELS = ['Péssimo', 'Ruim', 'Razoável', 'Bom', 'Excelente'] as const
@@ -75,9 +74,12 @@ function StarPicker({ value, onChange }: { value: number; onChange: (v: number) 
  */
 export function CourseReviewsSection({
   courseId,
+  courseCompleted,
   onStatsChange,
 }: {
   courseId: string
+  /** true quando o aluno concluiu 100% do curso — libera o formulário de avaliação. */
+  courseCompleted?: boolean
   onStatsChange?: () => void
 }) {
   const { user, isAuthenticated } = useAuth()
@@ -157,10 +159,13 @@ export function CourseReviewsSection({
         </div>
       </div>
 
-      {/* Formulário do aluno logado */}
-      {isAuthenticated && user ? (
-        <div className="rounded-lg border p-4 space-y-3">
-          <p className="text-sm font-medium">{myReview ? 'Sua avaliação' : 'Avalie este curso'}</p>
+      {/* Formulário do aluno logado — liberado ao concluir 100% do curso
+          (ou quando já avaliou antes, para poder editar a própria avaliação) */}
+      {isAuthenticated && user && (courseCompleted || myReview) ? (
+        <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-3">
+          <p className="text-sm font-medium">
+            {myReview ? 'Sua avaliação' : '🎉 Você concluiu o curso — avalie este curso'}
+          </p>
           <StarPicker value={rating} onChange={setRating} />
           <Textarea
             value={comment}
@@ -188,6 +193,10 @@ export function CourseReviewsSection({
             )}
           </div>
         </div>
+      ) : isAuthenticated && user ? (
+        <p className="text-sm text-muted-foreground">
+          Conclua 100% do curso para liberar a sua avaliação.
+        </p>
       ) : (
         <p className="text-sm text-muted-foreground">Entre na sua conta para avaliar este curso.</p>
       )}
@@ -243,6 +252,8 @@ export function CourseProgressSection({
   const [progress, setProgress] = useState<CourseProgress | null>(null)
   const [loading, setLoading] = useState(true)
   const [savingKey, setSavingKey] = useState<string | null>(null)
+  // Trava sequencial: qualquer aula com prerequisite:true trava as seguintes
+  const sequential = courseItems.some((it) => it.prerequisite === true)
 
   useEffect(() => {
     let alive = true
@@ -252,7 +263,18 @@ export function CourseProgressSection({
     }
     setLoading(true)
     getMyCourseProgress(courseId, user.id)
-      .then((p) => alive && setProgress(p))
+      .then((p) => {
+        if (!alive) return
+        setProgress(p)
+        // Já carregou concluído (recarga da página): libera avaliação/certificado
+        const done = (p?.completed_items || []).filter((k) =>
+          courseItems.some((it) => it.key === k && it.status !== 'rascunho'),
+        ).length
+        const totalVisible = courseItems.filter((it) => it.status !== 'rascunho').length
+        if (totalVisible === 0 ? (p?.completed_items?.length || 0) > 0 : done >= totalVisible) {
+          onPercentChange?.(100)
+        }
+      })
       .catch(() => alive && setProgress(null))
       .finally(() => alive && setLoading(false))
     return () => {
@@ -262,16 +284,43 @@ export function CourseProgressSection({
 
   if (!isAuthenticated || !user || loading) return null
 
-  const total = courseItems.length
+  // Aulas rascunho ficam INVISÍVEIS para o aluno (só o editor as vê)
+  const items = courseItems.filter((it) => it.status !== 'rascunho')
+  const total = items.length
   const completed = progress?.completed_items || []
+  const completedSet = new Set(completed)
   const percent =
     total > 0
-      ? Math.round(
-          (completed.filter((k) => courseItems.some((it) => it.key === k)).length / total) * 100,
-        )
+      ? Math.round((completed.filter((k) => items.some((it) => it.key === k)).length / total) * 100)
       : completed.length > 0
         ? 100
         : 0
+
+  // Bloqueio sequencial: a aula com prerequisite só abre se a aula ANTERIOR
+  // (na ordem do items) já estiver concluída. A primeira aula nunca bloqueia.
+  const isLocked = (index: number): boolean => {
+    if (!sequential) return false
+    if (index === 0) return false
+    const prev = items[index - 1]
+    if (!prev?.prerequisite) return false
+    return !completedSet.has(prev.key)
+  }
+
+  // Agrupamento por módulo: itens podem ter `module` (título) — quando nenhum
+  // item declara módulo, renderiza a lista única (sem seções).
+  const modules: { title: string; items: typeof items }[] = []
+  const hasModules = items.some((it) => (it as { module?: string }).module)
+  if (hasModules) {
+    let current: { title: string; items: typeof items } | null = null
+    for (const it of items) {
+      const title = String((it as { module?: string }).module || '').trim() || 'Aulas do módulo'
+      if (!current || current.title !== title) {
+        current = { title, items: [] }
+        modules.push(current)
+      }
+      current.items.push(it)
+    }
+  }
 
   const persist = async (nextItems: string[], key: string | null) => {
     if (!user) return
@@ -318,40 +367,58 @@ export function CourseProgressSection({
           />
           Marcar curso inteiro como concluído
         </label>
-      ) : (
-        <ul className="space-y-2">
-          {courseItems.map((item) => {
-            const done = completed.includes(item.key)
+      ) : hasModules ? (
+        // Progresso detalhado POR MÓDULO: "X de Y aulas" + barra por módulo
+        <div className="space-y-4">
+          {modules.map((mod, modIdx) => {
+            const modDone = mod.items.filter((it) => completedSet.has(it.key)).length
+            const modTotal = mod.items.length
+            const modPercent = modTotal > 0 ? Math.round((modDone / modTotal) * 100) : 0
             return (
-              <li key={item.key} className="rounded-md border p-3 hover:bg-muted/40">
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={done}
-                    onChange={() => toggleItem(item.key)}
-                    disabled={savingKey !== null}
-                    className="h-4 w-4 accent-primary"
-                  />
-                  <span className={done ? 'line-through text-muted-foreground' : ''}>
-                    {item.title}
+              <div key={`${mod.title}-${modIdx}`} className="rounded-lg border p-3 space-y-2">
+                <div className="flex items-center gap-2">
+                  <p className="flex-1 text-sm font-semibold">{mod.title}</p>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {modDone} de {modTotal} {modTotal === 1 ? 'aula' : 'aulas'} concluídas
                   </span>
-                </label>
-                <CourseLessonComments
-                  courseId={courseId}
-                  itemId={item.key}
-                  lessonTitle={item.title}
-                />
-                <div className="mt-2">
-                  <LessonCalendarAction
-                    courseId={courseId}
-                    courseTitle={courseTitle}
-                    itemKey={item.key}
-                    itemTitle={item.title}
-                  />
                 </div>
-              </li>
+                <Progress
+                  value={modPercent}
+                  className="h-2"
+                  aria-label={`${modPercent}% do módulo ${mod.title} concluído`}
+                />
+                <ul className="space-y-2 pt-1">
+                  {mod.items.map((item) => (
+                    <ProgressLessonRow
+                      key={item.key}
+                      item={item}
+                      done={completedSet.has(item.key)}
+                      locked={isLocked(items.indexOf(item))}
+                      saving={savingKey !== null}
+                      courseId={courseId}
+                      courseTitle={courseTitle}
+                      onToggle={() => toggleItem(item.key)}
+                    />
+                  ))}
+                </ul>
+              </div>
             )
           })}
+        </div>
+      ) : (
+        <ul className="space-y-2">
+          {items.map((item, index) => (
+            <ProgressLessonRow
+              key={item.key}
+              item={item}
+              done={completedSet.has(item.key)}
+              locked={isLocked(index)}
+              saving={savingKey !== null}
+              courseId={courseId}
+              courseTitle={courseTitle}
+              onToggle={() => toggleItem(item.key)}
+            />
+          ))}
         </ul>
       )}
     </section>
