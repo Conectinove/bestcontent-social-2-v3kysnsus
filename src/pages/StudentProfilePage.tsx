@@ -10,8 +10,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useAuth } from '@/context/AuthContext'
 import { loadStudentProfile, type StudentCourseEnrollment } from '@/services/student-profile'
 import SubscriptionStatusCard from '@/components/profile/SubscriptionStatusCard'
-import { CertificateDialog, formatCertificateDate } from '@/components/courses/CertificateView'
-import type { CourseCertificate } from '@/services/course-certificates'
+import { MyCertificatesSection } from '@/components/courses/MyCertificatesSection'
+import { listMyCertificates, type CourseCertificate } from '@/services/course-certificates'
 
 /**
  * Página "Meu Perfil" do aluno (/app/meu-perfil): dados do usuário, cursos com
@@ -25,8 +25,7 @@ export default function StudentProfilePage() {
   const [enrollments, setEnrollments] = useState<StudentCourseEnrollment[]>([])
   const [reviewsAverage, setReviewsAverage] = useState(0)
   const [reviewsCount, setReviewsCount] = useState(0)
-  const [certOpen, setCertOpen] = useState(false)
-  const [activeCert, setActiveCert] = useState<CourseCertificate | null>(null)
+  const [certificates, setCertificates] = useState<CourseCertificate[]>([])
 
   useEffect(() => {
     let alive = true
@@ -35,15 +34,19 @@ export default function StudentProfilePage() {
       return
     }
     setLoading(true)
-    loadStudentProfile(user.id)
-      .then((data) => {
+    Promise.all([loadStudentProfile(user.id), listMyCertificates(user.id)])
+      .then(([profile, certs]) => {
         if (!alive) return
-        setEnrollments(data.enrollments)
-        setReviewsAverage(data.reviewsAverage)
-        setReviewsCount(data.reviewsCount)
+        setEnrollments(profile.enrollments)
+        setReviewsAverage(profile.reviewsAverage)
+        setReviewsCount(profile.reviewsCount)
+        setCertificates(certs)
       })
       .catch(() => {
-        if (alive) setEnrollments([])
+        if (alive) {
+          setEnrollments([])
+          setCertificates([])
+        }
       })
       .finally(() => {
         if (alive) setLoading(false)
@@ -70,7 +73,6 @@ export default function StudentProfilePage() {
     )
   }
 
-  const certificates = enrollments.filter((e) => e.certificate)
   const name = user.name || user.email
   const initials = name.slice(0, 2).toUpperCase()
 
@@ -123,44 +125,8 @@ export default function StudentProfilePage() {
         </p>
       )}
 
-      {/* Certificados conquistados */}
-      {loading ? (
-        <Skeleton className="h-24 w-full rounded-2xl" />
-      ) : certificates.length > 0 ? (
-        <section aria-labelledby="my-certs-heading" className="space-y-3">
-          <h2 id="my-certs-heading" className="text-lg font-semibold">
-            Certificados conquistados
-          </h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {certificates.map((e) => (
-              <li key={e.certificate!.id}>
-                <Card className="flex h-full items-center gap-3 rounded-xl border-primary/30 bg-primary/5 p-4">
-                  <Award className="h-8 w-8 shrink-0 text-primary" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">
-                      {e.course?.title || e.certificate!.course_title}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Concluído em{' '}
-                      {formatCertificateDate(e.certificate!.completed_at || e.certificate!.created)}
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setActiveCert(e.certificate)
-                      setCertOpen(true)
-                    }}
-                  >
-                    Ver
-                  </Button>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      {/* Certificados conquistados (course_certificates) — mesmo diálogo imprimível da página do curso */}
+      <MyCertificatesSection loading={loading} certificates={certificates} />
 
       {/* Meus cursos */}
       <section aria-labelledby="my-courses-heading" className="space-y-3">
@@ -233,8 +199,6 @@ export default function StudentProfilePage() {
           </ul>
         )}
       </section>
-
-      <CertificateDialog cert={activeCert} open={certOpen} onOpenChange={setCertOpen} />
     </div>
   )
 }

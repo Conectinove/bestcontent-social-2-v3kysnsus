@@ -1,0 +1,91 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Award, GraduationCap } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { CertificateDialog, formatCertificateDate } from '@/components/courses/CertificateView'
+import type { CourseCertificate } from '@/services/course-certificates'
+
+interface MyCertificatesSectionProps {
+  /** true enquanto os certificados do aluno ainda estão carregando. */
+  loading: boolean
+  /** Certificados emitidos para o usuário logado (course_certificates). */
+  certificates: CourseCertificate[]
+}
+
+/**
+ * MyCertificatesSection — seção "Meus certificados" do perfil do aluno
+ * (/app/meu-perfil). Lista os registros de course_certificates do usuário
+ * (nome do curso, data de emissão e código de verificação) e abre o mesmo
+ * diálogo imprimível da página do curso (CertificateView). Estado vazio
+ * amigável quando o aluno ainda não concluiu nenhum curso.
+ */
+export function MyCertificatesSection({ loading, certificates }: MyCertificatesSectionProps) {
+  const [certOpen, setCertOpen] = useState(false)
+  const [activeCert, setActiveCert] = useState<CourseCertificate | null>(null)
+
+  // Garante que o diálogo feche junto com a desmontagem da seção (troca de rota/logout)
+  useEffect(() => () => setCertOpen(false), [])
+
+  return (
+    <section aria-labelledby="my-certificates-heading" className="space-y-3">
+      <h2 id="my-certificates-heading" className="text-lg font-semibold">
+        Meus certificados
+      </h2>
+
+      {loading ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-20 w-full rounded-xl" />
+        </div>
+      ) : certificates.length === 0 ? (
+        <Card className="rounded-2xl p-8 text-center">
+          <GraduationCap className="mx-auto h-8 w-8 text-muted-foreground" />
+          <p className="mt-3 text-sm font-medium">Nenhum certificado ainda</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Conclua um curso para ganhar seu primeiro certificado.
+          </p>
+          <Button asChild className="mt-4 rounded-xl">
+            <Link to="/app/meus-cursos">Ir para meus cursos</Link>
+          </Button>
+        </Card>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {certificates.map((cert) => (
+            <li key={cert.id}>
+              <Card className="flex h-full items-center gap-3 rounded-xl border-primary/30 bg-primary/5 p-4">
+                <Award className="h-8 w-8 shrink-0 text-primary" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">
+                    {cert.expand?.course?.title || cert.course_title}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Emitido em {formatCertificateDate(cert.completed_at || cert.created)}
+                  </p>
+                  {cert.code && (
+                    <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
+                      {cert.code}
+                    </p>
+                  )}
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setActiveCert(cert)
+                    setCertOpen(true)
+                  }}
+                >
+                  Ver
+                </Button>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <CertificateDialog cert={activeCert} open={certOpen} onOpenChange={setCertOpen} />
+    </section>
+  )
+}
