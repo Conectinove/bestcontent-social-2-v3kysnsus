@@ -19,6 +19,10 @@ export interface PublicCertificate {
   revoked_at?: string
   /** Motivo informado pelo admin na revogação (pode ser vazio). */
   revoke_reason?: string
+  /** Cobrança manual por link externo (0289): pendente até o admin marcar pago. */
+  payment_required?: boolean
+  paid?: boolean
+  paid_at?: string
 }
 
 /** Resposta do hook público: certificado + layout personalizado do portal. */
