@@ -4,23 +4,29 @@
 // Toda lógica INLINE no callback (limitação de scoping do JSVM).
 //
 // GET /backend/v1/landing/public/{pageId} ->
-//   { success, page: { id, title, sections }, brand: { name, accent, bg, text } }
-// Só responde landing publicada (is_visible=true), igual ao submit de leads.
+//   200 { success, page: { id, title, sections }, brand: { name, accent, bg, text } }
+//   404 { error: "..." } — id vazio, página inexistente, não publicada ou não-landing
+// (corpo sempre tratado pelo frontend como tela amigável de "página não encontrada").
+//
+// REGRA DURA DO JSVM: callbacks de rota rodam num pool separado e NÃO veem
+// declarações de nível de topo. Toda lógica vive INLINE no callback. Não existe
+// e.notFound/e.badRequest neste runtime — respostas de erro usam
+// e.json(status, { error: ... }) (padrão dos outros hooks deste projeto).
 // =========================================================================
 
 routerAdd('GET', '/backend/v1/landing/public/{pageId}', (e) => {
   const pageId = (e.request.pathValue('pageId') || '').trim()
-  if (!pageId) return e.notFound('Landing page não informada.')
+  if (!pageId) return e.json(404, { error: 'Landing page não informada.' })
 
   let page = null
   try {
     page = $app.findRecordById('portal_pages', pageId)
   } catch (_) {
-    return e.notFound('Landing page não encontrada.')
+    return e.json(404, { error: 'Landing page não encontrada.' })
   }
   // Igual ao hook de leads: só landing PUBLICADA fica visível no link público.
   if (!page.getBool('is_visible')) {
-    return e.notFound('Esta landing page não está publicada.')
+    return e.json(404, { error: 'Esta landing page não está publicada.' })
   }
 
   let content = {}
@@ -30,7 +36,7 @@ routerAdd('GET', '/backend/v1/landing/public/{pageId}', (e) => {
     content = {}
   }
   if (!content || content.kind !== 'landing') {
-    return e.notFound('Esta página não é uma landing page.')
+    return e.json(404, { error: 'Esta página não é uma landing page.' })
   }
 
   // Tema da marca (cores escolhidas no brand kit) para colorir a landing.
