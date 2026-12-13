@@ -13,6 +13,12 @@ import pb from '@/lib/client'
  * painel marcar o template ativo ao reabrir) e `frame_style` (estilo da
  * moldura, consumido por certificate-frame.tsx). Ambos opcionais: registros
  * antigos seguem no layout clássico.
+ *
+ * 0289 — cobrança por link externo: `payment_url` (Mercado Pago, Pix, checkout
+ * externo…) e `payment_note` (instrução opcional). Vazio = sem cobrança —
+ * comportamento atual preservado. Com link salvo, certificados novos nascem
+ * payment_required=true e pendentes até o admin marcar como pago
+ * (IssuedCertificatesPanel -> /backend/v1/certificates/payment).
  */
 
 export interface CertificateLayout {
