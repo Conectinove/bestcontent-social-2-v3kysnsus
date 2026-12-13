@@ -35,6 +35,10 @@ export interface CertificateLayout {
   template: string
   /** Estilo da moldura (certificate-frame.tsx; 'double' = clássico). */
   frame_style: string
+  /** Link externo de pagamento (Mercado Pago/Pix/checkout) — '' = sem cobrança. */
+  payment_url: string
+  /** Observação/instrução de pagamento exibida ao aluno (opcional). */
+  payment_note: string
 }
 
 /** Padrões do layout clássico (fallback quando não há configuração salva). */
@@ -50,6 +54,8 @@ export const CERTIFICATE_LAYOUT_DEFAULTS: CertificateLayout = {
   signer_role: '',
   template: '',
   frame_style: 'double',
+  payment_url: '',
+  payment_note: '',
 }
 
 const COLLECTION = 'certificate_layout'
@@ -88,6 +94,8 @@ function layoutPayload(layout: CertificateLayout) {
     signer_role: layout.signer_role,
     template: layout.template || '',
     frame_style: layout.frame_style || 'double',
+    payment_url: layout.payment_url || '',
+    payment_note: layout.payment_note || '',
   }
 }
 
