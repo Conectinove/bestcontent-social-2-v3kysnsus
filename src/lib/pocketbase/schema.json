@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T09:59:30.304Z",
+  "generatedAt": "2026-12-13T14:19:55.321Z",
   "collections": [
     {
       "name": "users",
@@ -9850,6 +9850,204 @@
         }
       ],
       "indexes": ["CREATE UNIQUE INDEX idx_certificate_layout_singleton ON certificate_layout (id)"]
+    },
+    {
+      "name": "webhooks",
+      "type": "base",
+      "apiRules": {
+        "list": "user = @request.auth.id || @request.auth.role = 'admin'",
+        "view": "user = @request.auth.id || @request.auth.role = 'admin'",
+        "create": "@request.auth.id != \"\" && user = @request.auth.id",
+        "update": "user = @request.auth.id || @request.auth.role = 'admin'",
+        "delete": "user = @request.auth.id || @request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "url",
+          "type": "url",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "events",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "secret",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "active",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "user",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "name": "webhook_events",
+      "type": "base",
+      "apiRules": {
+        "list": "user = @request.auth.id || @request.auth.role = 'admin'",
+        "view": "user = @request.auth.id || @request.auth.role = 'admin'",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "webhook",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "webhooks"
+        },
+        {
+          "name": "event",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "payload",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["pending", "success", "error"]
+        },
+        {
+          "name": "response_code",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "response",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "attempts",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "user",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "name": "ad_spaces",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": "@request.auth.id != \"\" && user = @request.auth.id",
+        "update": "user = @request.auth.id || @request.auth.role = 'admin'",
+        "delete": "user = @request.auth.id || @request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "position",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["portal_home", "course_page", "landing", "sidebar"]
+        },
+        {
+          "name": "image_url",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "html",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "link_url",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "starts_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ends_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "active",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "impressions",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "clicks",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "user",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        }
+      ],
+      "indexes": []
     }
   ]
 }
