@@ -16,7 +16,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { CertificateDialog, formatCertificateDate } from '@/components/courses/CertificateView'
-import { listAllCertificates, setCertificateRevoked } from '@/services/course-certificates'
+import {
+  listAllCertificates,
+  setCertificatePaid,
+  setCertificateRevoked,
+} from '@/services/course-certificates'
 import type { CourseCertificate } from '@/services/course-certificates'
 import { useToast } from '@/hooks/use-toast'
 
@@ -44,6 +48,11 @@ export function IssuedCertificatesPanel() {
   const [revokeMode, setRevokeMode] = useState<'revogar' | 'reativar'>('revogar')
   const [revokeReason, setRevokeReason] = useState('')
   const [revokeBusy, setRevokeBusy] = useState(false)
+
+  // Estado do diálogo de pagamento (migration 0289 — link de pagamento manual).
+  const [payTarget, setPayTarget] = useState<CourseCertificate | null>(null)
+  const [payMode, setPayMode] = useState<'marcar' | 'reverter'>('marcar')
+  const [payBusy, setPayBusy] = useState(false)
 
   const { toast } = useToast()
 
@@ -88,6 +97,47 @@ export function IssuedCertificatesPanel() {
   }, [certificates, studentQuery, courseFilter, statusFilter])
 
   const revokedCount = certificates.filter((c) => c.revoked).length
+
+  const openPayDialog = (cert: CourseCertificate) => {
+    setPayTarget(cert)
+    setPayMode(cert.paid ? 'reverter' : 'marcar')
+  }
+
+  const confirmPay = async () => {
+    if (!payTarget) return
+    setPayBusy(true)
+    try {
+      await setCertificatePaid(payTarget.code, payMode === 'marcar')
+      setCertificates((prev) =>
+        prev.map((c) =>
+          c.id === payTarget.id
+            ? {
+                ...c,
+                paid: payMode === 'marcar',
+                paid_at: payMode === 'marcar' ? new Date().toISOString() : undefined,
+              }
+            : c,
+        ),
+      )
+      toast({
+        title: payMode === 'marcar' ? 'Pagamento confirmado' : 'Pagamento revertido',
+        description:
+          payMode === 'marcar'
+            ? `O certificado ${payTarget.code} foi marcado como pago.`
+            : `O certificado ${payTarget.code} voltou para pagamento pendente.`,
+      })
+      setPayTarget(null)
+    } catch (err) {
+      console.error('[IssuedCertificatesPanel] Falha ao atualizar pagamento:', err)
+      toast({
+        title: 'Erro ao atualizar pagamento',
+        description: 'Tente novamente em instantes.',
+        variant: 'destructive',
+      })
+    } finally {
+      setPayBusy(false)
+    }
+  }
 
   const openCert = (cert: CourseCertificate) => {
     setActiveCert(cert)
@@ -243,6 +293,22 @@ export function IssuedCertificatesPanel() {
                       Válido
                     </Badge>
                   )}
+                  {cert.payment_required &&
+                    (cert.paid ? (
+                      <Badge
+                        variant="outline"
+                        className="border-emerald-500/50 text-[11px] text-emerald-700 dark:text-emerald-400"
+                      >
+                        Pago{cert.paid_at ? ` · ${formatCertificateDate(cert.paid_at)}` : ''}
+                      </Badge>
+                    ) : (
+                      <Badge
+                        variant="outline"
+                        className="border-amber-500/50 text-[11px] text-amber-700"
+                      >
+                        Pagamento pendente
+                      </Badge>
+                    ))}
                 </div>
                 <p className="truncate text-xs text-muted-foreground">
                   {cert.expand?.course?.title || cert.course_title || 'Curso'} · Emitido em{' '}
@@ -270,6 +336,21 @@ export function IssuedCertificatesPanel() {
                   <Eye className="h-4 w-4" aria-hidden="true" />
                   Ver
                 </Button>
+                {cert.payment_required && (
+                  <Button size="sm" variant="outline" onClick={() => openPayDialog(cert)}>
+                    {cert.paid ? (
+                      <>
+                        <Ban className="h-4 w-4" aria-hidden="true" />
+                        Reverter
+                      </>
+                    ) : (
+                      <>
+                        <BadgeCheck className="h-4 w-4" aria-hidden="true" />
+                        Marcar como pago
+                      </>
+                    )}
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   variant={cert.revoked ? 'outline' : 'destructive'}
@@ -368,6 +449,62 @@ export function IssuedCertificatesPanel() {
                 : revokeMode === 'revogar'
                   ? 'Revogar certificado'
                   : 'Reativar certificado'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Diálogo de confirmação de pagamento (marcar como pago / reverter). */}
+      <Dialog
+        open={payTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setPayTarget(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {payMode === 'marcar' ? (
+                <>
+                  <BadgeCheck className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+                  Marcar pagamento como confirmado
+                </>
+              ) : (
+                <>
+                  <Ban className="h-5 w-5 text-amber-600" aria-hidden="true" />
+                  Reverter pagamento
+                </>
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              {payMode === 'marcar'
+                ? 'O certificado passará a aparecer como pago (para o admin) e o aviso de pagamento pendente sai da verificação pública e do perfil do aluno.'
+                : 'O certificado voltará a aparecer como pagamento pendente na verificação pública e no perfil do aluno.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {payTarget && (
+            <div className="rounded-xl border border-border/80 bg-muted/40 p-3 text-sm">
+              <p className="font-semibold">
+                {payTarget.expand?.user?.name || payTarget.user_name || 'Aluno'}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {payTarget.expand?.course?.title || payTarget.course_title || 'Curso'} ·{' '}
+                <span className="font-mono">{payTarget.code}</span>
+              </p>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => setPayTarget(null)} disabled={payBusy}>
+              Cancelar
+            </Button>
+            <Button onClick={() => void confirmPay()} disabled={payBusy}>
+              {payBusy
+                ? 'Salvando…'
+                : payMode === 'marcar'
+                  ? 'Confirmar pagamento'
+                  : 'Reverter pagamento'}
             </Button>
           </DialogFooter>
         </DialogContent>

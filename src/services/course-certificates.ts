@@ -22,6 +22,10 @@ export interface CourseCertificate {
   revoked?: boolean
   revoked_at?: string
   revoke_reason?: string
+  /** Pagamento exigido p/ emissão (migration 0289 — link de pagamento manual). */
+  payment_required?: boolean
+  paid?: boolean
+  paid_at?: string
   expand?: {
     course?: CtLabsCourse
     user?: { id: string; name: string; email: string; avatar?: string }
@@ -119,6 +123,22 @@ export async function setCertificateRevoked(
   const res = await pb.send('/backend/v1/certificates/revoke', {
     method: 'POST',
     body: { code, revoke, reason: reason || '' },
+  })
+  return res.certificate
+}
+
+/**
+ * Marca (ou reverte) o pagamento de um certificado — ação administrativa.
+ * Passa pelo hook certificate_payment.js (POST /backend/v1/certificates/payment),
+ * que valida users.role = 'admin' no servidor.
+ */
+export async function setCertificatePaid(
+  code: string,
+  paid: boolean,
+): Promise<{ code: string; paid: boolean; paid_at?: string }> {
+  const res = await pb.send('/backend/v1/certificates/payment', {
+    method: 'POST',
+    body: { code, paid },
   })
   return res.certificate
 }

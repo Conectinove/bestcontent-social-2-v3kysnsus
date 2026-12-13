@@ -34,6 +34,7 @@ import {
 import { LandingAiDialog } from '@/components/pages/LandingAiDialog'
 import { LandingSectionEditor, TYPE_LABELS } from '@/components/pages/LandingSectionEditor'
 import { LandingLeadsPanel } from '@/components/pages/LandingLeadsPanel'
+import { LandingVisitsMetricsPanel } from '@/components/pages/LandingVisitsMetricsPanel'
 import { useSectionsDrag } from '@/components/pages/use-sections-drag'
 import {
   type LandingSection,
@@ -502,6 +503,16 @@ export default function LandingPagesBuilder() {
             <p className="text-xs text-muted-foreground">
               {editing.is_visible ? 'Publicada' : 'Rascunho (não publicada)'}
             </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Visitas desta landing</CardTitle>
+            <CardDescription>Analytics de visitas da página publicada.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <LandingVisitsMetricsPanel pageId={editing.id} />
           </CardContent>
         </Card>
 

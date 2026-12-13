@@ -76,6 +76,14 @@ export function MyCertificatesSection({ loading, certificates }: MyCertificatesS
                         Revogado
                       </Badge>
                     )}
+                    {!cert.revoked && cert.payment_required && !cert.paid && (
+                      <Badge
+                        variant="outline"
+                        className="border-amber-500/50 text-[10px] text-amber-700"
+                      >
+                        Pagamento pendente
+                      </Badge>
+                    )}
                   </div>
                   <p className="text-xs text-muted-foreground">
                     Emitido em {formatCertificateDate(cert.completed_at || cert.created)}
@@ -92,6 +100,16 @@ export function MyCertificatesSection({ loading, certificates }: MyCertificatesS
                     </p>
                   )}
                 </div>
+                {cert.payment_required && !cert.paid && certificateLayout?.payment_url && (
+                  <a
+                    href={certificateLayout.payment_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Pagar certificado
+                  </a>
+                )}
                 <Button
                   size="sm"
                   variant="outline"

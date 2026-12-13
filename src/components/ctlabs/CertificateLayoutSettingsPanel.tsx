@@ -315,6 +315,34 @@ export function CertificateLayoutSettingsPanel() {
               placeholder="https://…/assinatura.png"
             />
           </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="cert-layout-payment-url">Link de pagamento do certificado</Label>
+              <Input
+                id="cert-layout-payment-url"
+                type="url"
+                value={layout.payment_url || ''}
+                onChange={(e) => set({ payment_url: e.target.value })}
+                placeholder="https://pagamento.exemplo.com/certificado"
+                autoComplete="off"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Quando definido, o aluno vê o botão "Pagar certificado" no perfil e a verificação
+                pública mostra o aviso de pagamento pendente até o admin confirmar o pagamento.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cert-layout-payment-note">Observação de pagamento (opcional)</Label>
+              <Input
+                id="cert-layout-payment-note"
+                value={layout.payment_note || ''}
+                onChange={(e) => set({ payment_note: e.target.value })}
+                placeholder="Ex.: Pix, mercado pago, boleto…"
+                maxLength={300}
+                autoComplete="off"
+              />
+            </div>
+          </div>
         </div>
 
         <div className="space-y-2">

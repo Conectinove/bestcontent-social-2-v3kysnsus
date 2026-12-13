@@ -43,6 +43,13 @@ export function recordLandingVisit(pageId: string): void {
   }
 }
 
+export interface LandingVisitsRecent {
+  id: string
+  created: string
+  session_id: string
+  page_id?: string
+}
+
 export interface LandingVisitsMetrics {
   total: number
   unique: number
@@ -51,6 +58,10 @@ export interface LandingVisitsMetrics {
   last7d: number
   last30d: number
   daily: { date: string; count: number }[]
+  /** Visitas mais recentes (quando o hook as devolve). */
+  recent?: LandingVisitsRecent[]
+  /** Leads mais recentes (quando o hook os devolve). */
+  recent_leads?: { id: string; created: string; name?: string; email?: string }[]
 }
 
 const EMPTY_METRICS: LandingVisitsMetrics = {
@@ -84,6 +95,34 @@ export async function fetchLandingVisitsMetrics(pageId: string): Promise<Landing
         })
         .filter((d) => d.date)
     }
+    const rawRecent = (res as { recent?: unknown }).recent
+    const recent: LandingVisitsRecent[] = Array.isArray(rawRecent)
+      ? rawRecent
+          .map((r) => {
+            const row = r as Record<string, unknown>
+            return {
+              id: String(row.id || ''),
+              created: String(row.created || ''),
+              session_id: String(row.session_id || ''),
+              page_id: row.page_id ? String(row.page_id) : undefined,
+            }
+          })
+          .filter((r) => r.id)
+      : []
+    const rawRecentLeads = (res as { recent_leads?: unknown }).recent_leads
+    const recent_leads: LandingVisitsMetrics['recent_leads'] = Array.isArray(rawRecentLeads)
+      ? rawRecentLeads
+          .map((r) => {
+            const row = r as Record<string, unknown>
+            return {
+              id: String(row.id || ''),
+              created: String(row.created || ''),
+              name: row.name ? String(row.name) : undefined,
+              email: row.email ? String(row.email) : undefined,
+            }
+          })
+          .filter((r) => r.id)
+      : []
     return {
       total: num(res.total ?? res.total_visits),
       unique: num(res.unique ?? res.unique_visits),
@@ -92,6 +131,8 @@ export async function fetchLandingVisitsMetrics(pageId: string): Promise<Landing
       last7d: num(res.last7d ?? res.last_7d),
       last30d: num(res.last30d ?? res.last_30d),
       daily,
+      ...(recent.length ? { recent } : {}),
+      ...(recent_leads.length ? { recent_leads } : {}),
     }
   } catch {
     return { ...EMPTY_METRICS, daily: [] }

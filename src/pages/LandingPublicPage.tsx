@@ -1,11 +1,14 @@
 // Página PÚBLICA de uma landing de alta conversão — rota /portal/pages/:pageId.
 // Carrega via hook público (sem auth), colore com o tema da marca e renderiza
-// as seções de conversão com o mesmo LandingSectionView do editor.
+// as seções de conversão com o mesmo LandingSectionView do editor. Registra a
+// visita (fire-and-forget, dedupe por session no hook) e define SEO de página
+// (document.title + metas description/og:title/og:description/og:image).
 import { useEffect, useState } from 'react'
 import { Loader2, AlertTriangle, SearchX } from 'lucide-react'
 import { useParams, Link } from 'react-router-dom'
 import { fetchPublicLanding, type PublicLandingError } from '@/services/landing-public'
 import type { LandingSection } from '@/services/landing-pages'
+import { recordLandingVisit } from '@/services/landing-visits'
 import { LandingSectionView } from '@/components/pages/LandingSectionView'
 import { LandingPublicSections } from '@/components/pages/LandingPublicSections'
 
@@ -14,6 +17,64 @@ interface PublicLanding {
   title: string
   sections: LandingSection[]
   brand: { name: string; accent: string; bg: string; text: string }
+}
+
+/** Define/atualiza uma meta tag (<meta name|property=...>) criando-a se ausente. */
+function setMeta(attr: 'name' | 'property', key: string, content: string) {
+  const value = content.trim()
+  if (!value) return
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`)
+  if (!el) {
+    el = document.createElement('meta')
+    el.setAttribute(attr, key)
+    document.head.appendChild(el)
+  }
+  el.setAttribute('content', value)
+}
+
+/** Extrai o primeiro texto "título" (headline/title) das seções da landing. */
+function firstSectionHeadline(sections: LandingSection[]): string {
+  for (const s of sections || []) {
+    const t = s as { headline?: unknown; title?: unknown }
+    const pick =
+      typeof t.headline === 'string' ? t.headline : typeof t.title === 'string' ? t.title : ''
+    if (pick.trim()) return pick.trim()
+  }
+  return ''
+}
+
+/** Primeiro texto "parágrafo/descrição" das seções (p/ meta description). */
+function firstSectionText(sections: LandingSection[]): string {
+  for (const s of sections || []) {
+    const t = s as { text?: unknown; description?: unknown; subtitle?: unknown }
+    const pick =
+      typeof t.text === 'string'
+        ? t.text
+        : typeof t.description === 'string'
+          ? t.description
+          : typeof t.subtitle === 'string'
+            ? t.subtitle
+            : ''
+    if (pick.trim()) return pick.trim().slice(0, 160)
+  }
+  return ''
+}
+
+/** Primeira URL de imagem encontrada nas seções (p/ og:image). */
+function firstSectionImage(sections: LandingSection[]): string {
+  for (const s of sections || []) {
+    const u = s as { image_url?: unknown; imageUrl?: unknown; image?: unknown }
+    const pick =
+      typeof u.image_url === 'string'
+        ? u.image_url
+        : typeof u.imageUrl === 'string'
+          ? u.imageUrl
+          : typeof u.image === 'string'
+            ? u.image
+            : ''
+    if (pick.trim()) return pick.trim()
+  }
+  return ''
 }
 
 export default function LandingPublicPage() {
@@ -25,6 +86,8 @@ export default function LandingPublicPage() {
     let alive = true
     setError(null)
     setData(null)
+    // Analytics da landing: registro fire-and-forget, silencioso por design.
+    if (pageId) recordLandingVisit(pageId)
     fetchPublicLanding(pageId)
       .then((res) => {
         if (alive) setData(res)
@@ -36,6 +99,29 @@ export default function LandingPublicPage() {
       alive = false
     }
   }, [pageId])
+
+  // SEO da landing: título a partir da primeira headline/title das seções
+  // (fallback data.title) + metas description/og criadas sob demanda.
+  useEffect(() => {
+    if (!data) return
+    const sections = data.sections || []
+    const headline = firstSectionHeadline(sections)
+    const brand = data.brand?.name || ''
+    const ogTitle = headline || data.title || brand
+    const ogDescription = firstSectionText(sections) || data.title || brand || 'Landing page'
+    const ogImage = firstSectionImage(sections)
+
+    const prevTitle = document.title
+    document.title = ogTitle ? `${ogTitle}${brand ? ` · ${brand}` : ''}` : document.title
+    setMeta('name', 'description', ogDescription)
+    setMeta('property', 'og:title', ogTitle)
+    setMeta('property', 'og:description', ogDescription)
+    setMeta('property', 'og:image', ogImage)
+
+    return () => {
+      document.title = prevTitle
+    }
+  }, [data])
 
   if (error) {
     const isNotFound = error.status === 404

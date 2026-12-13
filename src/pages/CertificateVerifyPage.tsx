@@ -208,17 +208,31 @@ function ValidResult({
           </div>
         </div>
       ) : (
-        <div className="flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-          <BadgeCheck className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" aria-hidden />
-          <div>
-            <p className="text-base font-bold text-emerald-700 dark:text-emerald-400">
-              Certificado válido
-            </p>
-            <p className="text-sm text-emerald-700/90 dark:text-emerald-400/90">
-              Este certificado foi emitido pelo MidiaViva e conferido no momento da consulta.
-            </p>
+        <>
+          <div className="flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+            <BadgeCheck className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" aria-hidden />
+            <div>
+              <p className="text-base font-bold text-emerald-700 dark:text-emerald-400">
+                Certificado válido
+              </p>
+              <p className="text-sm text-emerald-700/90 dark:text-emerald-400/90">
+                Este certificado foi emitido pelo MidiaViva e conferido no momento da consulta.
+              </p>
+            </div>
           </div>
-        </div>
+          {cert.payment_required && !cert.paid && (
+            <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden />
+              <div>
+                <p className="text-sm font-bold text-amber-700">Pagamento pendente</p>
+                <p className="text-sm text-amber-700/90">
+                  O certificado é autêntico, mas o pagamento da emissão ainda não foi confirmado
+                  pela organização.
+                </p>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {/* Mesmo layout imprimível do CertificateView (agora via frame_style, 0288)
