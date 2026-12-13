@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T08:50:32.683Z",
+  "generatedAt": "2026-12-13T09:02:46.864Z",
   "collections": [
     {
       "name": "users",
@@ -7958,6 +7958,24 @@
           "type": "text",
           "required": false,
           "system": false
+        },
+        {
+          "name": "payment_required",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "paid",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "paid_at",
+          "type": "date",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
@@ -9814,6 +9832,18 @@
         },
         {
           "name": "frame_style",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "payment_url",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "payment_note",
           "type": "text",
           "required": false,
           "system": false

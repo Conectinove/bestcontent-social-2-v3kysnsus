@@ -7,13 +7,13 @@
 // internos do aluno.
 //
 // GET /backend/v1/certificates/verify/{code} ->
-//   200 { success: true, certificate: { user_name, course_title, code, issued_at, revoked... },
+//   200 { success: true, certificate: { user_name, course_title, code, issued_at, revoked..., paid... },
 //         layout: { ...layout salvo pelos admins (0287), apenas campos de exibição } }
 //   404 { error: "..." } — mesmo status/mensagem para código inexistente
 //   (não revela se o formato é válido nem lista dados).
 //
 // GET /backend/v1/certificates/verify-by-name?name=Fulano ->
-//   200 { success: true, results: [ { user_name, course_title, code, issued_at, revoked... } ],
+//   200 { success: true, results: [ { user_name, course_title, code, issued_at, revoked..., paid... } ],
 //         layout: { ...mesmo layout público } }
 //   Match PARCIAL e case-insensitive no user_name, limitado a 25 resultados.
 //   Query vazia/curta -> lista vazia (sem erro, sem vazar dados).
@@ -23,6 +23,11 @@
 // (cores, logo, textos, assinatura). Lido via findFirst (singleton) — sem
 // registro salvo, layout vem {} e o app usa os padrões do código. Só campos
 // de EXIBIÇÃO são devolvidos: nunca ids internos, autor ou datas do layout.
+//
+// 0289 — pagamento por link externo: o estado de cobrança (payment_required,
+// paid, paid_at) viaja junto na resposta pública. A URL e as instruções de
+// pagamento NUNCA vão pela verificação (o aluno as vê logado no app) — na
+// página pública só o estado amigável: pendente / pago.
 //
 // O LIKE (~) do SQLite só ignora caixa para ASCII, então nomes com acento
 // ("José", "Daiane") não casavam. A coleção é pequena: pré-selecionamos com
@@ -70,6 +75,9 @@ routerAdd('GET', '/backend/v1/certificates/verify/{code}', (e) => {
 
   // Estado de revogação (0286): revoked + quando/motivo, sem ids internos.
   const revokedAt = cert.getDateTime('revoked_at')
+  // Estado de pagamento (0289): pendente quando emitido com cobrança ativa
+  // e o admin ainda não marcou como pago.
+  const paidAt = cert.getDateTime('paid_at')
 
   // Layout público (0287): findFirst pega o singleton se existir; só campos
   // de exibição. Falha silenciosa -> {} (a página usa os padrões do código).
@@ -107,6 +115,10 @@ routerAdd('GET', '/backend/v1/certificates/verify/{code}', (e) => {
       revoked: cert.getBool('revoked'),
       revoked_at: revokedAt && !revokedAt.isZero() ? revokedAt.string() : '',
       revoke_reason: cert.getString('revoke_reason'),
+      // 0289 — estado de cobrança (sem URL nem instruções).
+      payment_required: cert.getBool('payment_required'),
+      paid: cert.getBool('paid'),
+      paid_at: paidAt && !paidAt.isZero() ? paidAt.string() : '',
     },
     layout: layout,
   })
@@ -150,6 +162,7 @@ routerAdd('GET', '/backend/v1/certificates/verify-by-name', (e) => {
     const issuedAt =
       completedAt && !completedAt.isZero() ? completedAt.string() : cert.created().string()
     const revokedAt = cert.getDateTime('revoked_at')
+    const paidAt = cert.getDateTime('paid_at')
     // Só campos públicos — nunca e-mail, telefone ou ids internos.
     results.push({
       user_name: stored,
@@ -159,6 +172,10 @@ routerAdd('GET', '/backend/v1/certificates/verify-by-name', (e) => {
       revoked: cert.getBool('revoked'),
       revoked_at: revokedAt && !revokedAt.isZero() ? revokedAt.string() : '',
       revoke_reason: cert.getString('revoke_reason'),
+      // 0289 — estado de cobrança (sem URL nem instruções).
+      payment_required: cert.getBool('payment_required'),
+      paid: cert.getBool('paid'),
+      paid_at: paidAt && !paidAt.isZero() ? paidAt.string() : '',
     })
   }
 
@@ -178,6 +195,8 @@ routerAdd('GET', '/backend/v1/certificates/verify-by-name', (e) => {
         signature_url: layoutRecord.getString('signature_url'),
         signer_name: layoutRecord.getString('signer_name'),
         signer_role: layoutRecord.getString('signer_role'),
+        template: layoutRecord.getString('template'),
+        frame_style: layoutRecord.getString('frame_style'),
       }
     }
   } catch (_) {
